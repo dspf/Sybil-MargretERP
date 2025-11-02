@@ -1,0 +1,291 @@
+﻿@model Sybil_MargretERP.Models.HRMS.ExpenseClaim
+
+@{
+    ViewData["Title"] = "Edit Expense Claim";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Edit Expense Claim - @Model.ClaimNumber</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" id="expenseClaimForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="EmployeeId" class="control-label"></label>
+                                <select asp-for="EmployeeId" class="form-control" asp-items="ViewBag.Employees" disabled>
+                                    <option value="">-- Select Employee --</option>
+                                </select>
+                                <span asp-validation-for="EmployeeId" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="CompanyId" class="control-label"></label>
+                                <select asp-for="CompanyId" class="form-control" asp-items="ViewBag.Companies" disabled>
+                                    <option value="">-- Select Company --</option>
+                                </select>
+                                <span asp-validation-for="CompanyId" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="Purpose" class="control-label"></label>
+                                <input asp-for="Purpose" class="form-control" />
+                                <span asp-validation-for="Purpose" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="ClaimDate" class="control-label"></label>
+                                <input asp-for="ClaimDate" type="date" class="form-control" />
+                                <span asp-validation-for="ClaimDate" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Purpose" class="control-label"></label>
+                        <textarea asp-for="Purpose" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Purpose" class="text-danger"></span>
+                    </div>
+
+                    <!-- Expense Items Section -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h4>Expense Items</h4>
+                            <div id="expenseItemsContainer">
+                                @for (var i = 0; i < Model.ExpenseItems.Count; i++)
+                                {
+                                    var item = Model.ExpenseItems.ElementAt(i);
+                                    <div class="expense-item card mb-3" data-index="@i">
+                                        <div class="card-header">
+                                            <h5 class="card-title mb-0">Expense Item @(i + 1)</h5>
+                                            <button type="button" class="btn btn-danger btn-sm float-right remove-item" style="margin-top: -30px;">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </div>
+                                        <div class="card-body">
+                                            <input type="hidden" name="expenseItems[@i].Id" value="@item.Id" />
+                                            <div class="row">
+                                                <div class="col-md-3">
+                                                    <div class="form-group">
+                                                        <label class="control-label">Category</label>
+                                                        <select name="expenseItems[@i].ClaimCategoryId" class="form-control category-select">
+                                                            <option value="">-- Select Category --</option>
+                                                            @foreach (var category in ViewBag.ClaimCategories as SelectList)
+                                                            {
+                                                                <option value="@category.Value" selected="@(category.Value == item.ClaimCategoryId.ToString())">@category.Text</option>
+                                                            }
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="form-group">
+                                                        <label class="control-label">Expense Date</label>
+                                                        <input type="date" name="expenseItems[@i].ExpenseDate" class="form-control" value="@item.ExpenseDate.ToString("yyyy-MM-dd")" />
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="form-group">
+                                                        <label class="control-label">Amount</label>
+                                                        <input type="number" step="0.01" name="expenseItems[@i].Amount" class="form-control amount-input" value="@item.Amount" />
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="form-group">
+                                                        <label class="control-label">VAT Rate (%)</label>
+                                                        <input type="number" step="0.01" name="expenseItems[@i].VATRate" class="form-control vat-rate-input" value="@item.VATRate" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="control-label">Description</label>
+                                                        <textarea name="expenseItems[@i].Description" class="form-control" rows="2">@item.Description</textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="control-label">Attendees</label>
+                                                        <input type="text" name="expenseItems[@i].Attendees" class="form-control" value="@item.Attendees" placeholder="Names of attendees (comma separated)" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="form-check">
+                                                        <input type="checkbox" name="expenseItems[@i].IsVATApplicable" class="form-check-input vat-applicable" checked="@item.isVatRateApplied" />
+                                                        <label class="form-check-label">VAT Applicable</label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                            <button type="button" id="addExpenseItem" class="btn btn-secondary btn-sm">
+                                <i class="fas fa-plus"></i> Add Expense Item
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group mt-4">
+                        <button type="submit" class="btn btn-primary">Update Claim</button>
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            let itemCount = @Model.ExpenseItems.Count;
+
+            // Add expense item
+            $('#addExpenseItem').click(function () {
+                addExpenseItem();
+            });
+
+            function addExpenseItem() {
+                const itemHtml = `
+                    <div class="expense-item card mb-3" data-index="${itemCount}">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Expense Item ${itemCount + 1}</h5>
+                            <button type="button" class="btn btn-danger btn-sm float-right remove-item" style="margin-top: -30px;">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label class="control-label">Category</label>
+                                        <select name="expenseItems[${itemCount}].ClaimCategoryId" class="form-control category-select">
+                                            <option value="">-- Select Category --</option>
+                                            @foreach (var category in ViewBag.ClaimCategories as SelectList)
+                                            {
+                                                    <option value="@category.Value">@category.Text</option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label class="control-label">Expense Date</label>
+                                        <input type="date" name="expenseItems[${itemCount}].ExpenseDate" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label class="control-label">Amount</label>
+                                        <input type="number" step="0.01" name="expenseItems[${itemCount}].Amount" class="form-control amount-input" />
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label class="control-label">VAT Rate (%)</label>
+                                        <input type="number" step="0.01" name="expenseItems[${itemCount}].VATRate" class="form-control vat-rate-input" value="15" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="control-label">Description</label>
+                                        <textarea name="expenseItems[${itemCount}].Description" class="form-control" rows="2"></textarea>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="control-label">Attendees</label>
+                                        <input type="text" name="expenseItems[${itemCount}].Attendees" class="form-control" placeholder="Names of attendees (comma separated)" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input type="checkbox" name="expenseItems[${itemCount}].IsVATApplicable" class="form-check-input vat-applicable" checked />
+                                        <label class="form-check-label">VAT Applicable</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                $('#expenseItemsContainer').append(itemHtml);
+                itemCount++;
+            }
+
+            // Remove expense item
+            $(document).on('click', '.remove-item', function () {
+                if ($('.expense-item').length > 1) {
+                    $(this).closest('.expense-item').remove();
+                    reindexItems();
+                } else {
+                    alert('At least one expense item is required.');
+                }
+            });
+
+            function reindexItems() {
+                $('.expense-item').each(function (index) {
+                    $(this).attr('data-index', index);
+                    $(this).find('.card-title').text(`Expense Item ${index + 1}`);
+                    $(this).find('select, input, textarea').each(function () {
+                        const name = $(this).attr('name').replace(/\[\d+\]/, `[${index}]`);
+                        $(this).attr('name', name);
+                    });
+                });
+                itemCount = $('.expense-item').length;
+            }
+
+            // Form validation
+            $('#expenseClaimForm').submit(function (e) {
+                const items = $('.expense-item');
+                if (items.length === 0) {
+                    e.preventDefault();
+                    alert('Please add at least one expense item.');
+                    return false;
+                }
+
+                let hasErrors = false;
+                items.each(function () {
+                    const category = $(this).find('.category-select').val();
+                    const amount = $(this).find('.amount-input').val();
+                    const date = $(this).find('input[type="date"]').val();
+                    const description = $(this).find('textarea').val();
+
+                    if (!category || !amount || !date || !description) {
+                        hasErrors = true;
+                        $(this).addClass('border border-danger');
+                    } else {
+                        $(this).removeClass('border border-danger');
+                    }
+                });
+
+                if (hasErrors) {
+                    e.preventDefault();
+                    alert('Please fill in all required fields for each expense item.');
+                    return false;
+                }
+            });
+        });
+    </script>
+}

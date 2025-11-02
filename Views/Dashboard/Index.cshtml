@@ -1,0 +1,245 @@
+﻿@using Sybil_MargretERP.Controllers.Books
+@using Sybil_MargretERP.Models.Books.FileManagement
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Sybil Drive - Dashboard";
+	Layout = "~/Views/Shared/_DriveLayout.cshtml";
+}
+
+@section Breadcrumb {
+    <a href="#" class="breadcrumb-item">Home</a>
+}
+
+<div class="dashboard">
+    <!-- Welcome Section -->
+    <div class="welcome-section">
+        <div class="welcome-content">
+            <h1>Welcome to Sybil Drive</h1>
+            <p>Your files are safe and organized in the cloud</p>
+        </div>
+        <div class="storage-card">
+            <div class="storage-header">
+                <h3>Storage</h3>
+                <span class="storage-percentage">@(GetStoragePercentage(Model.StorageInfo))%</span>
+            </div>
+            <div class="progress-bar large">
+                <div class="progress-fill" style="width: @(GetStoragePercentage(Model.StorageInfo))%"></div>
+            </div>
+            <div class="storage-details">
+                <span>@FormatFileSize(Model.StorageInfo?.UsedStorage ?? 0) of @FormatFileSize(Model.StorageInfo?.StorageQuota ?? 10737418240) used</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <h2>Quick Access</h2>
+        <div class="action-grid">
+            <a href="@Url.Action("CreateFolder", "Drive")" class="action-item" data-bs-toggle="modal" data-bs-target="#createFolderModal">
+                <div class="action-icon">
+                    <i class="fas fa-folder-plus"></i>
+                </div>
+                <span>New Folder</span>
+            </a>
+            <a href="#" class="action-item" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                <div class="action-icon">
+                    <i class="fas fa-upload"></i>
+                </div>
+                <span>Upload Files</span>
+            </a>
+            <a href="@Url.Action("Recent", "Drive")" class="action-item">
+                <div class="action-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <span>Recent Files</span>
+            </a>
+            <a href="@Url.Action("SharedWithMe", "Drive")" class="action-item">
+                <div class="action-icon">
+                    <i class="fas fa-share-alt"></i>
+                </div>
+                <span>Shared Files</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Files -->
+    <div class="section">
+        <div class="section-header">
+            <h2>Recent Files</h2>
+            <a href="@Url.Action("Recent", "Drive")" class="section-action">View All</a>
+        </div>
+        @if (Model.RecentFiles.Any())
+        {
+            <div class="file-grid">
+                @foreach (var file in Model.RecentFiles)
+                {
+                    <div class="file-item" data-file-id="@file.Id">
+                        <div class="file-icon @(file.IsFolder ? "folder" : "file")">
+                            <i class="@GetFileIcon(file)"></i>
+                        </div>
+                        <div class="file-name">@file.FileName</div>
+                        <div class="file-meta">@FormatFileSize(file.FileSize)</div>
+                        <div class="file-actions">
+                            <button class="btn-icon" onclick="showFileActions('@file.Id')">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="fas fa-folder-open"></i>
+                <h3>No recent files</h3>
+                <p>Files you've opened recently will appear here</p>
+            </div>
+        }
+    </div>
+
+    <!-- Favorites -->
+    <div class="section">
+        <div class="section-header">
+            <h2>Favorites</h2>
+            <a href="@Url.Action("Favourites", "Drive")" class="section-action">View All</a>
+        </div>
+        @if (Model.FavouriteFiles.Any())
+        {
+            <div class="file-grid">
+                @foreach (var file in Model.FavouriteFiles)
+                {
+                    <div class="file-item" data-file-id="@file.Id">
+                        <div class="file-icon @(file.IsFolder ? "folder" : "file")">
+                            <i class="@GetFileIcon(file)"></i>
+                        </div>
+                        <div class="file-name">@file.FileName</div>
+                        <div class="file-meta">@FormatFileSize(file.FileSize)</div>
+                        <div class="file-actions">
+                            <button class="btn-icon" onclick="showFileActions('@file.Id')">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="fas fa-star"></i>
+                <h3>No favorites</h3>
+                <p>Star files to access them quickly from here</p>
+            </div>
+        }
+    </div>
+
+    <!-- Shared Files -->
+    <div class="section">
+        <div class="section-header">
+            <h2>Shared with You</h2>
+            <a href="@Url.Action("SharedWithMe", "Drive")" class="section-action">View All</a>
+        </div>
+        @if (Model.SharedFiles.Any())
+        {
+            <div class="file-grid">
+                @foreach (var sharedFile in Model.SharedFiles)
+                {
+                    <div class="file-item" data-file-id="@sharedFile.File.Id">
+                        <div class="file-icon @(sharedFile.File.IsFolder ? "folder" : "file")">
+                            <i class="@GetFileIcon(sharedFile.File)"></i>
+                        </div>
+                        <div class="file-name">@sharedFile.File.FileName</div>
+                        <div class="file-meta">
+                            Shared by @sharedFile.SharedBy?.UserName
+                        </div>
+                        <div class="file-actions">
+                            <button class="btn-icon" onclick="showFileActions('@sharedFile.File.Id')">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="fas fa-share-alt"></i>
+                <h3>No shared files</h3>
+                <p>Files shared with you will appear here</p>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function showFileActions(fileId) {
+            // Implement file actions context menu
+            console.log('Show actions for file:', fileId);
+        }
+
+        // Refresh storage usage periodically
+        setInterval(async () => {
+            const response = await fetch('@Url.Action("GetStorageUsage", "Dashboard")');
+            const data = await response.json();
+            updateStorageDisplay(data);
+        }, 30000);
+
+        function updateStorageDisplay(data) {
+            const progressBar = document.querySelector('.storage-card .progress-fill');
+            const percentage = document.querySelector('.storage-percentage');
+            const details = document.querySelector('.storage-details span');
+
+            if (progressBar && percentage && details) {
+                progressBar.style.width = data.percentage + '%';
+                percentage.textContent = data.percentage + '%';
+                details.textContent = data.usedFormatted + ' of ' + data.quotaFormatted + ' used';
+            }
+        }
+    </script>
+}
+
+@functions {
+    private double GetStoragePercentage(UserStorage storageInfo)
+    {
+        if (storageInfo?.StorageQuota == null || storageInfo.StorageQuota == 0)
+            return 0;
+
+        var used = storageInfo.UsedStorage;
+        var quota = storageInfo.StorageQuota;
+        return Math.Round((used / (double)quota) * 100, 1);
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB", "TB" };
+        int order = 0;
+        double len = bytes;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+
+    private string GetFileIcon(DriveFile file)
+    {
+        if (file.IsFolder) return "fas fa-folder";
+
+        return file.FileExtension?.ToLower() switch
+        {
+            ".pdf" => "fas fa-file-pdf",
+            ".doc" or ".docx" => "fas fa-file-word",
+            ".xls" or ".xlsx" => "fas fa-file-excel",
+            ".ppt" or ".pptx" => "fas fa-file-powerpoint",
+            ".jpg" or ".jpeg" or ".png" or ".gif" => "fas fa-file-image",
+            ".mp4" or ".avi" or ".mov" => "fas fa-file-video",
+            ".mp3" or ".wav" => "fas fa-file-audio",
+            ".zip" or ".rar" => "fas fa-file-archive",
+            _ => "fas fa-file"
+        };
+    }
+}

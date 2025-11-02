@@ -1,0 +1,326 @@
+﻿@using static Sybil_MargretERP.Controllers.HRMS.ExpenseManagement.ExpenseManagementController
+@model Sybil_MargretERP.Models.HRMS.AdvanceRequest
+
+@{
+    ViewData["Title"] = "Advance Request Details";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Advance Request Details - @Model.RequestNumber</h3>
+                <div class="card-tools">
+                    <a asp-action="AdvanceRequests" class="btn btn-secondary btn-sm">
+                        <i class="fas fa-arrow-left"></i> Back to List
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible">
+                        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                        @TempData["SuccessMessage"]
+                    </div>
+                }
+
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible">
+                        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                        @TempData["ErrorMessage"]
+                    </div>
+                }
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h4>Request Information</h4>
+                        <dl class="row">
+                            <dt class="col-sm-4">Request Number:</dt>
+                            <dd class="col-sm-8">@Model.RequestNumber</dd>
+
+                            <dt class="col-sm-4">Employee:</dt>
+                            <dd class="col-sm-8">@Model.Employee?.FullName</dd>
+
+                            <dt class="col-sm-4">Company:</dt>
+                            <dd class="col-sm-8">@Model.Company?.LegalName</dd>
+
+                            <dt class="col-sm-4">Purpose:</dt>
+                            <dd class="col-sm-8">@Model.Purpose</dd>
+
+                            <dt class="col-sm-4">Advance Type:</dt>
+                            <dd class="col-sm-8">@Model.AdvanceTypes</dd>
+
+                            <dt class="col-sm-4">Repayment Terms:</dt>
+                            <dd class="col-sm-8">@Model.RepaymentTerm</dd>
+
+                            <dt class="col-sm-4">Installments:</dt>
+                            <dd class="col-sm-8">@(Model.NumberOfInstallments?.ToString() ?? "1")</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h4>Financial Information</h4>
+                        <dl class="row">
+                            <dt class="col-sm-4">Requested Amount:</dt>
+                            <dd class="col-sm-8">R @Model.RequestAmount.ToString("N2")</dd>
+
+                            <dt class="col-sm-4">Advance Balance:</dt>
+                            <dd class="col-sm-8">R @Model.AdvanceBalance.ToString("N2")</dd>
+
+                            <dt class="col-sm-4">Outstanding Amount:</dt>
+                            <dd class="col-sm-8">
+                                <span class="font-weight-bold @(Model.OutstandingAmount > 0 ? "text-warning" : "text-success")">
+                                    R @Model.OutstandingAmount.ToString("N2")
+                                </span>
+                            </dd>
+
+                            <dt class="col-sm-4">Status:</dt>
+                            <dd class="col-sm-8">
+                                <span class="badge badge-@GetClaimStatusBadgeClass(Model.Status)">@Model.Status</span>
+                            </dd>
+
+                            <dt class="col-sm-4">Request Date:</dt>
+                            <dd class="col-sm-8">@Model.RequestDate.ToString("dd MMM yyyy")</dd>
+
+                            <dt class="col-sm-4">Expected Settlement:</dt>
+                            <dd class="col-sm-8">@Model.ExpectedSettlementDate?.ToString("dd MMM yyyy")</dd>
+
+                            @if (Model.InterestApplicable)
+                            {
+                                <dt class="col-sm-4">Interest Rate:</dt>
+                                <dd class="col-sm-8">@Model.InterestRate?.ToString("N2")%</dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.Notes))
+                {
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <h5>Additional Notes</h5>
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    @Model.Notes
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Repayment Schedule -->
+                @if (!string.IsNullOrEmpty(Model.RepaymentSchedule))
+                {
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h4>Repayment Schedule</h4>
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Installment #</th>
+                                            <th>Due Date</th>
+                                            <th>Amount</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @try
+                                        {
+                                            var schedule = System.Text.Json.JsonSerializer.Deserialize<List<RepaymentInstallment>>(Model.RepaymentSchedule);
+                                            foreach (var installment in schedule)
+                                            {
+                                                <tr>
+                                                    <td>@installment.InstallmentNumber</td>
+                                                    <td>@installment.DueDate.ToString("dd MMM yyyy")</td>
+                                                    <td>R @installment.Amount.ToString("N2")</td>
+                                                    <td>
+                                                        <span class="badge badge-@(installment.Status == "Paid" ? "success" : "warning")">
+                                                            @installment.Status
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        }
+                                        catch
+                                        {
+                                            <tr>
+                                                <td colspan="4" class="text-center text-muted">
+                                                    Unable to display repayment schedule
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Settlement History -->
+                @if (Model.Settlements.Any())
+                {
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h4>Settlement History</h4>
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Settlement Date</th>
+                                            <th>Expense Claim</th>
+                                            <th>Settlement Amount</th>
+                                            <th>Settled By</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var settlement in Model.Settlements.OrderByDescending(s => s.SettlementDate))
+                                        {
+                                            <tr>
+                                                <td>@settlement.SettlementDate.ToString("dd MMM yyyy HH:mm")</td>
+                                                <td>
+                                                    @if (settlement.ExpenseClaim != null)
+                                                    {
+                                                        <a asp-action="Details" asp-route-id="@settlement.ExpenseClaimId" target="_blank">
+                                                            @settlement.ExpenseClaim.ClaimNumber
+                                                        </a>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-muted">N/A</span>
+                                                    }
+                                                </td>
+                                                <td>R @settlement.SettlementAmount.ToString("N2")</td>
+                                                <td>@settlement.CreatedBy</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="font-weight-bold bg-light">
+                                            <td colspan="2" class="text-right">Total Settled:</td>
+                                            <td>R @Model.Settlements.Sum(s => s.SettlementAmount).ToString("N2")</td>
+                                            <td></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Approval History -->
+                @if (Model.ApprovalInstances.Any())
+                {
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h4>Approval History</h4>
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Approver</th>
+                                            <th>Level</th>
+                                            <th>Comments</th>
+                                            <th>Action Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var approval in Model.ApprovalInstances.OrderBy(a => a.CreatedAt))
+                                        {
+                                            <tr>
+                                                <td>@approval.Approver?.FullName</td>
+                                                <td>Level @approval.ApprovalLevel?.SequenceNumber</td>
+                                                @* <td>
+                                                    <span class="badge badge-@GetClaimStatusBadgeClass(approval.Approver.)">
+                                                        @approval.Status
+                                                    </span>
+                                                </td> *@
+                                                <td>@approval.Comments</td>
+                                                <td>@approval.DecisionDate?.ToString("dd MMM yyyy HH:mm")</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Action Buttons -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="btn-group">
+                            <a asp-action="AdvanceRequests" class="btn btn-secondary">Back to List</a>
+                            @if (Model.OutstandingAmount > 0 && Model.Status == ClaimStatus.Approved)
+                            {
+                                <button type="button" class="btn btn-success"
+                                        onclick="showSettleModal('@Model.Id', '@Model.RequestNumber', @Model.OutstandingAmount)">
+                                    <i class="fas fa-hand-holding-usd"></i> Settle Advance
+                                </button>
+                            }
+                            @if (Model.Status == ClaimStatus.Draft || Model.Status == ClaimStatus.Submitted)
+                            {
+                                <a asp-action="EditAdvanceRequest" asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Include the same Settle Advance Modal from AdvanceRequests view -->
+<partial name="_SettleAdvanceModal" />
+
+@section Scripts {
+    <script>
+        $(function () {
+            // Auto-dismiss alerts
+            setTimeout(function() {
+                $('.alert').fadeOut('slow');
+            }, 5000);
+        });
+    </script>
+}
+
+@functions {
+    public string GetClaimStatusBadgeClass(ClaimStatus status)
+    {
+        switch (status)
+        {
+            case ClaimStatus.Draft:
+                return "secondary";
+            case ClaimStatus.Submitted:
+                return "info";
+            case ClaimStatus.Approved:
+                return "success";
+            case ClaimStatus.Rejected:
+                return "danger";
+            case ClaimStatus.Paid:
+                return "primary";
+            case ClaimStatus.Settled:
+                return "dark";
+            default:
+                return "secondary";
+        }
+    }
+    public string GetApprovalBadgeClass(string status)
+    {
+        if (string.IsNullOrEmpty(status)) return "secondary";
+
+        return status.ToLower() switch
+        {
+            "pending" or "submitted" => "warning",
+            "approved" => "success",
+            "rejected" => "danger",
+            _ => "secondary"
+        };
+    }
+}
+
+
+
+

@@ -1,0 +1,232 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.ExpenseClaim>
+@{
+    ViewData["Title"] = "Reimbursement VAT";
+    Layout = "_LayoutHRMS";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="page-title-box">
+                <div class="page-title-right">
+                    <ol class="breadcrumb m-0">
+                        <li class="breadcrumb-item"><a href="javascript: void(0);">HRMS</a></li>
+                        <li class="breadcrumb-item"><a href="javascript: void(0);">Payroll Tax</a></li>
+                        <li class="breadcrumb-item active">Reimbursement VAT</li>
+                    </ol>
+                </div>
+                <h4 class="page-title">
+                    <i class="fas fa-money-bill-wave me-1"></i>
+                    Reimbursement VAT
+                </h4>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row mb-2">
+                        <div class="col-sm-8">
+                            <h5 class="header-title mb-3">VAT-Eligible Reimbursements</h5>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="text-sm-end">
+                                <div class="input-group">
+                                    <input type="text" class="form-control" placeholder="Search..." id="search-input">
+                                    <button class="btn btn-light" type="button">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-centered table-striped dt-responsive nowrap w-100" id="reimbursement-datatable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Claim Details</th>
+                                    <th>Employee</th>
+                                    <th>Company</th>
+                                    <th class="text-end">Total Amount</th>
+                                    <th class="text-end">VAT Amount</th>
+                                    <th>Status</th>
+                                    <th>Submission Date</th>
+                                    <th>Approval Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var claim in Model)
+                                {
+                                    var totalVAT = claim.ExpenseItems?.Sum(ei => ei.TaxCalculations?.Sum(tc => tc.VATAmount) ?? 0) ?? 0;
+
+                                    <tr>
+                                        <td>
+                                            <div>
+                                                <h5 class="m-0 font-14">@claim.ClaimNumber</h5>
+                                                <span class="text-muted font-13">@claim.Purpose</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img src="assets/images/users/avatar-2.jpg" alt="contact-img" title="contact-img" class="rounded-circle avatar-xs me-2">
+                                                <div>
+                                                    <h5 class="m-0 font-14">@claim.Employee?.FullName</h5>
+                                                    <span class="text-muted font-13">@claim.Employee?.EmployeeNumber</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="fw-semibold">@claim.Company?.LegalName</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="fw-bold text-primary">@claim.TotalAmount.ToString("C")</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="fw-bold text-success">@totalVAT.ToString("C")</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge @GetClaimStatusBadge(claim.Status)">@claim.Status</span>
+                                        </td>
+                                        <td>
+                                            @claim.CreatedAt.ToString("yyyy-MM-dd")
+                                        </td>
+                                        <td>
+                                            @if (claim.ApprovalInstances?.Any() == true)
+                                            {
+                                                var latestApproval = claim.ApprovalInstances.OrderByDescending(a => a.CreatedAt).First();
+                                                <span class="badge @GetApprovalStatusBadge(latestApproval.status.ToString())">
+                                                    @latestApproval.status
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">No Approval</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <button type="button" class="btn btn-light btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-end">
+                                                    <a class="dropdown-item" href="#">
+                                                        <i class="fas fa-eye me-1"></i> View Details
+                                                    </a>
+                                                    <a class="dropdown-item" href="#">
+                                                        <i class="fas fa-file-invoice me-1"></i> VAT Breakdown
+                                                    </a>
+                                                    <div class="dropdown-divider"></div>
+                                                    <a class="dropdown-item text-danger" href="#">
+                                                        <i class="fas fa-file-pdf me-1"></i> Export VAT Certificate
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- VAT Summary -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fas fa-chart-bar me-2"></i>
+                                        VAT Summary
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row text-center">
+                                        <div class="col-md-3">
+                                            <div class="border-end">
+                                                <h3 class="text-primary">@Model.Count()</h3>
+                                                <p class="text-muted mb-0">Total Claims</p>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="border-end">
+                                                <h3 class="text-success">@Model.Sum(c => c.ExpenseItems?.Sum(ei => ei.TaxCalculations?.Sum(tc => tc.VATAmount) ?? 0) ?? 0).ToString("C")</h3>
+                                                <p class="text-muted mb-0">Total VAT</p>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="border-end">
+                                                <h3 class="text-info">@Model.Sum(c => c.TotalAmount).ToString("C")</h3>
+                                                <p class="text-muted mb-0">Total Claim Value</p>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            @{
+                                                var averageVATRate = Model.Any() ?
+                                                Model.Average(c => c.ExpenseItems?.Average(ei => ei.TaxCalculations?.Average(tc => tc.VATRate) ?? 0) ?? 0) : 0;
+                                            }
+                                            <h3 class="text-warning">@averageVATRate.ToString("P1")</h3>
+                                            <p class="text-muted mb-0">Avg VAT Rate</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Initialize DataTable
+            $('#reimbursement-datatable').DataTable({
+                order: [[6, 'desc']],
+                language: {
+                    paginate: {
+                        previous: "<i class='fas fa-chevron-left'></i>",
+                        next: "<i class='fas fa-chevron-right'></i>"
+                    }
+                },
+                drawCallback: function () {
+                    $('.dataTables_paginate > .pagination').addClass('pagination-rounded');
+                }
+            });
+
+            // Search functionality
+            $('#search-input').on('keyup', function () {
+                $('#reimbursement-datatable').DataTable().search(this.value).draw();
+            });
+        });
+    </script>
+}
+
+@functions {
+    public string GetClaimStatusBadge(Sybil_MargretERP.Models.HRMS.ClaimStatus status)
+    {
+        return status switch
+        {
+            Sybil_MargretERP.Models.HRMS.ClaimStatus.Approved => "bg-success",
+            Sybil_MargretERP.Models.HRMS.ClaimStatus.Pending => "bg-warning",
+            Sybil_MargretERP.Models.HRMS.ClaimStatus.Rejected => "bg-danger",
+            Sybil_MargretERP.Models.HRMS.ClaimStatus.Paid => "bg-info",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetApprovalStatusBadge(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "approved" => "bg-success",
+            "pending" => "bg-warning",
+            "rejected" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+}

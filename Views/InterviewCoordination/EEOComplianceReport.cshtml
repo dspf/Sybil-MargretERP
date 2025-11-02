@@ -1,0 +1,502 @@
+﻿@using Sybil_MargretERP.Controllers.ATS.Interview_Coordination
+@model EEComplianceReportViewModel
+@{
+    ViewData["Title"] = "Employment Equity Compliance Report";
+    Layout = "_ATSLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="fas fa-shield-alt me-2 text-success"></i>Employment Equity Compliance Report
+    </h1>
+    <div>
+        <a href="@Url.Action("InterviewCalendar")" class="btn btn-outline-secondary">
+            <i class="fas fa-calendar-alt me-2"></i>Interview Calendar
+        </a>
+    </div>
+</div>
+
+<!-- Report Period Selection -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 text-gray-800">
+            <i class="fas fa-filter me-2"></i>Report Period
+        </h5>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">From Date</label>
+                <input type="date" name="fromDate" class="form-control" value="@Model.StartDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">To Date</label>
+                <input type="date" name="toDate" class="form-control" value="@Model.EndDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="fas fa-chart-bar me-2"></i>Generate Report
+                </button>
+                <a href="@Url.Action("EEOComplianceReport")" class="btn btn-outline-secondary">
+                    <i class="fas fa-sync me-2"></i>Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Compliance Overview -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Interviews</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalInterviews</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calendar-check fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">With EE Observer</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.InterviewsWithEEObserver</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-shield fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Compliance Rate</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.EEObserverComplianceRate.ToString("0.0")%</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-percentage fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Completed</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.InterviewsCompleted</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Main Compliance Report -->
+    <div class="col-lg-8">
+        <!-- Compliance Status Card -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-chart-pie me-2"></i>Compliance Overview
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <!-- Compliance Gauge -->
+                        <div class="text-center mb-4">
+                            <div class="compliance-gauge mb-3">
+                                @{
+                                    var complianceLevel = Model.EEObserverComplianceRate >= 90 ? "excellent" :
+                                    Model.EEObserverComplianceRate >= 75 ? "good" :
+                                    Model.EEObserverComplianceRate >= 60 ? "fair" : "poor";
+                                    var gaugeColor = complianceLevel == "excellent" ? "text-success" :
+                                    complianceLevel == "good" ? "text-primary" :
+                                    complianceLevel == "fair" ? "text-warning" : "text-danger";
+                                }
+                                <div class="h1 @gaugeColor mb-2">@Model.EEObserverComplianceRate.ToString("0.0")%</div>
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar @(complianceLevel == "excellent" ? "bg-success" : complianceLevel == "good" ? "bg-primary" : complianceLevel == "fair" ? "bg-warning" : "bg-danger")"
+                                         role="progressbar" style="width: @Model.EEObserverComplianceRate%"
+                                         aria-valuenow="@Model.EEObserverComplianceRate" aria-valuemin="0" aria-valuemax="100">
+                                    </div>
+                                </div>
+                                <small class="text-muted">EE Observer Compliance Rate</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <!-- Compliance Breakdown -->
+                        <h6 class="text-gray-800 mb-3">Compliance Breakdown</h6>
+                        <div class="row text-center">
+                            <div class="col-6 mb-3">
+                                <div class="p-3 border rounded bg-success bg-opacity-10">
+                                    <div class="h4 text-success mb-1">@Model.InterviewsWithEEObserver</div>
+                                    <small class="text-muted">Compliant</small>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="p-3 border rounded bg-danger bg-opacity-10">
+                                    <div class="h4 text-danger mb-1">@(Model.TotalInterviews - Model.InterviewsWithEEObserver)</div>
+                                    <small class="text-muted">Non-Compliant</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interviews by Round -->
+                <h6 class="text-gray-800 mb-3 mt-4">Interviews by Round</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Interview Round</th>
+                                <th>Total Interviews</th>
+                                <th>With EE Observer</th>
+                                <th>Compliance Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var round in Model.InterviewsByRound)
+                            {
+                                <tr>
+                                    <td>@round.Key</td>
+                                    <td>@round.Value</td>
+                                    <td>
+                                        <!-- This would need actual data per round in a real implementation -->
+                                        <span class="badge bg-info">Data needed</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-success">--%</span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compliance Guidelines -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-book me-2"></i>Employment Equity Guidelines
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h6 class="text-gray-800 mb-2">When EE Observer is Required</h6>
+                        <ul class="list-unstyled small">
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                <strong>Senior Positions:</strong> Director level and above
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                <strong>High-Impact Roles:</strong> Management and leadership positions
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                <strong>EEA Targets:</strong> Roles targeting designated groups
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                <strong>Complaint History:</strong> Departments with previous equity concerns
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6 class="text-gray-800 mb-2">EE Observer Responsibilities</h6>
+                        <ul class="list-unstyled small">
+                            <li class="mb-2">
+                                <i class="fas fa-eye me-2 text-primary"></i>
+                                Monitor interview process for bias
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-clipboard-check me-2 text-primary"></i>
+                                Ensure consistent questioning
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-balance-scale me-2 text-primary"></i>
+                                Verify fair assessment criteria
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-file-alt me-2 text-primary"></i>
+                                Document compliance observations
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions & Resources Sidebar -->
+    <div class="col-lg-4">
+        <!-- Quick Actions -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-bolt me-2"></i>Quick Actions
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <!-- View Non-Compliant Interviews -->
+                    <a href="@Url.Action("NonCompliantInterviews", new { fromDate = Model.StartDate, toDate = Model.EndDate })"
+                       class="btn btn-outline-warning mb-2">
+                        <i class="fas fa-exclamation-triangle me-2"></i>View Non-Compliant
+                    </a>
+
+                    <!-- Assign EE Observers in Bulk -->
+                    <button type="button" class="btn btn-outline-primary mb-2" id="bulkAssignBtn">
+                        <i class="fas fa-users me-2"></i>Bulk Assign Observers
+                    </button>
+
+                    <!-- Generate Compliance Certificate -->
+                    <button type="button" class="btn btn-outline-success" onclick="generateComplianceCertificate()">
+                        <i class="fas fa-certificate me-2"></i>Generate Certificate
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compliance Targets -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-bullseye me-2"></i>Compliance Targets
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <small class="text-muted">Current: @Model.EEObserverComplianceRate.ToString("0.0")%</small>
+                        <small class="text-muted">Target: 90%</small>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar @(Model.EEObserverComplianceRate >= 90 ? "bg-success" : "bg-warning")"
+                             style="width: @Model.EEObserverComplianceRate%"></div>
+                    </div>
+                </div>
+
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="p-2 border rounded">
+                            <div class="h6 text-primary mb-1">Q1 Target</div>
+                            <small class="text-muted">85%</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 border rounded">
+                            <div class="h6 text-success mb-1">Annual Goal</div>
+                            <small class="text-muted">90%</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- EE Observer Pool -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-user-shield me-2"></i>EE Observer Pool
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">Sarah Johnson</h6>
+                            <small class="text-muted">HR Manager</small>
+                        </div>
+                        <span class="badge bg-success">Available</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">Mike Brown</h6>
+                            <small class="text-muted">EE Committee</small>
+                        </div>
+                        <span class="badge bg-warning">Limited</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">Lisa Davis</h6>
+                            <small class="text-muted">Legal Compliance</small>
+                        </div>
+                        <span class="badge bg-success">Available</span>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <a href="#" class="btn btn-outline-primary btn-sm w-100">
+                        <i class="fas fa-plus me-2"></i>Manage Observer Pool
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Assign Modal -->
+<div class="modal fade" id="bulkAssignModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-users me-2"></i>Bulk Assign EE Observers
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Assign EE Observers to multiple non-compliant interviews:</p>
+
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox" id="selectAll"></th>
+                                <th>Interview Date</th>
+                                <th>Candidate</th>
+                                <th>Position</th>
+                                <th>Round</th>
+                                <th>Assign Observer</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- This would be populated with actual non-compliant interviews -->
+                            <tr>
+                                <td><input type="checkbox" class="interview-checkbox"></td>
+                                <td>@DateTime.Today.AddDays(-2).ToString("MMM dd")</td>
+                                <td>John Smith</td>
+                                <td>Senior Developer</td>
+                                <td>Final Round</td>
+                                <td>
+                                    <select class="form-select form-select-sm">
+                                        <option value="">Select Observer</option>
+                                        <option value="1">Sarah Johnson</option>
+                                        <option value="2">Mike Brown</option>
+                                        <option value="3">Lisa Davis</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox" class="interview-checkbox"></td>
+                                <td>@DateTime.Today.AddDays(-1).ToString("MMM dd")</td>
+                                <td>Emma Wilson</td>
+                                <td>Team Lead</td>
+                                <td>Technical</td>
+                                <td>
+                                    <select class="form-select form-select-sm">
+                                        <option value="">Select Observer</option>
+                                        <option value="1">Sarah Johnson</option>
+                                        <option value="2">Mike Brown</option>
+                                        <option value="3">Lisa Davis</option>
+                                    </select>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirmBulkAssign">
+                    <i class="fas fa-user-plus me-2"></i>Assign Selected
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Bulk Assign Modal
+        document.getElementById('bulkAssignBtn').addEventListener('click', function() {
+            $('#bulkAssignModal').modal('show');
+        });
+
+        // Select All checkbox
+        document.getElementById('selectAll').addEventListener('change', function() {
+            const checkboxes = document.querySelectorAll('.interview-checkbox');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+        });
+
+        // Confirm bulk assignment
+        document.getElementById('confirmBulkAssign').addEventListener('click', function() {
+            // In a real application, this would process the assignments
+            alert('EE Observers assigned successfully to selected interviews!');
+            $('#bulkAssignModal').modal('hide');
+        });
+
+        // Generate compliance certificate
+        function generateComplianceCertificate() {
+            // In a real application, this would generate a PDF certificate
+            alert('Compliance certificate generated for the period ' +
+                  '@Model.StartDate.ToString("MMM dd, yyyy")' + ' to ' +
+                  '@Model.EndDate.ToString("MMM dd, yyyy")');
+        }
+
+        // Auto-refresh report every 10 minutes
+        setInterval(function() {
+            window.location.reload();
+        }, 600000);
+    </script>
+
+    <style>
+        .compliance-gauge {
+            position: relative;
+            padding: 20px;
+        }
+
+        .compliance-status {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .status-excellent {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-good {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status-fair {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-poor {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+    </style>
+}

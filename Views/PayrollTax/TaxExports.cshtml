@@ -1,0 +1,395 @@
+﻿@model Sybil_MargretERP.Controllers.HRMS.Payroll_Tax_and_Reports.TaxExportsViewModel
+@{
+    ViewData["Title"] = "Tax Exports & Submissions";
+    Layout = "_LayoutHRMS";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="page-title-box">
+                <div class="page-title-right">
+                    <ol class="breadcrumb m-0">
+                        <li class="breadcrumb-item"><a href="javascript: void(0);">HRMS</a></li>
+                        <li class="breadcrumb-item"><a href="javascript: void(0);">Payroll Tax</a></li>
+                        <li class="breadcrumb-item active">Tax Exports</li>
+                    </ol>
+                </div>
+                <h4 class="page-title">
+                    <i class="fas fa-file-export me-1"></i>
+                    Tax Exports & Submissions
+                </h4>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- EMP201 Export Card -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="header-title">EMP201 Declaration</h4>
+                        <span class="badge bg-primary">Monthly</span>
+                    </div>
+                    <p class="text-muted">Monthly employer declaration for PAYE, UIF, SDL, and ETI</p>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Last Generated</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                            <input type="text" class="form-control" value="@(Model.LastEMP201Export?.ToString("yyyy-MM-dd HH:mm") ?? "Never")" readonly>
+                        </div>
+                    </div>
+
+                    <div class="row text-center mb-3">
+                        <div class="col-6">
+                            <div class="border-end">
+                                <h4 class="text-primary mb-1">@DateTime.Now.ToString("MMM")</h4>
+                                <p class="text-muted mb-0">Current</p>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <h4 class="text-success mb-1">@Model.LastEMP201Export?.ToString("MMM")</h4>
+                            <p class="text-muted mb-0">Last</p>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#emp201Modal">
+                        <i class="fas fa-download me-1"></i> Generate EMP201
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- EMP501 Export Card -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="header-title">EMP501 Reconciliation</h4>
+                        <span class="badge bg-success">Bi-Annual</span>
+                    </div>
+                    <p class="text-muted">Bi-annual reconciliation and IRP5/IT3(a) certificate generation</p>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Last Generated</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                            <input type="text" class="form-control" value="@(Model.LastEMP501Export?.ToString("yyyy-MM-dd HH:mm") ?? "Never")" readonly>
+                        </div>
+                    </div>
+
+                    <div class="row text-center mb-3">
+                        <div class="col-6">
+                            <div class="border-end">
+                                <h4 class="text-warning mb-1">@GetCurrentTaxPeriod()</h4>
+                                <p class="text-muted mb-0">Period</p>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <h4 class="text-info mb-1">@Model.EmployeesCount</h4>
+                            <p class="text-muted mb-0">Employees</p>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#emp501Modal">
+                        <i class="fas fa-file-certificate me-1"></i> Generate EMP501
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VAT Export Card -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="header-title">VAT Report</h4>
+                        <span class="badge bg-info">Periodic</span>
+                    </div>
+                    <p class="text-muted">VAT reporting for reimbursements and expense claims</p>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Last Generated</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                            <input type="text" class="form-control" value="@(Model.LastVATExport?.ToString("yyyy-MM-dd HH:mm") ?? "Never")" readonly>
+                        </div>
+                    </div>
+
+                    <div class="row text-center mb-3">
+                        <div class="col-6">
+                            <div class="border-end">
+                                <h4 class="text-danger mb-1">@Model.VATAmount.ToString("C")</h4>
+                                <p class="text-muted mb-0">This Period</p>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <h4 class="text-purple mb-1">@Model.VATRecords</h4>
+                            <p class="text-muted mb-0">Records</p>
+                        </div>
+                    </div>
+
+                    <a href="@Url.Action("VATReporting")" class="btn btn-info w-100">
+                        <i class="fas fa-chart-line me-1"></i> Manage VAT Reports
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export History -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="header-title mb-3">Recent Export History</h4>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-centered table-striped dt-responsive nowrap w-100" id="export-history-datatable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Export Type</th>
+                                    <th>Tax Period</th>
+                                    <th>Generated At</th>
+                                    <th>Status</th>
+                                    <th>Generated By</th>
+                                    <th>File Size</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- This would be populated from your PayrollTaxExport entities -->
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-primary">EMP201</span>
+                                    </td>
+                                    <td>@DateTime.Now.ToString("yyyy-MM")</td>
+                                    <td>@DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td><span class="badge bg-success">Generated</span></td>
+                                    <td>System Administrator</td>
+                                    <td>2.4 MB</td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-light">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-light">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-success">EMP501</span>
+                                    </td>
+                                    <td>2024-Q1</td>
+                                    <td>@DateTime.Now.AddDays(-15).ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td><span class="badge bg-warning">Pending Submission</span></td>
+                                    <td>Tax Manager</td>
+                                    <td>15.7 MB</td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-light">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-light">
+                                                <i class="fas fa-paper-plane"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- EMP201 Generation Modal -->
+<div class="modal fade" id="emp201Modal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Generate EMP201 Report</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="GenerateEMP201" method="post" id="emp201Form">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tax Period</label>
+                        <select class="form-select" name="TaxPeriod" required>
+                            @{
+                                var currentDate = DateTime.Now;
+                                for (int i = 0; i < 6; i++)
+                                {
+                                    var date = currentDate.AddMonths(-i);
+                                    var value = date.ToString("yyyy-MM");
+                                    var display = $"{date.ToString("yyyy-MM")} ({date.ToString("MMMM yyyy")})";
+                                    var isSelected = i == 0;
+
+                                    if (isSelected)
+                                    {
+                                        <option value="@value" selected>@display</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@value">@display</option>
+                                    }
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Report Format</label>
+                        <select class="form-select" name="ReportFormat" required>
+                            <option value="JSON">JSON Format</option>
+                            <option value="CSV">CSV Format</option>
+                            <option value="XML">XML Format</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="IncludePAYE" checked>
+                            <label class="form-check-label">Include PAYE Data</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="IncludeUIF" checked>
+                            <label class="form-check-label">Include UIF Data</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="IncludeSDL" checked>
+                            <label class="form-check-label">Include SDL Data</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="IncludeETI" checked>
+                            <label class="form-check-label">Include ETI Data</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-download me-1"></i> Generate Report
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- EMP501 Generation Modal -->
+<div class="modal fade" id="emp501Modal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Generate EMP501 Report</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="GenerateEMP501" method="post" id="emp501Form">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tax Period</label>
+                        <select class="form-select" name="TaxPeriod" required>
+                            <option value="@DateTime.Now.Year-01">@DateTime.Now.Year - First Half (Mar)</option>
+                            <option value="@DateTime.Now.Year-02">@DateTime.Now.Year - Second Half (Sep)</option>
+                            <option value="@DateTime.Now.AddYears(-1).Year-01">@DateTime.Now.AddYears(-1).Year - First Half (Mar)</option>
+                            <option value="@DateTime.Now.AddYears(-1).Year-02">@DateTime.Now.AddYears(-1).Year - Second Half (Sep)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Report Format</label>
+                        <select class="form-select" name="ReportFormat" required>
+                            <option value="JSON">JSON Format</option>
+                            <option value="CSV">CSV Format</option>
+                            <option value="XML">XML Format</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            EMP501 includes all employee tax certificates (IRP5/IT3(a)) for the selected period.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-file-certificate me-1"></i> Generate EMP501
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Initialize DataTable
+            $('#export-history-datatable').DataTable({
+                order: [[2, 'desc']],
+                language: {
+                    paginate: {
+                        previous: "<i class='fas fa-chevron-left'></i>",
+                        next: "<i class='fas fa-chevron-right'></i>"
+                    }
+                },
+                drawCallback: function () {
+                    $('.dataTables_paginate > .pagination').addClass('pagination-rounded');
+                }
+            });
+
+            // Form validation
+            $('#emp201Form').validate({
+                rules: {
+                    TaxPeriod: "required",
+                    ReportFormat: "required"
+                },
+                errorElement: 'span',
+                errorPlacement: function (error, element) {
+                    error.addClass('invalid-feedback');
+                    element.closest('.mb-3').append(error);
+                },
+                highlight: function (element, errorClass, validClass) {
+                    $(element).addClass('is-invalid');
+                },
+                unhighlight: function (element, errorClass, validClass) {
+                    $(element).removeClass('is-invalid');
+                }
+            });
+
+            $('#emp501Form').validate({
+                rules: {
+                    TaxPeriod: "required",
+                    ReportFormat: "required"
+                },
+                errorElement: 'span',
+                errorPlacement: function (error, element) {
+                    error.addClass('invalid-feedback');
+                    element.closest('.mb-3').append(error);
+                },
+                highlight: function (element, errorClass, validClass) {
+                    $(element).addClass('is-invalid');
+                },
+                unhighlight: function (element, errorClass, validClass) {
+                    $(element).removeClass('is-invalid');
+                }
+            });
+        });
+    </script>
+}
+
+@functions {
+    public string GetCurrentTaxPeriod()
+    {
+        var month = DateTime.Now.Month;
+        return month <= 6 ? $"{DateTime.Now.Year}-01" : $"{DateTime.Now.Year}-02";
+    }
+}

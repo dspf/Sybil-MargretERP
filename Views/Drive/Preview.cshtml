@@ -1,0 +1,541 @@
+﻿@using Sybil_MargretERP.Models.Books.FileManagement
+@model DriveFile
+@{
+    ViewData["Title"] = Model.FileName + " - Sybil Drive";
+    Layout = "_DriveLayout";
+}
+
+@section Breadcrumb {
+    <a href="@Url.Action("Index", "Drive")" class="breadcrumb-item">Home</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-item active">@Model.FileName</span>
+}
+
+<div class="file-preview">
+    <div class="preview-header">
+        <div class="file-info">
+            <div class="file-icon-large">
+                <i class="@GetFileIcon(Model)"></i>
+            </div>
+            <div class="file-details">
+                <h1>@Model.FileName@Model.FileExtension</h1>
+                <div class="file-meta">
+                    <span class="file-size">@FormatFileSize(Model.FileSize)</span>
+                    <span class="file-type">@GetFileType(Model)</span>
+                    <span class="file-modified">Modified @Model.ModifiedAt.ToString("MMM dd, yyyy")</span>
+                    <span class="file-owner">Owned by @Model.Owner?.UserName</span>
+                </div>
+            </div>
+        </div>
+        <div class="file-actions">
+            <button class="btn btn-primary download-btn" data-file-id="@Model.Id">
+                <i class="fas fa-download"></i>
+                Download
+            </button>
+            <button class="btn btn-outline-primary share-btn" data-file-id="@Model.Id">
+                <i class="fas fa-share-alt"></i>
+                Share
+            </button>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                    <i class="fas fa-ellipsis-v"></i>
+                </button>
+                <div class="dropdown-menu">
+                    <button class="dropdown-item favourite-btn @(Model.IsFavourite ? "active" : "")" data-file-id="@Model.Id">
+                        <i class="fas fa-star"></i>
+                        @(Model.IsFavourite ? "Remove from Favorites" : "Add to Favorites")
+                    </button>
+                    <button class="dropdown-item rename-btn" data-file-id="@Model.Id">
+                        <i class="fas fa-edit"></i>
+                        Rename
+                    </button>
+                    <button class="dropdown-item move-btn" data-file-id="@Model.Id">
+                        <i class="fas fa-folder"></i>
+                        Move
+                    </button>
+                    <div class="dropdown-divider"></div>
+                    <button class="dropdown-item text-danger delete-btn" data-file-id="@Model.Id">
+                        <i class="fas fa-trash"></i>
+                        Move to Trash
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="preview-content">
+        <!-- File Preview Area -->
+        <div class="preview-area">
+            @if (ViewBag.PreviewType == "IMAGE")
+            {
+                <div class="image-preview">
+                    @if (ViewBag.HasContent)
+                    {
+                        <img src="data:@Model.MimeType;base64,@Convert.ToBase64String(Model.FileContent)"
+                             alt="@Model.FileName"
+                             onerror="handleImageError(this)" />
+                        <div id="imageFallback" class="preview-fallback" style="display: none;">
+                            <i class="@GetFileIcon(Model)"></i>
+                            <h3>Image preview failed</h3>
+                            <p>This image cannot be displayed in the browser.</p>
+                            <a href="@Url.Action("Download", "Drive", new { id = Model.Id })" class="btn btn-primary">
+                                <i class="fas fa-download"></i>
+                                Download Image
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="preview-fallback">
+                            <i class="@GetFileIcon(Model)"></i>
+                            <h3>Image content not available</h3>
+                            <p>The image file content could not be loaded.</p>
+                            <a href="@Url.Action("Download", "Drive", new { id = Model.Id })" class="btn btn-primary">
+                                <i class="fas fa-download"></i>
+                                Download File
+                            </a>
+                        </div>
+                    }
+                </div>
+            }
+            else if (ViewBag.PreviewType == "TEXT")
+            {
+                <div class="text-preview-container">
+                    <div class="text-preview-header">
+                        <h4>Text Preview</h4>
+                        <div class="text-controls">
+                            @if (ViewBag.FileContent != "TEXT_DECODING_FAILED" &&
+                                                    ViewBag.FileContent != "TEXT_EXTRACTION_ERROR" &&
+                                                    ViewBag.FileContent != "FILE_CONTENT_EMPTY" &&
+                                                    ViewBag.FileContent != "PREVIEW_NOT_SUPPORTED" &&
+                                                    ViewBag.FileContent != "ERROR_READING_FILE")
+                            {
+                                <button class="btn btn-sm btn-outline-secondary" id="copyTextBtn">
+                                    <i class="fas fa-copy"></i>
+                                    Copy Text
+                                </button>
+                            }
+                            <button class="btn btn-sm btn-outline-info" onclick="toggleDebugInfo()">
+                                <i class="fas fa-bug"></i>
+                                Debug
+                            </button>
+                        </div>
+                    </div>
+                    <div class="text-preview">
+                        @switch (ViewBag.FileContent)
+                        {
+                            case "FILE_CONTENT_EMPTY":
+                                <div class="preview-fallback">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <h4>File Content Empty</h4>
+                                    <p>The file exists but has no content stored.</p>
+                                </div>
+                                break;
+
+                            case "TEXT_DECODING_FAILED":
+                                <div class="preview-fallback">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <h4>Text Decoding Failed</h4>
+                                    <p>Could not read the text content. The file may be binary or use an unsupported encoding.</p>
+                                </div>
+                                break;
+
+                            case "TEXT_EXTRACTION_ERROR":
+                            case "ERROR_READING_FILE":
+                                <div class="preview-fallback">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <h4>Error Reading File</h4>
+                                    <p>An error occurred while trying to read the file content.</p>
+                                </div>
+                                break;
+
+                            case "PREVIEW_NOT_SUPPORTED":
+                                <div class="preview-fallback">
+                                    <i class="@GetFileIcon(Model)"></i>
+                                    <h4>Preview Not Supported</h4>
+                                    <p>This file type cannot be previewed in the browser.</p>
+                                </div>
+                                break;
+
+                            default:
+                                <pre><code id="textContent">@ViewBag.FileContent</code></pre>
+                                break;
+                        }
+                    </div>
+                </div>
+            }
+            else if (ViewBag.PreviewType == "PDF")
+            {
+                <div class="pdf-preview-container">
+                    <div class="pdf-preview-header">
+                        <h4>PDF Preview</h4>
+                        <div class="pdf-controls">
+                            <span>PDF Document</span>
+                        </div>
+                    </div>
+                    <div class="pdf-preview">
+                        @if (ViewBag.HasContent)
+                        {
+                            <iframe src="data:application/pdf;base64,@Convert.ToBase64String(Model.FileContent)"
+                                    width="100%"
+                                    height="600"
+                                    style="border: none;"
+                                    onload="handlePdfLoad(this)"
+                                    onerror="handlePdfError(this)">
+                                <p>Your browser does not support PDF preview.</p>
+                            </iframe>
+                            <div id="pdfFallback" class="preview-fallback" style="display: none;">
+                                <i class="@GetFileIcon(Model)"></i>
+                                <h3>PDF preview not available</h3>
+                                <p>Your browser cannot display PDF files inline.</p>
+                                <a href="@Url.Action("Download", "Drive", new { id = Model.Id })" class="btn btn-primary">
+                                    <i class="fas fa-download"></i>
+                                    Download PDF
+                                </a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="preview-fallback">
+                                <i class="@GetFileIcon(Model)"></i>
+                                <h3>PDF content not available</h3>
+                                <p>The PDF file content could not be loaded.</p>
+                                <a href="@Url.Action("Download", "Drive", new { id = Model.Id })" class="btn btn-primary">
+                                    <i class="fas fa-download"></i>
+                                    Download PDF
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="preview-fallback">
+                    <i class="@GetFileIcon(Model)"></i>
+                    <h3>Preview Not Available</h3>
+                    <p>This file type cannot be previewed in the browser.</p>
+                    <p class="small text-muted">Supported types: Images, PDFs, Text files</p>
+                    <a href="@Url.Action("Download", "Drive", new { id = Model.Id })" class="btn btn-primary">
+                        <i class="fas fa-download"></i>
+                        Download File
+                    </a>
+                </div>
+            }
+
+            <!-- Debug Information -->
+            <div class="debug-info" id="debugInfo" style="display: none;">
+                <div class="debug-header">
+                    <h5>Debug Information</h5>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="toggleDebugInfo()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="debug-content">
+                    <p><strong>File ID:</strong> @Model.Id</p>
+                    <p><strong>File Name:</strong> @Model.FileName@Model.FileExtension</p>
+                    <p><strong>File Size:</strong> @Model.FileSize bytes</p>
+                    <p><strong>MIME Type:</strong> @Model.MimeType</p>
+                    <p><strong>Has Content:</strong> @(Model.FileContent != null && Model.FileContent.Length > 0)</p>
+                    <p><strong>Content Length:</strong> @(Model.FileContent?.Length ?? 0) bytes</p>
+                    <p><strong>Preview Type:</strong> @ViewBag.PreviewType</p>
+                    <p><strong>ViewBag.FileContent:</strong> @ViewBag.FileContent</p>
+                    <p><strong>Is Text File:</strong> @IsTextFile(Model)</p>
+                    <p><strong>Is Image File:</strong> @IsImageFile(Model)</p>
+                    <p><strong>Is PDF File:</strong> @IsPdfFile(Model)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- File Details Sidebar -->
+        <div class="preview-sidebar">
+            <!-- Your existing sidebar content remains the same -->
+            <div class="sidebar-section">
+                <h4>Details</h4>
+                <div class="details-list">
+                    <div class="detail-item">
+                        <span class="detail-label">Type</span>
+                        <span class="detail-value">@GetFileType(Model)</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Size</span>
+                        <span class="detail-value">@FormatFileSize(Model.FileSize)</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Created</span>
+                        <span class="detail-value">@Model.CreatedAt.ToString("MMM dd, yyyy")</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Modified</span>
+                        <span class="detail-value">@Model.ModifiedAt.ToString("MMM dd, yyyy")</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Owner</span>
+                        <span class="detail-value">@Model.Owner?.UserName</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Preview</span>
+                        <span class="detail-value">
+                            @if (ViewBag.CanPreview)
+                            {
+                                <span class="text-success">Available</span>
+                            }
+                            else
+                            {
+                                <span class="text-warning">Not Available</span>
+                            }
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rest of your sidebar sections... -->
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        /* Your existing CSS plus these additions */
+        .preview-fallback {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 3rem 2rem;
+            text-align: center;
+            min-height: 400px;
+        }
+
+            .preview-fallback i {
+                font-size: 3rem;
+                color: var(--secondary-color);
+                opacity: 0.5;
+                margin-bottom: 1rem;
+            }
+
+            .preview-fallback h3,
+            .preview-fallback h4 {
+                margin-bottom: 1rem;
+                color: var(--dark-color);
+            }
+
+            .preview-fallback p {
+                color: var(--secondary-color);
+                margin-bottom: 2rem;
+                max-width: 400px;
+            }
+
+        .debug-info {
+            background: #f8f9fa;
+            border: 1px solid #e5e9f2;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+
+        .debug-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid #e5e9f2;
+            background: #e9ecef;
+        }
+
+        .debug-content {
+            padding: 1rem;
+            font-family: monospace;
+            font-size: 0.875rem;
+        }
+
+            .debug-content p {
+                margin: 0.25rem 0;
+            }
+
+        .text-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Download button
+            document.querySelectorAll('.download-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const fileId = this.dataset.fileId;
+                    window.location.href = '@Url.Action("Download", "Drive")/' + fileId;
+                });
+            });
+
+            // Share button
+            document.querySelectorAll('.share-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const fileId = this.dataset.fileId;
+                    window.location.href = '@Url.Action("Index", "Share")/' + fileId;
+                });
+            });
+
+            // Copy text content
+            const copyTextBtn = document.getElementById('copyTextBtn');
+            if (copyTextBtn) {
+                copyTextBtn.addEventListener('click', function() {
+                    const textContent = document.getElementById('textContent').textContent;
+                    navigator.clipboard.writeText(textContent).then(() => {
+                        const originalText = this.innerHTML;
+                        this.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                        setTimeout(() => {
+                            this.innerHTML = originalText;
+                        }, 2000);
+                    }).catch(err => {
+                        console.error('Failed to copy text: ', err);
+                        alert('Failed to copy text to clipboard');
+                    });
+                });
+            }
+
+            // Favourite button
+            document.querySelectorAll('.favourite-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const fileId = this.dataset.fileId;
+                    toggleFavourite(fileId, this);
+                });
+            });
+        });
+
+        function handleImageError(img) {
+            img.style.display = 'none';
+            document.getElementById('imageFallback').style.display = 'flex';
+        }
+
+        function handlePdfLoad(iframe) {
+            // PDF loaded successfully
+            console.log('PDF loaded');
+        }
+
+        function handlePdfError(iframe) {
+            iframe.style.display = 'none';
+            document.getElementById('pdfFallback').style.display = 'flex';
+        }
+
+        function toggleDebugInfo() {
+            const debugInfo = document.getElementById('debugInfo');
+            debugInfo.style.display = debugInfo.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function toggleFavourite(fileId, button) {
+            fetch('@Url.Action("ToggleFavourite", "Drive")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: JSON.stringify({ id: fileId })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.querySelectorAll('.favourite-btn').forEach(btn => {
+                        const icon = btn.querySelector('i');
+                        if (data.isFavourite) {
+                            btn.classList.add('active');
+                            btn.innerHTML = '<i class="fas fa-star"></i> Remove from Favorites';
+                        } else {
+                            btn.classList.remove('active');
+                            btn.innerHTML = '<i class="fas fa-star"></i> Add to Favorites';
+                        }
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error toggling favourite:', error);
+                alert('Error updating favourite status');
+            });
+        }
+    </script>
+}
+
+
+
+@functions {
+    private string GetFileIcon(DriveFile file)
+    {
+        return file.FileExtension?.ToLower() switch
+        {
+            ".pdf" => "fas fa-file-pdf text-danger",
+            ".doc" or ".docx" => "fas fa-file-word text-primary",
+            ".xls" or ".xlsx" => "fas fa-file-excel text-success",
+            ".ppt" or ".pptx" => "fas fa-file-powerpoint text-warning",
+            ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".svg" => "fas fa-file-image text-info",
+            ".mp4" or ".avi" or ".mov" => "fas fa-file-video text-primary",
+            ".mp3" or ".wav" => "fas fa-file-audio text-success",
+            ".zip" or ".rar" => "fas fa-file-archive text-warning",
+            ".txt" or ".rtf" or ".csv" or ".json" or ".xml" or ".html" or ".css" or ".js" => "fas fa-file-alt text-secondary",
+            _ => "fas fa-file text-muted"
+        };
+    }
+
+    private string GetFileType(DriveFile file)
+    {
+        return file.FileExtension?.ToLower() switch
+        {
+            ".pdf" => "PDF Document",
+            ".doc" or ".docx" => "Word Document",
+            ".xls" or ".xlsx" => "Excel Spreadsheet",
+            ".ppt" or ".pptx" => "PowerPoint Presentation",
+            ".jpg" or ".jpeg" => "JPEG Image",
+            ".png" => "PNG Image",
+            ".gif" => "GIF Image",
+            ".bmp" => "Bitmap Image",
+            ".svg" => "SVG Image",
+            ".mp4" => "MP4 Video",
+            ".avi" => "AVI Video",
+            ".mov" => "MOV Video",
+            ".mp3" => "MP3 Audio",
+            ".wav" => "WAV Audio",
+            ".zip" => "ZIP Archive",
+            ".rar" => "RAR Archive",
+            ".txt" => "Text File",
+            ".rtf" => "Rich Text File",
+            ".csv" => "CSV File",
+            ".json" => "JSON File",
+            ".xml" => "XML File",
+            ".html" => "HTML File",
+            ".css" => "CSS File",
+            ".js" => "JavaScript File",
+            _ => "File"
+        };
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB", "TB" };
+        int order = 0;
+        double len = bytes;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+
+    private bool IsImageFile(DriveFile file)
+    {
+        var imageExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".svg" };
+        return imageExtensions.Contains(file.FileExtension?.ToLower());
+    }
+
+    private bool IsTextFile(DriveFile file)
+    {
+        var textExtensions = new[] { ".txt", ".rtf", ".csv", ".json", ".xml", ".html", ".css", ".js" };
+        return textExtensions.Contains(file.FileExtension?.ToLower());
+    }
+
+    private bool IsPdfFile(DriveFile file)
+    {
+        return file.FileExtension?.ToLower() == ".pdf";
+    }
+}

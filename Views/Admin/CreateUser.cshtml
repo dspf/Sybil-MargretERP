@@ -1,0 +1,226 @@
+﻿@model CreateUserViewModel
+@{
+    ViewData["Title"] = "Create User";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-8 col-lg-10">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="h3 mb-2 text-gray-800">Create User</h1>
+                <p class="text-muted">Add a new user to the system</p>
+            </div>
+            <a asp-action="UserRoles" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Users
+            </a>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-user-plus me-2"></i>User Information
+                </h6>
+            </div>
+            <div class="card-body">
+                <form asp-action="CreateUser" method="post" class="needs-validation" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger">
+                        <div class="fw-semibold">Please correct the following errors:</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-4">
+                                <label asp-for="FirstName" class="form-label fw-semibold"></label>
+                                <input asp-for="FirstName" class="form-control" placeholder="Enter first name" required />
+                                <span asp-validation-for="FirstName" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-4">
+                                <label asp-for="LastName" class="form-label fw-semibold"></label>
+                                <input asp-for="LastName" class="form-control" placeholder="Enter last name" required />
+                                <span asp-validation-for="LastName" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="form-group mb-4">
+                                <label asp-for="Email" class="form-label fw-semibold"></label>
+                                <input asp-for="Email" type="email" class="form-control" placeholder="Enter email address" required />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group mb-4">
+                                <label asp-for="PhoneNumber" class="form-label fw-semibold"></label>
+                                <input asp-for="PhoneNumber" class="form-control" placeholder="Enter phone number" />
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-4">
+                                <label asp-for="Password" class="form-label fw-semibold"></label>
+                                <input asp-for="Password" type="password" class="form-control" placeholder="Enter password" required />
+                                <span asp-validation-for="Password" class="text-danger small"></span>
+                                <div class="form-text text-muted small">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Password must be at least 6 characters with uppercase, lowercase, and digit.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-4">
+                                <label asp-for="ConfirmPassword" class="form-label fw-semibold"></label>
+                                <input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="Confirm password" required />
+                                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-4">
+                        <div class="alert alert-info border">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-info-circle text-info me-3"></i>
+                                <div>
+                                    <div class="fw-semibold">User Status</div>
+                                    <div class="small">New users will be created as active and can login immediately. Email confirmation is automatically bypassed for admin-created users.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <div class="text-muted small">
+                            <i class="fas fa-lightbulb me-1"></i>
+                            Assign roles after creating the user
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a asp-action="UserRoles" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-user-plus me-2"></i>Create User
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Information Card -->
+        <div class="card mt-4">
+            <div class="card-body">
+                <h6 class="card-title mb-3">
+                    <i class="fas fa-clipboard-list me-2"></i>User Creation Process
+                </h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="d-flex mb-3">
+                            <div class="flex-shrink-0">
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2" style="width: 36px; height: 36px;">
+                                    <i class="fas fa-1 small"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="fw-semibold">Basic Information</div>
+                                <div class="text-muted small">Fill in user details and contact information</div>
+                            </div>
+                        </div>
+                        <div class="d-flex mb-3">
+                            <div class="flex-shrink-0">
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2" style="width: 36px; height: 36px;">
+                                    <i class="fas fa-2 small"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="fw-semibold">Security Setup</div>
+                                <div class="text-muted small">Set secure password and confirm</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex mb-3">
+                            <div class="flex-shrink-0">
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2" style="width: 36px; height: 36px;">
+                                    <i class="fas fa-3 small"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="fw-semibold">Automatic Activation</div>
+                                <div class="text-muted small">User is activated immediately</div>
+                            </div>
+                        </div>
+                        <div class="d-flex">
+                            <div class="flex-shrink-0">
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2" style="width: 36px; height: 36px;">
+                                    <i class="fas fa-4 small"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="fw-semibold">Role Assignment</div>
+                                <div class="text-muted small">Assign roles and system access after creation</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Enhanced form validation
+        $(document).ready(function() {
+            // Real-time password strength indicator
+            $('#Password').on('input', function() {
+                var password = $(this).val();
+                var strength = 0;
+
+                if (password.length >= 6) strength++;
+                if (/[a-z]/.test(password)) strength++;
+                if (/[A-Z]/.test(password)) strength++;
+                if (/[0-9]/.test(password)) strength++;
+
+                var strengthText = ['Very Weak', 'Weak', 'Fair', 'Good', 'Strong'][strength] || 'Very Weak';
+                var strengthClass = ['danger', 'warning', 'info', 'success', 'success'][strength] || 'danger';
+
+                // Update strength indicator if it exists, or create one
+                var indicator = $(this).parent().find('.password-strength');
+                if (indicator.length === 0) {
+                    indicator = $('<div class="password-strength mt-1 small"></div>');
+                    $(this).parent().append(indicator);
+                }
+
+                indicator.html(`<span class="text-${strengthClass}"><i class="fas fa-shield me-1"></i>Strength: ${strengthText}</span>`);
+            });
+
+            // Confirm password real-time validation
+            $('#ConfirmPassword').on('input', function() {
+                var password = $('#Password').val();
+                var confirmPassword = $(this).val();
+
+                if (confirmPassword && password !== confirmPassword) {
+                    $(this).addClass('is-invalid').removeClass('is-valid');
+                } else if (confirmPassword) {
+                    $(this).addClass('is-valid').removeClass('is-invalid');
+                } else {
+                    $(this).removeClass('is-valid is-invalid');
+                }
+            });
+
+            // Form submission enhancement
+            $('form').on('submit', function() {
+                var submitBtn = $(this).find('button[type="submit"]');
+                submitBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Creating User...');
+            });
+        });
+    </script>
+}

@@ -1,0 +1,158 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model Interview
+@{
+    ViewData["Title"] = "Schedule Interview";
+    Layout = "_ATSLayout";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-calendar-plus me-2 text-primary"></i>
+                    Schedule Interview
+                </h5>
+                <p class="text-muted small mb-0 mt-1">
+                    Candidate: <strong>@Model.JobApplicant?.FirstName @Model.JobApplicant?.LastName</strong> |
+                    Position: <strong>@Model.JobApplicant?.JobOpening?.JobRequisition?.Title</strong>
+                </p>
+            </div>
+            <div class="card-body">
+                <form asp-action="ScheduleInterview" method="post">
+                    <input type="hidden" asp-for="JobApplicantId" />
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label asp-for="InterviewRoundId" class="form-label">Interview Round *</label>
+                                <select asp-for="InterviewRoundId" class="form-select" required>
+                                    <option value="">Select Interview Round</option>
+                                    @foreach (var round in Model.JobApplicant?.JobOpening?.InterviewRounds?.OrderBy(ir => ir.Sequence))
+                                    {
+                                        <option value="@round.Id">@round.Name (Round @round.Sequence)</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="InterviewRoundId" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label asp-for="Platform" class="form-label">Interview Platform *</label>
+                                <select asp-for="Platform" class="form-select" required>
+                                    <option value="">Select Platform</option>
+                                    <option value="Microsoft Teams">Microsoft Teams</option>
+                                    <option value="Zoom">Zoom</option>
+                                    <option value="Google Meet">Google Meet</option>
+                                    <option value="In-Person">In-Person</option>
+                                    <option value="Phone">Phone</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <span asp-validation-for="Platform" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label asp-for="ScheduledStart" class="form-label">Start Date & Time *</label>
+                                <input asp-for="ScheduledStart" type="datetime-local" class="form-control" required />
+                                <span asp-validation-for="ScheduledStart" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label asp-for="ScheduledEnd" class="form-label">End Date & Time *</label>
+                                <input asp-for="ScheduledEnd" type="datetime-local" class="form-control" required />
+                                <span asp-validation-for="ScheduledEnd" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="MeetingUrl" class="form-label">Meeting Link/Details</label>
+                        <input asp-for="MeetingUrl" class="form-control" placeholder="https://teams.microsoft.com/..." />
+                        <small class="form-text text-muted">For virtual interviews, provide the meeting link. For in-person, specify the location.</small>
+                        <span asp-validation-for="MeetingUrl" class="text-danger small"></span>
+                    </div>
+
+                    <div class="alert alert-info mt-4">
+                        <h6 class="alert-heading mb-2">
+                            <i class="fas fa-info-circle me-2"></i>Interview Scheduling Notes
+                        </h6>
+                        <ul class="list-unstyled small mb-0">
+                            <li><i class="fas fa-clock text-warning me-2"></i>Interview duration should be 45-60 minutes</li>
+                            <li><i class="fas fa-users text-primary me-2"></i>Ensure interviewers are available</li>
+                            <li><i class="fas fa-shield-alt text-success me-2"></i>Include employment equity observers if required</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="@Url.Action("ScreeningQueue")" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Screening
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-calendar-check me-2"></i>Schedule Interview
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Candidate Information Card -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-light py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-user me-2"></i>Candidate Information
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <small class="text-muted">Full Name</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.FirstName @Model.JobApplicant?.LastName</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Email</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.Email</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Applied Position</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.JobOpening?.JobRequisition?.Title</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Application Date</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.AppliedAt.ToString("MMM dd, yyyy")</p>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.JobApplicant?.ResumeUrl))
+                    {
+                        <div class="col-12">
+                            <small class="text-muted">Resume</small>
+                            <p class="fw-semibold text-gray-800">
+                                <a href="@Model.JobApplicant.ResumeUrl" target="_blank" class="text-decoration-none">
+                                    <i class="fas fa-external-link-alt me-1"></i>View Resume
+                                </a>
+                            </p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // Set default end time to 1 hour after start time
+        document.getElementById('ScheduledStart').addEventListener('change', function() {
+            const startTime = new Date(this.value);
+            if (!isNaN(startTime.getTime())) {
+                const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // Add 1 hour
+                document.getElementById('ScheduledEnd').value = endTime.toISOString().slice(0, 16);
+            }
+        });
+    </script>
+}

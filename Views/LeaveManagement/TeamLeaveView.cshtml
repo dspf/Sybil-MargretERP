@@ -1,0 +1,391 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.LeaveApplication>
+@{
+    ViewData["Title"] = "Team Leave View";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var currentEmployee = ViewBag.CurrentEmployee as Sybil_MargretERP.Models.HRMS.Employee;
+}
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="card-title mb-0">Team Leave Calendar</h5>
+                <p class="text-muted mb-0">@currentEmployee?.CurrentDepartment?.Name Department</p>
+            </div>
+            <div>
+                <a asp-action="LeaveCalendar" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-calendar"></i> Company Calendar
+                </a>
+                <button class="btn btn-primary btn-sm" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Team Summary -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Team Members</h6>
+                        <p class="card-text fw-bold fs-4" id="teamMemberCount">0</p>
+                        <small>Total in department</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">On Leave Today</h6>
+                        <p class="card-text fw-bold fs-4" id="onLeaveToday">0</p>
+                        <small>Currently absent</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Upcoming Leaves</h6>
+                        <p class="card-text fw-bold fs-4">@Model.Count()</p>
+                        <small>Next 3 months</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">This Month</h6>
+                        <p class="card-text fw-bold fs-4" id="leavesThisMonth">0</p>
+                        <small>Leave days</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Team Members Grid -->
+        <h6 class="mb-3">Team Members Leave Status</h6>
+        <div class="row" id="teamMembersGrid">
+            @{
+                var teamMembers = Model.Select(la => la.Employee).Distinct().ToList();
+            }
+            @foreach (var employee in teamMembers)
+            {
+                var employeeLeaves = Model.Where(la => la.EmployeeId == employee.Id).ToList();
+                var currentLeave = employeeLeaves.FirstOrDefault(la => 
+                    la.StartDate <= DateTime.Today && la.EndDate >= DateTime.Today);
+                
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100 @(currentLeave != null ? "border-warning" : "")">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="avatar-lg bg-primary rounded-circle text-white d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                                    @employee.FirstName?[0]@employee.LastName?[0]
+                                </div>
+                                <div>
+                                    <h6 class="card-title mb-1">@employee.FullName</h6>
+                                    <p class="text-muted mb-0 small">@employee.EmployeeNumber</p>
+                                    @if (currentLeave != null)
+                                    {
+                                        <span class="badge bg-warning">On Leave</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Present</span>
+                                    }
+                                </div>
+                            </div>
+                            
+                            @if (employeeLeaves.Any())
+                            {
+                                <div class="mt-2">
+                                    <small class="text-muted">Upcoming Leaves:</small>
+                                    @foreach (var leave in employeeLeaves.Take(2))
+                                    {
+                                        <div class="d-flex justify-content-between align-items-center mt-1">
+                                            <small>
+                                                @leave.StartDate.ToString("dd MMM") - @leave.EndDate.ToString("dd MMM")
+                                            </small>
+                                            <span class="badge bg-info">@leave.LeaveType.Name</span>
+                                        </div>
+                                    }
+                                    @if (employeeLeaves.Count > 2)
+                                    {
+                                        <small class="text-muted">+@(employeeLeaves.Count - 2) more</small>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="text-muted small mb-0">No upcoming leaves</p>
+                            }
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <a href="@Url.Action("EmployeeBalances", new { employeeId = employee.Id })" class="btn btn-sm btn-outline-primary w-100">
+                                View Balance
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Upcoming Leaves Timeline -->
+        <div class="mt-5">
+            <h6 class="mb-3">Upcoming Leave Timeline</h6>
+            <div class="timeline" id="leaveTimeline">
+                @foreach (var leave in Model.OrderBy(la => la.StartDate).Take(10))
+                {
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-primary"></div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="timeline-title mb-1">@leave.Employee.FullName</h6>
+                                    <p class="timeline-time mb-1">
+                                        @leave.StartDate.ToString("dd MMM yyyy") - @leave.EndDate.ToString("dd MMM yyyy")
+                                    </p>
+                                    <div class="timeline-description">
+                                        <span class="badge bg-info">@leave.LeaveType.Name</span>
+                                        <span class="badge bg-secondary">@leave.TotalDays days</span>
+                                        @if (leave.IsHalfDay)
+                                        {
+                                            <span class="badge bg-warning">Half Day</span>
+                                        }
+                                    </div>
+                                </div>
+                                <a asp-action="LeaveApplicationDetails" asp-route-id="@leave.Id" class="btn btn-sm btn-outline-info">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Monthly Leave Distribution -->
+        <div class="mt-5">
+            <h6 class="mb-3">Monthly Leave Distribution</h6>
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-body">
+                            <canvas id="leaveDistributionChart" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="card-title">Leave Type Breakdown</h6>
+                            <div id="leaveTypeBreakdown">
+                                <!-- Will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .timeline-marker {
+            position: absolute;
+            left: -30px;
+            top: 0;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+        }
+
+        .timeline-content {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 0.375rem;
+            border-left: 4px solid #0d6efd;
+        }
+
+        .timeline-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .timeline-time {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-bottom: 8px;
+        }
+
+        .timeline-description {
+            font-size: 0.85rem;
+        }
+
+        .card.border-warning {
+            border-color: #ffc107 !important;
+            box-shadow: 0 0 0 1px rgba(255, 193, 7, 0.25);
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            // Update summary counts
+            updateSummaryCounts();
+
+            // Initialize charts
+            initializeCharts();
+
+            function updateSummaryCounts() {
+                const teamMemberCount = @teamMembers.Count;
+                const onLeaveToday = @Model.Count(la => la.StartDate <= DateTime.Today && la.EndDate >= DateTime.Today);
+                const leavesThisMonth = @Model.Count(la => la.StartDate.Month == DateTime.Today.Month && la.StartDate.Year == DateTime.Today.Year);
+
+                $('#teamMemberCount').text(teamMemberCount);
+                $('#onLeaveToday').text(onLeaveToday);
+                $('#leavesThisMonth').text(leavesThisMonth);
+            }
+
+            function initializeCharts() {
+                // Monthly distribution data - calculate in JavaScript
+                const monthlyData = getMonthlyDistribution();
+                const ctx = document.getElementById('leaveDistributionChart').getContext('2d');
+
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: monthlyData.labels,
+                        datasets: [{
+                            label: 'Leave Days',
+                            data: monthlyData.data,
+                            backgroundColor: 'rgba(13, 110, 253, 0.7)',
+                            borderColor: 'rgba(13, 110, 253, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Number of Leave Days'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Months'
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Leave type breakdown - calculate in JavaScript
+                const leaveTypeData = getLeaveTypeBreakdown();
+                let breakdownHTML = '';
+                const totalLeaves = @Model.Count();
+
+                leaveTypeData.forEach(item => {
+                    const percentage = totalLeaves > 0 ? ((item.count / totalLeaves) * 100).toFixed(1) : '0.0';
+                    breakdownHTML += `
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>${item.type}</span>
+                            <div>
+                                <span class="badge bg-primary">${item.count}</span>
+                                <small class="text-muted">${percentage}%</small>
+                            </div>
+                        </div>
+                    `;
+                });
+                $('#leaveTypeBreakdown').html(breakdownHTML);
+            }
+
+            function getMonthLabels() {
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const currentMonth = new Date().getMonth();
+                const labels = [];
+
+                for (let i = 0; i < 6; i++) {
+                    const monthIndex = (currentMonth + i) % 12;
+                    labels.push(months[monthIndex]);
+                }
+
+                return labels;
+            }
+
+            function getMonthlyDistribution() {
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const currentMonth = new Date().getMonth();
+                const data = new Array(6).fill(0);
+
+                // Get all leave data from the model
+                const leaves = [
+                    @foreach (var leave in Model)
+                    {
+                            @:{
+                            @:    startDate: new Date('@leave.StartDate.ToString("yyyy-MM-dd")'),
+                            @:    totalDays: @leave.TotalDays
+                            @:},
+                    }
+                ];
+
+                leaves.forEach(leave => {
+                    const leaveMonth = leave.startDate.getMonth();
+                    const monthIndex = (leaveMonth - currentMonth + 12) % 12;
+                    if (monthIndex >= 0 && monthIndex < 6) {
+                        data[monthIndex] += leave.totalDays;
+                    }
+                });
+
+                return {
+                    labels: getMonthLabels(),
+                    data: data
+                };
+            }
+
+            function getLeaveTypeBreakdown() {
+                const breakdown = {};
+
+                // Get all leave data from the model
+                const leaves = [
+                    @foreach (var leave in Model)
+                    {
+                            @:{
+                            @:    leaveType: '@leave.LeaveType.Name'
+                            @:},
+                    }
+                ];
+
+                leaves.forEach(leave => {
+                    const type = leave.leaveType;
+                    if (!breakdown[type]) {
+                        breakdown[type] = 0;
+                    }
+                    breakdown[type]++;
+                });
+
+                return Object.entries(breakdown).map(([type, count]) => ({ type, count }));
+            }
+        });
+    </script>
+}

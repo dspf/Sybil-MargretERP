@@ -1,0 +1,390 @@
+﻿@using Sybil_MargretERP.Controllers.HRMS.Payroll
+@model PayrollExportsViewModel
+
+@{
+    ViewData["Title"] = "Payroll Data Exports";
+    Layout = "_LayoutHRMS";
+}
+
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Payroll Data Exports</h1>
+        <a asp-action="ExternalPayrollFeeds" class="btn btn-outline-primary btn-icon-split">
+            <span class="icon text-white-50">
+                <i class="fas fa-exchange-alt"></i>
+            </span>
+            <span class="text">External Feeds</span>
+        </a>
+    </div>
+
+    <!-- Alert Messages -->
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row">
+        <!-- Export Configuration -->
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-primary text-white">
+                    <h6 class="m-0 font-weight-bold">Generate Payroll Export</h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="GeneratePayrollExport" method="post" id="exportForm">
+                        @Html.AntiForgeryToken()
+
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label fw-bold">Export Period *</label>
+                                    <input type="month" class="form-control" name="ExportPeriod"
+                                           value="@DateTime.Now.ToString("yyyy-MM")" required>
+                                    <small class="form-text text-muted">Select the payroll period for export</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label fw-bold">Export Format *</label>
+                                    <select class="form-select" name="ExportFormat" required>
+                                        <option value="JSON">JSON Format</option>
+                                        <option value="CSV">CSV Format</option>
+                                    </select>
+                                    <small class="form-text text-muted">Choose the output format for the export file</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Data Sections -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary mb-3">Select Data to Include</h6>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" name="IncludePromotions" value="true" checked id="promotionsSwitch">
+                                    <label class="form-check-label fw-bold" for="promotionsSwitch">
+                                        <i class="fas fa-chart-line text-success me-2"></i>Promotions Data
+                                    </label>
+                                    <small class="form-text text-muted d-block">Include approved promotions with effective dates</small>
+                                </div>
+
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" name="IncludeTransfers" value="true" checked id="transfersSwitch">
+                                    <label class="form-check-label fw-bold" for="transfersSwitch">
+                                        <i class="fas fa-people-arrows text-info me-2"></i>Transfers Data
+                                    </label>
+                                    <small class="form-text text-muted d-block">Include department and location transfers</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" name="IncludeLeaveBalances" value="true" checked id="leaveSwitch">
+                                    <label class="form-check-label fw-bold" for="leaveSwitch">
+                                        <i class="fas fa-calendar-alt text-warning me-2"></i>Leave Balances
+                                    </label>
+                                    <small class="form-text text-muted d-block">Include current leave balances for encashment</small>
+                                </div>
+
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" name="IncludeReimbursements" value="true" checked id="reimbursementsSwitch">
+                                    <label class="form-check-label fw-bold" for="reimbursementsSwitch">
+                                        <i class="fas fa-receipt text-danger me-2"></i>Reimbursements
+                                    </label>
+                                    <small class="form-text text-muted d-block">Include payroll-routed expense claims</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Preview Section -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary mb-3">Export Preview</h6>
+                                <div class="card border-dashed">
+                                    <div class="card-body">
+                                        <div class="row text-center" id="exportPreview">
+                                            <div class="col-md-3 mb-3">
+                                                <div class="border rounded p-3">
+                                                    <div class="text-success mb-2">
+                                                        <i class="fas fa-chart-line fa-2x"></i>
+                                                    </div>
+                                                    <div class="fw-bold" id="promotionsCount">0</div>
+                                                    <small class="text-muted">Promotions</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <div class="border rounded p-3">
+                                                    <div class="text-info mb-2">
+                                                        <i class="fas fa-people-arrows fa-2x"></i>
+                                                    </div>
+                                                    <div class="fw-bold" id="transfersCount">0</div>
+                                                    <small class="text-muted">Transfers</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <div class="border rounded p-3">
+                                                    <div class="text-warning mb-2">
+                                                        <i class="fas fa-calendar-alt fa-2x"></i>
+                                                    </div>
+                                                    <div class="fw-bold" id="leaveCount">0</div>
+                                                    <small class="text-muted">Leave Records</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <div class="border rounded p-3">
+                                                    <div class="text-danger mb-2">
+                                                        <i class="fas fa-receipt fa-2x"></i>
+                                                    </div>
+                                                    <div class="fw-bold" id="reimbursementsCount">0</div>
+                                                    <small class="text-muted">Reimbursements</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Export will be generated based on selected criteria
+                                </small>
+                            </div>
+                            <button type="submit" class="btn btn-success btn-icon-split">
+                                <span class="icon text-white-50">
+                                    <i class="fas fa-download"></i>
+                                </span>
+                                <span class="text">Generate Export</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Export Templates -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Quick Export Templates</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="card h-100 border-primary">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-user-tie fa-2x text-primary mb-3"></i>
+                                    <h6 class="card-title">Employee Changes</h6>
+                                    <p class="card-text small text-muted">Promotions, transfers, and organizational changes</p>
+                                </div>
+                                <div class="card-footer bg-transparent">
+                                    <button class="btn btn-outline-primary btn-sm w-100 quick-export"
+                                            data-promotions="true" data-transfers="true" data-leave="false" data-reimbursements="false">
+                                        Quick Export
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card h-100 border-success">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-money-bill-wave fa-2x text-success mb-3"></i>
+                                    <h6 class="card-title">Payroll Adjustments</h6>
+                                    <p class="card-text small text-muted">Leave encashment and reimbursement data</p>
+                                </div>
+                                <div class="card-footer bg-transparent">
+                                    <button class="btn btn-outline-success btn-sm w-100 quick-export"
+                                            data-promotions="false" data-transfers="false" data-leave="true" data-reimbursements="true">
+                                        Quick Export
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card h-100 border-info">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-database fa-2x text-info mb-3"></i>
+                                    <h6 class="card-title">Complete Data</h6>
+                                    <p class="card-text small text-muted">All payroll-related data for full integration</p>
+                                </div>
+                                <div class="card-footer bg-transparent">
+                                    <button class="btn btn-outline-info btn-sm w-100 quick-export"
+                                            data-promotions="true" data-transfers="true" data-leave="true" data-reimbursements="true">
+                                        Quick Export
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Information & History -->
+        <div class="col-lg-4">
+            <!-- Export Statistics -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-info text-white">
+                    <h6 class="m-0 font-weight-bold">Export Statistics</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-file-export fa-3x text-info mb-3"></i>
+                        <h5 class="text-info">Ready for Export</h5>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 border-bottom">
+                            <span class="fw-bold">Active Employees:</span>
+                            <span class="badge bg-primary" id="activeEmployees">0</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 border-bottom">
+                            <span class="fw-bold">Pending Promotions:</span>
+                            <span class="badge bg-warning" id="pendingPromotions">0</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 border-bottom">
+                            <span class="fw-bold">Pending Transfers:</span>
+                            <span class="badge bg-info" id="pendingTransfers">0</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center p-2">
+                            <span class="fw-bold">Available Data:</span>
+                            <span class="badge bg-success" id="totalRecords">0 Records</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Guidelines -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Export Guidelines</h6>
+                </div>
+                <div class="card-body">
+                    <div class="small">
+                        <div class="mb-3">
+                            <h6 class="text-success"><i class="fas fa-check-circle me-2"></i>JSON Format</h6>
+                            <p class="text-muted">Best for system integrations and API consumption. Includes structured data with relationships.</p>
+                        </div>
+                        <div class="mb-3">
+                            <h6 class="text-info"><i class="fas fa-check-circle me-2"></i>CSV Format</h6>
+                            <p class="text-muted">Ideal for spreadsheet analysis and quick data reviews. Flat file structure.</p>
+                        </div>
+                        <div class="mb-3">
+                            <h6 class="text-warning"><i class="fas fa-clock me-2"></i>Data Freshness</h6>
+                            <p class="text-muted">Exports reflect real-time data as of generation time. No scheduled batches.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Exports -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Recent Exports</h6>
+                </div>
+                <div class="card-body">
+                    <div class="small">
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 border-bottom">
+                            <span>Today</span>
+                            <span class="text-muted">-</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 border-bottom">
+                            <span>This Week</span>
+                            <span class="text-muted">-</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center p-2">
+                            <span>This Month</span>
+                            <span class="text-muted">-</span>
+                        </div>
+                    </div>
+                    <div class="text-center mt-3">
+                        <small class="text-muted">
+                            <i class="fas fa-history me-1"></i>
+                            Export history tracking coming soon
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Load initial statistics
+            loadExportStatistics();
+
+            // Update preview when checkboxes change
+            $('input[type="checkbox"]').change(function() {
+                updateExportPreview();
+            });
+
+            // Quick export templates
+            $('.quick-export').click(function() {
+                const promotions = $(this).data('promotions');
+                const transfers = $(this).data('transfers');
+                const leave = $(this).data('leave');
+                const reimbursements = $(this).data('reimbursements');
+
+                $('#promotionsSwitch').prop('checked', promotions);
+                $('#transfersSwitch').prop('checked', transfers);
+                $('#leaveSwitch').prop('checked', leave);
+                $('#reimbursementsSwitch').prop('checked', reimbursements);
+
+                updateExportPreview();
+
+                // Smooth scroll to form
+                $('html, body').animate({
+                    scrollTop: $('#exportForm').offset().top - 100
+                }, 500);
+            });
+
+            // Form submission
+            $('#exportForm').on('submit', function() {
+                // Show loading state
+                $('button[type="submit"]').prop('disabled', true).html(
+                    '<i class="fas fa-spinner fa-spin me-2"></i>Generating Export...'
+                );
+            });
+
+            function loadExportStatistics() {
+                // Simulate API call - in real app, this would be an AJAX call to get live data
+                setTimeout(() => {
+                    $('#activeEmployees').text('1,247');
+                    $('#pendingPromotions').text('15');
+                    $('#pendingTransfers').text('8');
+                    updateExportPreview();
+                }, 500);
+            }
+
+            function updateExportPreview() {
+                const includePromotions = $('#promotionsSwitch').is(':checked');
+                const includeTransfers = $('#transfersSwitch').is(':checked');
+                const includeLeave = $('#leaveSwitch').is(':checked');
+                const includeReimbursements = $('#reimbursementsSwitch').is(':checked');
+
+                // Update counts based on selections
+                $('#promotionsCount').text(includePromotions ? '15' : '0');
+                $('#transfersCount').text(includeTransfers ? '8' : '0');
+                $('#leaveCount').text(includeLeave ? '1,247' : '0');
+                $('#reimbursementsCount').text(includeReimbursements ? '23' : '0');
+
+                // Calculate total records
+                const total = (includePromotions ? 15 : 0) +
+                             (includeTransfers ? 8 : 0) +
+                             (includeLeave ? 1247 : 0) +
+                             (includeReimbursements ? 23 : 0);
+                $('#totalRecords').text(total + ' Records');
+            }
+
+            // Initialize preview
+            updateExportPreview();
+        });
+    </script>
+}

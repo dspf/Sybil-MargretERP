@@ -1,0 +1,130 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model JobApplicant
+@{
+    ViewData["Title"] = "Apply for Position";
+    Layout = "_ATSLayout";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-paper-plane me-2 text-primary"></i>
+                    Apply for: @Model.JobOpening?.JobRequisition?.Title
+                </h5>
+                <p class="text-muted small mb-0 mt-1">
+                    <i class="fas fa-building me-1"></i>@Model.JobOpening?.JobRequisition?.StaffingPlanDetail?.Department
+                </p>
+            </div>
+            <div class="card-body">
+                <form asp-action="CreateApplication" method="post">
+                    <input type="hidden" asp-for="JobOpeningId" />
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label asp-for="FirstName" class="form-label">First Name *</label>
+                                <input asp-for="FirstName" class="form-control" />
+                                <span asp-validation-for="FirstName" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label asp-for="LastName" class="form-label">Last Name *</label>
+                                <input asp-for="LastName" class="form-control" />
+                                <span asp-validation-for="LastName" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Email" class="form-label">Email Address *</label>
+                        <input asp-for="Email" type="email" class="form-control" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Source" class="form-label">How did you hear about this position?</label>
+                        <select asp-for="Source" class="form-select">
+                            <option value="">Select Source</option>
+                            <option value="Company Website">Company Website</option>
+                            <option value="LinkedIn">LinkedIn</option>
+                            <option value="Indeed">Indeed</option>
+                            <option value="Referral">Employee Referral</option>
+                            <option value="Career Fair">Career Fair</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span asp-validation-for="Source" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="ResumeUrl" class="form-label">Resume/CV Link</label>
+                        <input asp-for="ResumeUrl" type="url" class="form-control" placeholder="https://..." />
+                        <small class="form-text text-muted">Provide a link to your resume (Google Drive, Dropbox, LinkedIn, etc.)</small>
+                        <span asp-validation-for="ResumeUrl" class="text-danger small"></span>
+                    </div>
+
+                    <!-- POPIA Consent Section -->
+                    <div class="alert alert-info mt-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="popiaConsent" checked disabled>
+                            <label class="form-check-label" for="popiaConsent">
+                                <strong>POPIA Consent Acknowledgement</strong>
+                            </label>
+                        </div>
+                        <p class="small mb-0 mt-2">
+                            By submitting this application, I consent to the processing of my personal information
+                            in accordance with the Protection of Personal Information Act (POPIA). I understand that
+                            my information will be retained for recruitment purposes only and will be securely
+                            disposed of after 12 months if I am not successful.
+                        </p>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="@Url.Action("JobOpenings")" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Openings
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane me-2"></i>Submit Application
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Job Details Card -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-light py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-info-circle me-2"></i>Position Details
+                </h6>
+            </div>
+            <div class="card-body">
+                <h6 class="text-gray-800">Job Description</h6>
+                <p class="mb-3">@Model.JobOpening?.JobRequisition?.Description</p>
+
+                @if (!string.IsNullOrEmpty(Model.JobOpening?.JobRequisition?.RemunerationRange))
+                {
+                    <h6 class="text-gray-800 mt-3">Remuneration</h6>
+                    <p class="mb-3">@Model.JobOpening.JobRequisition.RemunerationRange</p>
+                }
+
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <small class="text-muted">Posting Date</small>
+                        <p class="mb-0 fw-semibold">@Model.JobOpening?.PostingStartDate?.ToString("MMMM dd, yyyy")</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Closing Date</small>
+                        <p class="mb-0 fw-semibold">@Model.JobOpening?.PostingEndDate?.ToString("MMMM dd, yyyy")</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,49 @@
+﻿@page
+@model LoginModel
+
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<div class="d-flex justify-content-center align-items-center vh-100">
+    <div class="card shadow-sm border-0 rounded-4 p-5" style="max-width: 400px; width: 100%;">
+        <div class="card-body">
+            <h1 class="card-title text-center mb-4">@ViewData["Title"]</h1>
+            <p class="text-muted text-center mb-4">Access your account using your credentials</p>
+
+            <form id="account" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.Email" class="form-control rounded-3" autocomplete="username" placeholder="Email" />
+                    <label asp-for="Input.Email">Email</label>
+                    <span asp-validation-for="Input.Email" class="text-danger"></span>
+                </div>
+
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.Password" class="form-control rounded-3" autocomplete="current-password" placeholder="Password" />
+                    <label asp-for="Input.Password">Password</label>
+                    <span asp-validation-for="Input.Password" class="text-danger"></span>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" asp-for="Input.RememberMe" id="rememberMe">
+                    <label class="form-check-label" asp-for="Input.RememberMe">Remember Me</label>
+                </div>
+
+                <button type="submit" class="btn btn-dark w-100 py-2 rounded-3 mb-3">Log In</button>
+                <br />
+                <div class="text-center">
+                    <p class="mb-3">
+                        Don't have an account?
+                        <a asp-area="Identity" asp-page="/Account/Register" class="text-decoration-none fw-semibold">Sign up</a>
+                    </p>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

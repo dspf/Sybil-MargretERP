@@ -1,0 +1,303 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model Sybil_MargretERP.Controllers.ATS.Skills_Assessment.OfferAlignmentViewModel
+@{
+    ViewData["Title"] = "Offer Alignment Recommendation";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-6">
+    <div>
+        <h1 class="h3 mb-2 text-gray-800">Offer Alignment Recommendation</h1>
+        <p class="text-muted">Data-driven compensation and level recommendations</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="DecisionInsights" asp-route-applicantId="@Model.Applicant.Id" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Insights
+        </a>
+        <a href="@Url.Action("CreateJobOffer", "OfferReadiness", new { applicantId = Model.Applicant.Id })" class="btn btn-primary">
+            <i class="fas fa-file-contract me-2"></i>Create Job Offer
+        </a>
+    </div>
+</div>
+
+<!-- Candidate Header -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h4 class="mb-1">@Model.Applicant.FullName</h4>
+                <p class="text-muted mb-2">@Model.Applicant.JobOpening?.JobRequisition?.Title • @Model.Applicant.JobOpening?.JobRequisition?.Department</p>
+                <div class="d-flex gap-3">
+                    <small class="text-muted"><i class="fas fa-envelope me-1"></i>@Model.Applicant.Email</small>
+                    <small class="text-muted"><i class="fas fa-phone me-1"></i>@Model.Applicant.Phone</small>
+                </div>
+            </div>
+            <div class="col-md-4 text-end">
+                <div class="fw-bold fs-2 @(Model.OverallScore >= 80 ? "text-success" : Model.OverallScore >= 70 ? "text-warning" : "text-danger")">
+                    @Model.OverallScore.ToString("F1")
+                </div>
+                <small class="text-muted">Overall Assessment Score</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Recommendation Summary -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-bullseye me-2"></i>Recommendation Summary
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="border rounded p-4 text-center mb-3">
+                            <i class="fas fa-layer-group fa-2x text-primary mb-3"></i>
+                            <h5 class="fw-bold">@Model.RecommendedLevel</h5>
+                            <p class="text-muted mb-0">Recommended Level</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="border rounded p-4 text-center mb-3">
+                            <i class="fas fa-money-bill-wave fa-2x text-success mb-3"></i>
+                            <h5 class="fw-bold">R @Model.SalaryRecommendation.ToString("N0")</h5>
+                            <p class="text-muted mb-0">Recommended Salary</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Salary Range Context -->
+                @if (Model.Applicant.JobOpening?.JobRequisition != null)
+                {
+                    var requisition = Model.Applicant.JobOpening.JobRequisition;
+                    <div class="mt-4">
+                        <label class="form-label small text-muted mb-3">Position Salary Range</label>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-light text-dark d-flex align-items-center justify-content-center"
+                                 style="width: 100%; border: 1px solid #dee2e6;">
+                                <small class="fw-semibold">
+                                    R @requisition.MinSalary.ToString("N0") - R @requisition.MaxSalary.ToString("N0")
+                                </small>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between mt-1">
+                            <small class="text-muted">Minimum</small>
+                            <small class="text-muted">Recommended: R @Model.SalaryRecommendation.ToString("N0")</small>
+                            <small class="text-muted">Maximum</small>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Critical Skills Assessment -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-check-circle me-2"></i>Critical Skills Compliance
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-muted">Mandatory Skills Met</span>
+                        <span class="fw-bold fs-5 @(Model.MeetsAllCriticalSkills ? "text-success" : "text-danger")">
+                            @Model.CriticalSkillsMet/@Model.TotalCriticalSkills
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 12px;">
+                        @{
+                            var criticalSkillsPercentage = Model.TotalCriticalSkills > 0 ? (Model.CriticalSkillsMet * 100 / Model.TotalCriticalSkills) : 100;
+                        }
+                        <div class="progress-bar @(Model.MeetsAllCriticalSkills ? "bg-success" : "bg-danger")"
+                             role="progressbar" style="width: @criticalSkillsPercentage%;"></div>
+                    </div>
+                </div>
+
+                @if (!Model.MeetsAllCriticalSkills)
+                {
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Note:</strong> Not all mandatory skills meet the required thresholds.
+                        Consider additional training or probationary requirements.
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle me-2"></i>
+                        <strong>Excellent:</strong> All mandatory skills meet or exceed required thresholds.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Development Focus Areas -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-bullseye me-2 text-warning"></i>Development Focus
+                </h6>
+            </div>
+            <div class="card-body">
+                @if (Model.DevelopmentFocusAreas.Any())
+                {
+                    <div class="mb-3">
+                        <p class="text-muted small">Areas recommended for development and growth:</p>
+                        @foreach (var area in Model.DevelopmentFocusAreas)
+                        {
+                            <div class="d-flex align-items-center mb-2 p-2 border rounded">
+                                <i class="fas fa-arrow-right text-warning me-2"></i>
+                                <span class="fw-semibold">@area</span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="alert alert-info">
+                        <small>
+                            <i class="fas fa-lightbulb me-1"></i>
+                            Consider including these areas in the development plan and probation goals.
+                        </small>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-3">
+                        <i class="fas fa-check-circle fa-2x text-success opacity-25 mb-3"></i>
+                        <p class="text-muted mb-0">No significant development areas identified</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Recommendation Confidence -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-chart-line me-2"></i>Recommendation Confidence
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted">Data Points</span>
+                        <span class="fw-semibold">@(Model.Applicant.Interviews?.Sum(i => i.InterviewFeedbacks?.Sum(iff => iff.SkillAssessments?.Count ?? 0)) ?? 0)</span>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-info" role="progressbar" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted">Assessment Coverage</span>
+                        <span class="fw-semibold text-success">Comprehensive</span>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted">Critical Skills</span>
+                        <span class="fw-semibold @(Model.MeetsAllCriticalSkills ? "text-success" : "text-warning")">
+                            @(Model.MeetsAllCriticalSkills ? "Fully Compliant" : "Partial Compliance")
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar @(Model.MeetsAllCriticalSkills ? "bg-success" : "bg-warning")"
+                             role="progressbar" style="width: @(Model.MeetsAllCriticalSkills ? 100 : 70)%;"></div>
+                    </div>
+                </div>
+
+                <div class="border-top pt-3">
+                    <h6 class="small text-muted mb-2">Recommendation Strength</h6>
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1 me-3">
+                            <div class="progress" style="height: 8px;">
+                                @{
+                                    var confidenceScore = Model.MeetsAllCriticalSkills ? 95 : 75;
+                                }
+                                <div class="progress-bar @(confidenceScore >= 90 ? "bg-success" : "bg-warning")"
+                                     role="progressbar" style="width: @confidenceScore%;"></div>
+                            </div>
+                        </div>
+                        <span class="fw-bold @(confidenceScore >= 90 ? "text-success" : "text-warning")">@confidenceScore%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Next Steps -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-play-circle me-2 text-primary"></i>Next Steps
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="@Url.Action("CreateJobOffer", "OfferReadiness", new { applicantId = Model.Applicant.Id })"
+                       class="btn btn-primary">
+                        <i class="fas fa-file-contract me-2"></i>Create Job Offer
+                    </a>
+                    <a asp-action="DecisionInsights" asp-route-applicantId="@Model.Applicant.Id"
+                       class="btn btn-outline-secondary">
+                        <i class="fas fa-chart-line me-2"></i>Review Detailed Insights
+                    </a>
+                    <a href="@Url.Action("GenerateDevelopmentPlan", new { applicantId = Model.Applicant.Id })"
+                       class="btn btn-outline-warning">
+                        <i class="fas fa-plus me-2"></i>Create Development Plan
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Level Definitions -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-info-circle me-2"></i>Level Definition Guidelines
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="border rounded p-3 text-center @(Model.RecommendedLevel == "Senior" ? "border-primary bg-primary bg-opacity-5" : "")">
+                    <h6 class="fw-bold mb-2">Senior</h6>
+                    <small class="text-muted">Score: 90-100</small>
+                    <p class="small text-muted mt-2 mb-0">Expert level, leadership capabilities, strategic thinking</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3 text-center @(Model.RecommendedLevel == "Mid-Level" ? "border-primary bg-primary bg-opacity-5" : "")">
+                    <h6 class="fw-bold mb-2">Mid-Level</h6>
+                    <small class="text-muted">Score: 80-89</small>
+                    <p class="small text-muted mt-2 mb-0">Proficient, independent work, some leadership potential</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3 text-center @(Model.RecommendedLevel == "Junior" ? "border-primary bg-primary bg-opacity-5" : "")">
+                    <h6 class="fw-bold mb-2">Junior</h6>
+                    <small class="text-muted">Score: 70-79</small>
+                    <p class="small text-muted mt-2 mb-0">Developing skills, requires some supervision</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3 text-center @(Model.RecommendedLevel == "Entry-Level" ? "border-primary bg-primary bg-opacity-5" : "")">
+                    <h6 class="fw-bold mb-2">Entry-Level</h6>
+                    <small class="text-muted">Score: &lt;70</small>
+                    <p class="small text-muted mt-2 mb-0">Basic skills, requires training and close supervision</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

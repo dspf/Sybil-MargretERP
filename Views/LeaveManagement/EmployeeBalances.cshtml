@@ -1,0 +1,192 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.LeaveBalance>
+@{
+    ViewData["Title"] = "Employee Leave Balances";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var employee = ViewBag.Employee as Sybil_MargretERP.Models.HRMS.Employee;
+}
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="card-title mb-0">Leave Balances</h5>
+                <p class="text-muted mb-0">@employee?.FullName - @employee?.EmployeeNumber</p>
+            </div>
+            <div>
+                <a asp-action="LeaveAllocations" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Allocations
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Employee Summary -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card bg-light">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Department</h6>
+                        <p class="card-text fw-bold">@employee?.CurrentDepartment?.Name</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-light">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Designation</h6>
+                        <p class="card-text fw-bold">@employee?.CurrentDesignation?.Name</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-light">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Total Leave Types</h6>
+                        <p class="card-text fw-bold">@Model.Count()</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-light">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Total Balance</h6>
+                        <p class="card-text fw-bold text-success">@Model.Sum(b => b.CurrentBalance) days</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-striped table-hover" id="balancesTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Leave Type</th>
+                        <th>Opening Balance</th>
+                        <th>Accrued</th>
+                        <th>Consumed</th>
+                        <th>Encashed</th>
+                        <th>Adjusted</th>
+                        <th>Current Balance</th>
+                        <th>Balance As Of</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-semibold">@item.LeaveType?.Name</span>
+                                <br />
+                                <small class="text-muted">@item.LeaveType?.Code</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">@item.OpeningBalance</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-success">+@item.Accrued</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-danger">-@item.Consumed</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-warning">-@item.Encashed</span>
+                            </td>
+                            <td>
+                                <span class="badge @(item.Adjusted >= 0 ? "bg-info" : "bg-warning")">
+                                    @(item.Adjusted >= 0 ? "+" : "")@item.Adjusted
+                                </span>
+                            </td>
+                            <td>
+                                <span class="fw-bold fs-5 @(item.CurrentBalance >= 0 ? "text-success" : "text-danger")">
+                                    @item.CurrentBalance
+                                </span>
+                            </td>
+                            <td>@item.BalanceAsOf.ToString("dd MMM yyyy")</td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a asp-action="AdjustBalance" asp-route-id="@item.Id" class="btn btn-sm btn-outline-warning" title="Adjust Balance">
+                                        <i class="fas fa-adjust"></i>
+                                    </a>
+                                    <a asp-action="BalanceHistory" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="View History">
+                                        <i class="fas fa-history"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Balance Summary Cards -->
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <div class="card border-success">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title text-success">Available Balance</h6>
+                                <h3 class="text-success">@Model.Sum(b => b.CurrentBalance)</h3>
+                                <small class="text-muted">Total available days</small>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-check-circle fa-2x text-success"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-primary">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title text-primary">Accrued This Year</h6>
+                                <h3 class="text-primary">@Model.Sum(b => b.Accrued)</h3>
+                                <small class="text-muted">Total accrued days</small>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-plus-circle fa-2x text-primary"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-danger">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title text-danger">Consumed This Year</h6>
+                                <h3 class="text-danger">@Model.Sum(b => b.Consumed)</h3>
+                                <small class="text-muted">Total consumed days</small>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-minus-circle fa-2x text-danger"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#balancesTable').DataTable({
+                responsive: true,
+                order: [[6, 'desc']], // Sort by current balance descending
+                columnDefs: [
+                    { orderable: false, targets: -1 } // Disable sorting for actions column
+                ],
+                language: {
+                    search: "Search balances:",
+                    lengthMenu: "Show _MENU_ entries"
+                }
+            });
+        });
+    </script>
+}

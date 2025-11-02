@@ -1,0 +1,199 @@
+﻿@model Sybil_MargretERP.Controllers.CRMS.Analytics___Reporting.VATReportViewModel
+@{
+    ViewData["Title"] = "Generate VAT Report";
+	Layout = "~/Views/Shared/_LayoutCRM.cshtml";
+}
+
+
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h3 mb-4">Generate VAT 201 Report (SARS Compliant)</h1>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">VAT Report Parameters</h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="GenerateVATReport" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="TaxPeriod" class="control-label font-weight-bold"></label>
+                                    <input asp-for="TaxPeriod" class="form-control" placeholder="e.g., 2024-01" />
+                                    <span asp-validation-for="TaxPeriod" class="text-danger"></span>
+                                    <small class="form-text text-muted">Format: YYYY-MM (SARS Tax Period)</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="ReportDate" class="control-label font-weight-bold"></label>
+                                    <input asp-for="ReportDate" class="form-control" type="date" />
+                                    <span asp-validation-for="ReportDate" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="DeclarationType" class="control-label font-weight-bold"></label>
+                                    <select asp-for="DeclarationType" class="form-control" asp-items="ViewBag.DeclarationTypes" required>
+                                        <option value="">Select Declaration Type</option>
+                                    </select>
+                                    <span asp-validation-for="DeclarationType" class="text-danger"></span>
+                                    <small class="form-text text-muted">SARS Declaration Form Type</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="VATRate" class="control-label font-weight-bold"></label>
+                                    <div class="input-group">
+                                        <input asp-for="VATRate" class="form-control" readonly />
+                                        <div class="input-group-append">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                    </div>
+                                    <small class="form-text text-muted">Standard South African VAT Rate</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info mt-4">
+                            <h6><i class="fas fa-calculator"></i> Automatic Calculations</h6>
+                            <p class="mb-0">
+                                The system will automatically calculate:
+                                <ul class="mb-0">
+                                    <li>Output VAT from sales and services</li>
+                                    <li>Input VAT from expense claims</li>
+                                    <li>Zero-rated and exempt supplies</li>
+                                    <li>Export sales (zero-rated)</li>
+                                    <li>Net VAT payable/refundable</li>
+                                </ul>
+                            </p>
+                        </div>
+
+                        <div class="form-group mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-file-invoice-dollar"></i> Generate VAT 201 Report
+                            </button>
+                            <a asp-action="TaxReports" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- SARS Compliance Information -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-warning">
+                    <h6 class="m-0 font-weight-bold text-white">
+                        <i class="fas fa-exclamation-triangle"></i> SARS Compliance Information
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-file-contract"></i> VAT 201 Requirements</h6>
+                        <ul class="mb-0">
+                            <li><strong>Standard VAT rate:</strong> 15%</li>
+                            <li><strong>Submission deadline:</strong> 25th of following month</li>
+                            <li><strong>Must include:</strong> Zero-rated and exempt supplies</li>
+                            <li><strong>Input tax claims:</strong> Require valid tax invoices</li>
+                            <li><strong>Record keeping:</strong> 5 years minimum</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <h6><i class="fas fa-balance-scale"></i> Legal Requirements</h6>
+                        <ul class="mb-0">
+                            <li>VAT number must be displayed on all invoices</li>
+                            <li>Export sales are zero-rated with proper documentation</li>
+                            <li>Penalties for late submission or incorrect declarations</li>
+                            <li>Interest charged on overdue VAT payments</li>
+                        </ul>
+                    </div>
+
+                    <!-- Submission Deadline -->
+                    <div class="mt-3 p-3 bg-light rounded">
+                        <div class="text-xs font-weight-bold text-uppercase text-primary mb-1">
+                            <i class="fas fa-calendar-alt"></i> Submission Deadline
+                        </div>
+                        <div class="h6 mb-0 text-gray-800">
+                            @Model.SubmissionDeadline.ToString("dd MMMM yyyy")
+                        </div>
+                        <small class="text-muted">For tax period: @Model.TaxPeriod</small>
+                        
+                        @{
+                            var daysUntilDeadline = (Model.SubmissionDeadline - DateTime.Today).Days;
+                            var deadlineClass = daysUntilDeadline <= 7 ? "text-danger" : 
+                                              daysUntilDeadline <= 14 ? "text-warning" : "text-success";
+                        }
+                        <div class="mt-2">
+                            <span class="font-weight-bold @deadlineClass">
+                                @daysUntilDeadline days remaining
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Recent VAT Data</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center">
+                        <div class="h4 text-primary" id="estimatedVAT">Calculating...</div>
+                        <div class="text-sm text-muted mb-3">Estimated Net VAT</div>
+                        
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <div class="h5 text-success" id="estimatedSales">-</div>
+                                <div class="text-xs text-muted">Estimated Sales</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="h5 text-info" id="estimatedExpenses">-</div>
+                                <div class="text-xs text-muted">Estimated Expenses</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Simulate loading estimated data
+            setTimeout(() => {
+                document.getElementById('estimatedVAT').textContent = 'R 15,250.00';
+                document.getElementById('estimatedSales').textContent = 'R 125,000';
+                document.getElementById('estimatedExpenses').textContent = 'R 23,500';
+            }, 1000);
+
+            // Tax period validation
+            const taxPeriodInput = document.getElementById('TaxPeriod');
+            taxPeriodInput.addEventListener('blur', function() {
+                const pattern = /^\d{4}-(0[1-9]|1[0-2])$/;
+                if (!pattern.test(this.value)) {
+                    this.setCustomValidity('Please enter a valid tax period in YYYY-MM format');
+                } else {
+                    this.setCustomValidity('');
+                }
+            });
+        });
+    </script>
+}

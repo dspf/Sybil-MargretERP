@@ -1,0 +1,187 @@
+﻿@using Sybil_MargretERP.Models.HRMS
+@model Employee
+
+@{
+    ViewData["Title"] = "Employee Details";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 text-gray-800">Employee Details</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Employees</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">@Model.FullName</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="btn-group">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                <i class="fas fa-edit"></i> Edit
+            </a>
+            <a asp-action="Index" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to List
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Employee Information Card -->
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Basic Information</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <dl class="row">
+                                <dt class="col-sm-4">Employee #</dt>
+                                <dd class="col-sm-8"><strong>@Model.EmployeeNumber</strong></dd>
+
+                                <dt class="col-sm-4">Full Name</dt>
+                                <dd class="col-sm-8">@Model.FullName</dd>
+
+                                <dt class="col-sm-4">Email</dt>
+                                <dd class="col-sm-8">@Model.WorkEmail</dd>
+
+                                <dt class="col-sm-4">Company</dt>
+                                <dd class="col-sm-8">@Model.Company?.LegalName</dd>
+
+                                <dt class="col-sm-4">Department</dt>
+                                <dd class="col-sm-8">@Model.CurrentDepartment?.Name</dd>
+                            </dl>
+                        </div>
+                        <div class="col-md-6">
+                            <dl class="row">
+                                <dt class="col-sm-4">Designation</dt>
+                                <dd class="col-sm-8">@Model.CurrentDesignation?.Name</dd>
+
+                                <dt class="col-sm-4">Employment Type</dt>
+                                <dd class="col-sm-8">
+                                    <span class="badge badge-secondary">@Model.EmploymentType</span>
+                                </dd>
+
+                                <dt class="col-sm-4">Status</dt>
+                                <dd class="col-sm-8">
+                                    <span class="badge @(Model.Status == EmployeeStatus.Active ? "badge-success" : "badge-warning")">
+                                        @Model.Status
+                                    </span>
+                                </dd>
+
+                                <dt class="col-sm-4">Joining Date</dt>
+                                <dd class="col-sm-8">@Model.JoiningDate.ToString("dd MMM yyyy")</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Information -->
+            @if (Model.EmployeeProfile != null)
+            {
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Contact Information</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <dl class="row">
+                                    <dt class="col-sm-4">Personal Email</dt>
+                                    <dd class="col-sm-8">@Model.EmployeeProfile.PersonalEmail</dd>
+
+                                    <dt class="col-sm-4">Phone</dt>
+                                    <dd class="col-sm-8">@Model.EmployeeProfile.PhoneNumber</dd>
+
+                                    <dt class="col-sm-4">Address</dt>
+                                    <dd class="col-sm-8">
+                                        @Model.EmployeeProfile.AddressLine1<br />
+                                        @if (!string.IsNullOrEmpty(Model.EmployeeProfile.AddressLine2))
+                                        {
+                                            @Model.EmployeeProfile.AddressLine2
+                                    
+                                            <br />
+                                        }
+                                        @Model.EmployeeProfile.City, @Model.EmployeeProfile.PostalCode<br />
+                                        @Model.EmployeeProfile.Country
+                                    </dd>
+                                </dl>
+                            </div>
+                            <div class="col-md-6">
+                                <dl class="row">
+                                    <dt class="col-sm-4">Gender</dt>
+                                    <dd class="col-sm-8">@Model.EmployeeProfile.Gender</dd>
+
+                                    <dt class="col-sm-4">Date of Birth</dt>
+                                    <dd class="col-sm-8">@Model.DateOfBirth.ToString("dd MMM yyyy")</dd>
+
+                                    <dt class="col-sm-4">Nationality</dt>
+                                    <dd class="col-sm-8">@Model.Nationality</dd>
+
+                                    <dt class="col-sm-4">ID Number</dt>
+                                    <dd class="col-sm-8">@Model.SAIdNumber</dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Quick Stats Sidebar -->
+        <div class="col-lg-4">
+            <!-- Employee Status Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <a asp-action="Profile" asp-route-id="@Model.Id" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-user me-2"></i>Edit Profile</span>
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                        <a asp-action="EmergencyContacts" asp-route-id="@Model.Id" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-address-book me-2"></i>Emergency Contacts</span>
+                            <span class="badge badge-primary badge-pill">@Model.EmergencyContacts.Count</span>
+                        </a>
+                        <a asp-action="Documents" asp-route-id="@Model.Id" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-file me-2"></i>Documents</span>
+                            <span class="badge badge-primary badge-pill">@Model.EmployeeDocuments.Count</span>
+                        </a>
+                        <a asp-action="Skills" asp-route-id="@Model.Id" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-tools me-2"></i>Skills</span>
+                            <span class="badge badge-primary badge-pill">@Model.EmployeeSkills.Count</span>
+                        </a>
+                        <a asp-action="Education" asp-route-id="@Model.Id" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-graduation-cap me-2"></i>Education</span>
+                            <span class="badge badge-primary badge-pill">@Model.EmployeeEducations.Count</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Information -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">System Information</h6>
+                </div>
+                <div class="card-body">
+                    <dl>
+                        <dt>Created</dt>
+                        <dd>@Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</dd>
+
+                        <dt>Last Modified</dt>
+                        <dd>@Model.ModifiedAt.ToString("dd MMM yyyy HH:mm")</dd>
+
+                        <dt>Status Effective</dt>
+                        <dd>@Model.StatusEffectiveDate.ToString("dd MMM yyyy")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

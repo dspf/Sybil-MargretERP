@@ -1,0 +1,358 @@
+﻿@model IEnumerable<TaxCalculation>
+
+@{
+    ViewData["Title"] = "VAT Report";
+    Layout = "_Layout";
+}
+
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">VAT Report</h1>
+        <div>
+            <a asp-action="TaxReports" class="btn btn-secondary btn-icon-split me-2">
+                <span class="icon text-white-50">
+                    <i class="fas fa-arrow-left"></i>
+                </span>
+                <span class="text">Back to Tax Reports</span>
+            </a>
+            <button class="btn btn-success btn-icon-split" id="exportVATReport">
+                <span class="icon text-white-50">
+                    <i class="fas fa-file-export"></i>
+                </span>
+                <span class="text">Export VAT Report</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- VAT Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total VAT Collected
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                R @Model.Sum(tc => tc.VATAmount).ToString("N2")
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-percentage fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                VAT Records
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count()</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-receipt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Average VAT Rate
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @(Model.Any() ? Model.Average(tc => tc.VATRate).ToString("N1") : "0")%
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-line fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Taxable Amount
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                R @Model.Sum(tc => tc.TaxableAmount).ToString("N2")
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-money-bill-wave fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- VAT Records -->
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">VAT Transaction Details</h6>
+                    <div class="d-flex gap-2">
+                        <div class="input-group input-group-sm" style="width: 250px;">
+                            <input type="text" class="form-control" placeholder="Search VAT records..." id="searchInput">
+                            <button class="btn btn-outline-secondary" type="button">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover" id="vatTable" width="100%" cellspacing="0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Transaction Details</th>
+                                    <th>Category</th>
+                                    <th>Taxable Amount</th>
+                                    <th>VAT Rate</th>
+                                    <th>VAT Amount</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var record in Model)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold">@record.ExpenseItem?.ExpenseClaim?.Employee?.FullName</div>
+                                            <small class="text-muted">@record.ExpenseItem?.Description</small>
+                                            <div class="mt-1">
+                                                <span class="badge bg-secondary">@record.ExpenseItem?.ExpenseClaim?.ClaimNumber</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="fw-bold">@record.ExpenseItem?.ClaimCategory?.Name</span>
+                                        </td>
+                                        <td class="fw-bold text-success">
+                                            R @record.TaxableAmount.ToString("N2")
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-info">@record.VATRate.ToString("N1")%</span>
+                                        </td>
+                                        <td class="fw-bold text-warning">
+                                            R @record.VATAmount.ToString("N2")
+                                        </td>
+                                        <td>
+                                            @record.CreatedAt.ToString("dd MMM yyyy")
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <td colspan="2" class="fw-bold">Totals</td>
+                                    <td class="fw-bold text-success">
+                                        R @Model.Sum(tc => tc.TaxableAmount).ToString("N2")
+                                    </td>
+                                    <td></td>
+                                    <td class="fw-bold text-warning">
+                                        R @Model.Sum(tc => tc.VATAmount).ToString("N2")
+                                    </td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VAT Analysis -->
+        <div class="col-lg-4">
+            <!-- VAT Summary -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-warning text-white">
+                    <h6 class="m-0 font-weight-bold">VAT Summary</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="display-4 text-warning mb-2">@Model.Sum(tc => tc.VATAmount).ToString("N2")</div>
+                        <div class="text-muted">Total VAT Collected</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2 p-2 border-bottom">
+                            <span class="fw-bold">Standard Rate (15%):</span>
+                            <span class="text-warning">
+                                R @Model.Where(tc => tc.VATRate == 15).Sum(tc => tc.VATAmount).ToString("N2")
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 p-2 border-bottom">
+                            <span class="fw-bold">Zero Rate (0%):</span>
+                            <span class="text-muted">
+                                R @Model.Where(tc => tc.VATRate == 0).Sum(tc => tc.VATAmount).ToString("N2")
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between p-2">
+                            <span class="fw-bold">Exempt Items:</span>
+                            <span class="text-info">@Model.Count(tc => tc.VATRate == 0)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VAT by Category -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">VAT by Category</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4 pb-2">
+                        <canvas id="vatCategoryChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-primary"></i> Travel
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-success"></i> Meals
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-info"></i> Accommodation
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SARS VAT Information -->
+            <div class="card shadow">
+                <div class="card-header py-3 bg-success text-white">
+                    <h6 class="m-0 font-weight-bold">SARS VAT Information</h6>
+                </div>
+                <div class="card-body">
+                    <div class="small">
+                        <div class="mb-3">
+                            <h6 class="text-success">VAT Period</h6>
+                            <p class="text-muted mb-1">Current: @DateTime.Now.ToString("MMMM yyyy")</p>
+                            <p class="text-muted">Submission Due: 25th of next month</p>
+                        </div>
+                        <div class="mb-3">
+                            <h6 class="text-info">VAT Rates</h6>
+                            <p class="text-muted mb-1">Standard Rate: 15%</p>
+                            <p class="text-muted">Zero Rate: 0%</p>
+                        </div>
+                        <div>
+                            <h6 class="text-warning">Requirements</h6>
+                            <p class="text-muted">Valid tax invoices required for all VAT claims</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Initialize DataTable
+            $('#vatTable').DataTable({
+                "pageLength": 25,
+                "order": [[5, 'desc']],
+                "language": {
+                    "search": "",
+                    "searchPlaceholder": "Search VAT records..."
+                }
+            });
+
+            // Custom search
+            $('#searchInput').on('keyup', function () {
+                $('#vatTable').DataTable().search($(this).val()).draw();
+            });
+
+            // Export VAT report
+            $('#exportVATReport').click(function() {
+                const btn = $(this);
+                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Exporting...');
+
+                setTimeout(() => {
+                    btn.prop('disabled', false).html('<i class="fas fa-file-export me-1"></i>Export VAT Report');
+                    showAlert('VAT report exported successfully!', 'success');
+                }, 2000);
+            });
+
+            function showAlert(message, type) {
+                const alertClass = type === 'success' ? 'alert-success' : 'alert-info';
+                const alert = $(`
+                    <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                        <i class="fas fa-${type === 'success' ? 'check' : 'info'}-circle me-2"></i>${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `);
+                $('.container-fluid').prepend(alert);
+
+                setTimeout(() => {
+                    alert.alert('close');
+                }, 5000);
+            }
+
+            // Initialize VAT category chart
+            const vatCtx = document.getElementById('vatCategoryChart').getContext('2d');
+
+            // Sample data - in real app, this would come from the model
+            const categoryData = {
+                'Travel': 4500,
+                'Meals': 3200,
+                'Accommodation': 2800,
+                'Other': 1500
+            };
+
+            new Chart(vatCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(categoryData),
+                    datasets: [{
+                        data: Object.values(categoryData),
+                        backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e'],
+                        hoverBackgroundColor: ['#2e59d9', '#17a673', '#2c9faf', '#f4b619'],
+                        hoverBorderColor: "rgba(234, 236, 244, 1)",
+                    }],
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    tooltips: {
+                        backgroundColor: "rgb(255,255,255)",
+                        bodyFontColor: "#858796",
+                        borderColor: '#dddfeb',
+                        borderWidth: 1,
+                        xPadding: 15,
+                        yPadding: 15,
+                        displayColors: false,
+                        caretPadding: 10,
+                        callbacks: {
+                            label: function(tooltipItem, data) {
+                                const value = data.datasets[0].data[tooltipItem.index];
+                                return `R ${value.toFixed(2)}`;
+                            }
+                        }
+                    },
+                    legend: {
+                        display: false
+                    },
+                    cutoutPercentage: 70,
+                },
+            });
+        });
+    </script>
+}

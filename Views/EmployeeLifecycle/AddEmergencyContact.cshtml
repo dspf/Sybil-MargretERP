@@ -1,0 +1,212 @@
+﻿@model Sybil_MargretERP.Models.HRMS.EmergencyContact
+@{
+    ViewData["Title"] = "Add Emergency Contact";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var employeeId = ViewBag.EmployeeId;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })">Employee Details</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("EmergencyContacts", new { id = employeeId })">Emergency Contacts</a></li>
+                    <li class="breadcrumb-item active">Add Contact</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>Add Emergency Contact
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="AddEmergencyContact" method="post">
+                        <input type="hidden" asp-for="EmployeeId" value="@employeeId" />
+
+                        <div class="row g-3">
+                            <!-- Contact Information -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-user me-2"></i>Contact Information
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label asp-for="FullName" class="form-label required">Full Name</label>
+                                                <input asp-for="FullName" class="form-control" placeholder="Enter full name" />
+                                                <span asp-validation-for="FullName" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="Relationship" class="form-label required">Relationship</label>
+                                                <select asp-for="Relationship" class="form-select">
+                                                    <option value="">Select Relationship</option>
+                                                    <option value="Spouse">Spouse</option>
+                                                    <option value="Parent">Parent</option>
+                                                    <option value="Child">Child</option>
+                                                    <option value="Sibling">Sibling</option>
+                                                    <option value="Friend">Friend</option>
+                                                    <option value="Other">Other</option>
+                                                </select>
+                                                <span asp-validation-for="Relationship" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="PhoneNumber" class="form-label required">Primary Contact Number</label>
+                                                <input asp-for="PhoneNumber" class="form-control" placeholder="+27 XXX XXX XXXX" />
+                                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="AlternatePhone" class="form-label">Secondary Contact Number</label>
+                                                <input asp-for="AlternatePhone" class="form-control" placeholder="Optional" />
+                                                <span asp-validation-for="AlternatePhone" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-12">
+                                                <label asp-for="Email" class="form-label">Email Address</label>
+                                                <input asp-for="Email" type="email" class="form-control" placeholder="email@example.com" />
+                                                <span asp-validation-for="Email" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Address Information -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-home me-2"></i>Address Information
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-12">
+                                                <label asp-for="AddressLine1" class="form-label">Residential Address</label>
+                                                <textarea asp-for="AddressLine1" class="form-control" rows="3" placeholder="Full street address"></textarea>
+                                                <span asp-validation-for="AddressLine1" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="City" class="form-label">City</label>
+                                                <input asp-for="City" class="form-control" placeholder="City" />
+                                                <span asp-validation-for="City" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="PostalCode" class="form-label">Postal Code</label>
+                                                <input asp-for="PostalCode" class="form-control" placeholder="XXXX" />
+                                                <span asp-validation-for="PostalCode" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Contact Priority -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-star me-2"></i>Contact Priority
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-12">
+                                                <div class="form-check">
+                                                    <input asp-for="IsPrimary" class="form-check-input" type="checkbox" />
+                                                    <label asp-for="IsPrimary" class="form-check-label fw-medium">
+                                                        Set as Primary Emergency Contact
+                                                    </label>
+                                                </div>
+                                                <div class="form-text text-muted">
+                                                    Primary contacts will be contacted first in case of emergencies. Only one contact can be marked as primary.
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <a href="@Url.Action("EmergencyContacts", new { id = employeeId })" class="btn btn-outline-secondary">
+                                        <i class="fas fa-arrow-left me-2"></i>Back to Contacts
+                                    </a>
+                                    <div>
+                                        <button type="reset" class="btn btn-outline-danger me-2">
+                                            <i class="fas fa-undo me-2"></i>Reset
+                                        </button>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save me-2"></i>Save Contact
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Form validation
+            $('form').on('submit', function () {
+                var isValid = $(this).valid();
+                if (isValid) {
+                    $('button[type="submit"]').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Saving...');
+                }
+            });
+
+            // Phone number formatting
+            $('#PrimaryContactNumber, #SecondaryContactNumber').on('input', function () {
+                var value = $(this).val().replace(/\D/g, '');
+                if (value.length > 0) {
+                    if (value.startsWith('27')) {
+                        value = '+' + value;
+                    } else if (!value.startsWith('+')) {
+                        value = '+27' + value;
+                    }
+                }
+                $(this).val(value);
+            });
+        });
+    </script>
+
+    <style>
+        .required::after {
+            content: " *";
+            color: #dc3545;
+        }
+
+        .avatar-sm {
+            width: 40px;
+            height: 40px;
+            font-size: 14px;
+        }
+
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: #495057;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+}

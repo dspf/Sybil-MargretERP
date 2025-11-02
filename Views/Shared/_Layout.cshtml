@@ -1,0 +1,325 @@
+﻿@using Microsoft.AspNetCore.Identity
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Sybil Margret ERP</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #1a56db;
+            --secondary-color: #6b7280;
+            --border-color: #e5e7eb;
+            --card-bg: #ffffff;
+        }
+
+        [data-bs-theme="dark"] {
+            --primary-color: #3b82f6;
+            --secondary-color: #9ca3af;
+            --border-color: #374151;
+            --card-bg: #1f2937;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb;
+            color: #374151;
+            line-height: 1.6;
+        }
+
+        [data-bs-theme="dark"] body {
+            background-color: #111827;
+            color: #e5e7eb;
+        }
+
+        /* === Navbar (compact, aligned, responsive) === */
+        .navbar {
+            background: #ffffff;
+            padding: 0.3rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        [data-bs-theme="dark"] .navbar {
+            background: #1f2937;
+            border-bottom-color: #374151;
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            color: #1a56db;
+            font-size: 1rem;
+            margin-right: 1rem;
+        }
+
+        .navbar-toggler {
+            border: none;
+            color: var(--secondary-color);
+            font-size: 1.1rem;
+        }
+
+        .nav-link {
+            color: #6b7280;
+            font-weight: 500;
+            padding: 0.4rem 0.7rem;
+            font-size: 0.9rem;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+            .nav-link:hover {
+                color: #1a56db;
+                background: #f3f4f6;
+            }
+
+        [data-bs-theme="dark"] .nav-link {
+            color: #9ca3af;
+        }
+
+            [data-bs-theme="dark"] .nav-link:hover {
+                color: #e5e7eb;
+                background: #374151;
+            }
+
+        /* === Theme Toggle and Avatar === */
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: #6b7280;
+            font-size: 1.1rem;
+            padding: 0.4rem;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+            .theme-toggle:hover {
+                background: #f3f4f6;
+                color: #374151;
+            }
+
+        [data-bs-theme="dark"] .theme-toggle {
+            color: #9ca3af;
+        }
+
+            [data-bs-theme="dark"] .theme-toggle:hover {
+                background: #374151;
+                color: #e5e7eb;
+            }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            background: #1a56db;
+            color: white;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        /* === Container Full Width === */
+        .container-full {
+            width: 100%;
+            padding-right: 15px;
+            padding-left: 15px;
+            margin: 0 auto;
+            max-width: 1280px;
+        }
+
+        /* === Footer === */
+        footer {
+            background: #f9fafb;
+            border-top: 1px solid var(--border-color);
+            padding: 1rem 0;
+            font-size: 0.9rem;
+        }
+
+        [data-bs-theme="dark"] footer {
+            background: #1f2937;
+        }
+    </style>
+
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+        <div class="container-full d-flex align-items-center justify-content-between">
+            <!-- Brand -->
+            <a class="navbar-brand" href="#">
+                Sybil Margret ERP
+            </a>
+
+            <!-- Toggler for Mobile -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent"
+                    aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <!-- Collapsible Nav -->
+            <div class="collapse navbar-collapse justify-content-between" id="navbarContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-center">
+                    @if (User.IsInRole("SuperAdmin"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Admin" asp-action="UserRoles">
+                                <i class="fas fa-cogs me-1"></i>Admin
+                            </a>
+                        </li>
+                    }
+                </ul>
+
+                <!-- Right Side -->
+                <div class="d-flex align-items-center">
+                    <!-- Theme Toggle -->
+                    <button class="theme-toggle me-3" id="themeToggle" title="Toggle theme">
+                        <i class="fas fa-moon" id="themeIcon"></i>
+                    </button>
+
+                    <!-- User Profile -->
+                    @if (User.Identity.IsAuthenticated)
+                    {
+                        <div class="dropdown">
+                            <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle"
+                               id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                <div class="user-avatar">
+                                    @User.Identity.Name?.Substring(0, 1).ToUpper()
+                                </div>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li class="dropdown-item-text">
+                                    <small class="text-muted">Signed in as</small>
+                                    <div class="fw-bold">@User.Identity.Name</div>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+
+                                <!-- Debug: Show if user has any admin roles -->
+                                @if (User.IsInRole("SuperAdmin") || User.IsInRole("Admin"))
+                                {
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Admin" asp-action="UserRoles">
+                                            <i class="fas fa-cogs me-2"></i>Admin Panel
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                }
+
+                                <li>
+                                    <form asp-area="Identity" asp-page="/Account/Logout" method="post">
+                                        <button type="submit" class="btn-icon" title="Logout">
+                                            <i class="fas fa-sign-out-alt"></i>
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <!-- Login Button for Non-Authenticated Users -->
+                        <a class="nav-link" asp-area="Identity" asp-page="/Account/Login">
+                            <i class="fas fa-sign-in-alt me-1"></i>Login
+                        </a>
+                    }
+                </div>
+        </div>
+    </nav>
+
+    <!-- Main Content - Full Width -->
+    <main>
+        @RenderBody()
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer mt-5">
+        <div class="container-full">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="mb-0">
+                        &copy; 2025 Sybil Margret ERP. Enterprise Resource Planning System.
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <span class="text-muted">v2.1.0</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Theme Toggle Functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const themeToggle = document.getElementById('themeToggle');
+            const themeIcon = document.getElementById('themeIcon');
+            const htmlElement = document.documentElement;
+
+            const savedTheme = localStorage.getItem('theme') ||
+                              (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+            setTheme(savedTheme);
+
+            themeToggle.addEventListener('click', function() {
+                const currentTheme = htmlElement.getAttribute('data-bs-theme');
+                const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+                setTheme(newTheme);
+                localStorage.setItem('theme', newTheme);
+            });
+
+            function setTheme(theme) {
+                htmlElement.setAttribute('data-bs-theme', theme);
+                if (theme === 'dark') {
+                    themeIcon.className = 'fas fa-sun';
+                } else {
+                    themeIcon.className = 'fas fa-moon';
+                }
+            }
+
+            // System Panel Navigation
+            const systemPanels = document.querySelectorAll('.system-panel');
+            systemPanels.forEach(panel => {
+                panel.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const system = this.getAttribute('data-system');
+
+                    const isAuthenticated = @User.Identity.IsAuthenticated.ToString().ToLower();
+
+                    if (!isAuthenticated) {
+                        window.location.href = '/Identity/Account/Login';
+                        return;
+                    }
+
+                    // Redirect to system dashboards
+                    switch(system) {
+                        case 'ats':
+                            window.location.href = '/ATS/Dashboard';
+                            break;
+                        case 'hrms':
+                            window.location.href = '/HRMS/Dashboard';
+                            break;
+                        case 'crms':
+                            window.location.href = '/CRMS/Dashboard';
+                            break;
+                        case 'books':
+                            window.location.href = '/Books/Dashboard';
+                            break;
+                        case 'ams':
+                            window.location.href = '/AMS/Dashboard';
+                            break;
+                        default:
+                            alert('System dashboard is under development');
+                    }
+                });
+            });
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

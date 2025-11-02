@@ -1,0 +1,200 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model List<JobApplicant>
+@{
+    ViewData["Title"] = "Decision Intake - Approved Candidates";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-6">
+    <div>
+        <h1 class="h3 mb-2 text-gray-800">Decision Intake</h1>
+        <p class="text-muted">Review approved candidates ready for offer preparation</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="CandidatePipeline" asp-action="PipelineOverview" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Pipeline
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-clipboard-check me-2"></i>Approved Candidates
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th class="border-0">Candidate</th>
+                            <th class="border-0">Position</th>
+                            <th class="border-0">Applied</th>
+                            <th class="border-0">Interviews</th>
+                            <th class="border-0">Feedback</th>
+                            <th class="border-0 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var candidate in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="user-avatar me-3">
+                                            @candidate.FullName?.Substring(0, 1).ToUpper()
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold">@candidate.FullName</div>
+                                            <small class="text-muted">@candidate.Email</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="fw-medium">@candidate.JobOpening?.JobRequisition?.Title</div>
+                                    <small class="text-muted">@candidate.JobOpening?.JobRequisition?.Department</small>
+                                </td>
+                                <td>
+                                    <div class="text-sm">@candidate.AppliedAt.ToString("dd MMM yyyy")</div>
+                                    <small class="text-muted">@candidate.AppliedAt.ToString("HH:mm")</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary">
+                                        @candidate.Interviews.Count Completed
+                                    </span>
+                                </td>
+                                <td>
+                                    @{
+                                        var approvedFeedback = candidate.Interviews
+                                        .SelectMany(i => i.InterviewFeedbacks)
+                                        .Count(iff => iff.Recommendation == "Approve");
+                                        var totalFeedback = candidate.Interviews
+                                        .SelectMany(i => i.InterviewFeedbacks)
+                                        .Count();
+                                    }
+                                    <div class="text-sm">@approvedFeedback / @totalFeedback Approved</div>
+                                    @if (totalFeedback > 0)
+                                    {
+                                        <div class="progress mt-1" style="height: 4px;">
+                                            <div class="progress-bar bg-success"
+                                                 style="width: @((approvedFeedback * 100) / totalFeedback)%"></div>
+                                        </div>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <a asp-action="ValidateOfferReadiness" asp-route-applicantId="@candidate.Id"
+                                           class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-clipboard-check me-1"></i>Validate
+                                        </a>
+                                        <a asp-controller="CandidatePipeline" asp-action="ApplicationConfirmation"
+                                           asp-route-id="@candidate.Id" class="btn btn-outline-secondary btn-sm">
+                                            <i class="fas fa-eye me-1"></i>Details
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-8">
+                <div class="text-muted mb-3">
+                    <i class="fas fa-users fa-3x opacity-25"></i>
+                </div>
+                <h5 class="text-gray-500 mb-2">No Approved Candidates</h5>
+                <p class="text-muted mb-4">There are no candidates approved for offer preparation at this time.</p>
+                <a asp-controller="CandidatePipeline" asp-action="PipelineOverview" class="btn btn-primary">
+                    <i class="fas fa-stream me-2"></i>View Pipeline
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Statistics Card -->
+<div class="row mt-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total Approved
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-check fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Ready for Offer
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(c => c.Status == "ReadyForOffer")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-file-contract fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Avg. Interviews
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @(Model.Any() ? Model.Average(c => c.Interviews.Count).ToString("F1") : "0")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calendar-check fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Pending Validation
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(c => c.Status == "Approved")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clock fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

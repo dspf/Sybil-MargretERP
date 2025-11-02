@@ -1,0 +1,421 @@
+﻿@using Sybil_MargretERP.Controllers.Books.SybilDrive
+@model DriveHomeViewModel
+@{
+    ViewData["Title"] = "Sybil Drive";
+    Layout = "_DriveLayout";
+}
+
+@section Breadcrumb {
+    @foreach (var breadcrumb in Model.Breadcrumbs)
+    {
+        if (breadcrumb.Id.HasValue)
+        {
+            <a href="@Url.Action("Index", "Drive", new { folder = breadcrumb.Id })" class="breadcrumb-item">@breadcrumb.Name</a>
+        }
+        else
+        {
+            <a href="@Url.Action("Index", "Drive")" class="breadcrumb-item">@breadcrumb.Name</a>
+        }
+        @if (breadcrumb != Model.Breadcrumbs.Last())
+        {
+            <span class="breadcrumb-separator">/</span>
+        }
+    }
+}
+<!-- Alert Messages -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i>
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+<div class="drive-interface">
+    <!-- File Actions Header -->
+    <div class="file-actions-header">
+        <div class="view-options">
+            <button class="btn-icon view-option active" data-view="grid" title="Grid View">
+                <i class="fas fa-th"></i>
+            </button>
+            <button class="btn-icon view-option" data-view="list" title="List View">
+                <i class="fas fa-list"></i>
+            </button>
+        </div>
+        <div class="sort-options">
+            <select id="sortSelect" class="form-control">
+                <option value="modified_desc">Last Modified</option>
+                <option value="name_asc">Name A-Z</option>
+                <option value="name_desc">Name Z-A</option>
+                <option value="size_desc">Largest First</option>
+                <option value="size_asc">Smallest First</option>
+                <option value="created_desc">Newest First</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Files Grid -->
+    <div class="files-container" id="filesContainer">
+        @if (Model.FilesAndFolders.Any())
+        {
+            <div class="file-grid" id="fileGrid">
+                @foreach (var item in Model.FilesAndFolders)
+                {
+                    <div class="file-item" data-item-id="@item.Id" data-is-folder="@item.IsFolder.ToString().ToLower()">
+                        <div class="file-icon @(item.IsFolder ? "folder" : "file")">
+                            <i class="@(item.IsFolder ? "fas fa-folder" : GetFileIcon(item))"></i>
+                        </div>
+                        <div class="file-name">@item.Name</div>
+                        <div class="file-meta">
+                            @if (!item.IsFolder)
+                            {
+                                @FormatFileSize(item.Size)
+                            }
+                            else
+                            {
+                                <text>Folder</text>
+                            }
+                        </div>
+                        <div class="file-actions">
+                            <button class="btn-icon" onclick="showItemActions('@item.Id', @item.IsFolder.ToString().ToLower())">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <i class="fas fa-folder-open"></i>
+                </div>
+                <h3>No files or folders</h3>
+                <p>This folder is empty. Upload files or create a new folder to get started.</p>
+                <div class="empty-actions">
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                        <i class="fas fa-upload"></i>
+                        Upload Files
+                    </button>
+                    <button class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#createFolderModal">
+                        <i class="fas fa-folder-plus"></i>
+                        Create Folder
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Files List (Hidden by default) -->
+    <div class="file-list" id="fileList" style="display: none;">
+        <div class="list-header">
+            <div class="list-column name-column">Name</div>
+            <div class="list-column size-column">Size</div>
+            <div class="list-column modified-column">Last Modified</div>
+            <div class="list-column actions-column">Actions</div>
+        </div>
+        <div class="list-items">
+            @foreach (var item in Model.FilesAndFolders)
+            {
+                <div class="list-item" data-item-id="@item.Id" data-is-folder="@item.IsFolder.ToString().ToLower()">
+                    <div class="list-column name-column">
+                        <div class="file-display">
+                            <i class="@GetFileIcon(item) file-icon"></i>
+                            <span class="file-name">@item.Name</span>
+                        </div>
+                    </div>
+                    <div class="list-column size-column">
+                        @if (item.IsFolder)
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                        else
+                        {
+                            <span>@FormatFileSize(item.Size)</span>
+                        }
+                    </div>
+                    <div class="list-column modified-column">
+                        <span>@item.ModifiedAt.ToString("MMM dd, yyyy HH:mm")</span>
+                    </div>
+                    <div class="list-column actions-column">
+                        <div class="list-actions">
+                            <button class="btn-icon more-actions" onclick="showItemActions('@item.Id', @item.IsFolder.ToString().ToLower())" title="More actions">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Context Menu -->
+<div class="context-menu" id="contextMenu">
+    <button class="context-menu-item preview-action" onclick="handleContextAction('preview')">
+        <i class="fas fa-eye"></i>
+        <span>Preview</span>
+    </button>
+    <button class="context-menu-item download-action" onclick="handleContextAction('download')">
+        <i class="fas fa-download"></i>
+        <span>Download</span>
+    </button>
+    <button class="context-menu-item share-action" onclick="handleContextAction('share')">
+        <i class="fas fa-share-alt"></i>
+        <span>Share</span>
+    </button>
+    <div class="context-menu-divider"></div>
+    <button class="context-menu-item rename-action" onclick="handleContextAction('rename')">
+        <i class="fas fa-edit"></i>
+        <span>Rename</span>
+    </button>
+    <button class="context-menu-item move-action" onclick="handleContextAction('move')">
+        <i class="fas fa-folder"></i>
+        <span>Move</span>
+    </button>
+    <div class="context-menu-divider"></div>
+    <button class="context-menu-item danger delete-action" onclick="handleContextAction('delete')">
+        <i class="fas fa-trash"></i>
+        <span>Move to Trash</span>
+    </button>
+</div>
+
+@section Scripts {
+    <script>
+        // Global variables for context menu
+        let currentItemId = null;
+        let currentIsFolder = false;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // View toggle functionality
+            const viewOptions = document.querySelectorAll('.view-option');
+            const fileGrid = document.getElementById('fileGrid');
+            const fileList = document.getElementById('fileList');
+
+            viewOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    const view = this.dataset.view;
+
+                    // Update active state
+                    viewOptions.forEach(opt => opt.classList.remove('active'));
+                    this.classList.add('active');
+
+                    // Show/hide views
+                    if (view === 'grid') {
+                        fileGrid.style.display = 'grid';
+                        fileList.style.display = 'none';
+                    } else {
+                        fileGrid.style.display = 'none';
+                        fileList.style.display = 'block';
+                    }
+                });
+            });
+
+            // Sort functionality
+            const sortSelect = document.getElementById('sortSelect');
+            sortSelect.addEventListener('change', function() {
+                const [sortBy, order] = this.value.split('_');
+                // Reload page with new sort parameters
+                const url = new URL(window.location.href);
+                url.searchParams.set('sort_by', sortBy);
+                url.searchParams.set('order', order);
+                window.location.href = url.toString();
+            });
+
+            // Set current sort option
+            const currentSort = '@Model.SortBy' + '_' + '@Model.Order';
+            sortSelect.value = currentSort;
+
+            // File click handlers
+            document.querySelectorAll('.file-item, .list-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    if (!e.target.closest('.file-actions') && !e.target.closest('.list-actions')) {
+                        const itemId = this.dataset.itemId;
+                        const isFolder = this.dataset.isFolder === 'true';
+
+                        if (isFolder) {
+                            // Navigate to folder
+                            window.location.href = '@Url.Action("Index", "Drive")' + '?folder=' + itemId;
+                        } else {
+                            // Preview file
+                            window.location.href = '@Url.Action("Preview", "Drive")' + '/' + itemId;
+                        }
+                    }
+                });
+            });
+
+            // Close context menu when clicking outside
+            document.addEventListener('click', function() {
+                hideContextMenu();
+            });
+        });
+
+        // Show item actions context menu
+        function showItemActions(itemId, isFolder) {
+            currentItemId = itemId;
+            currentIsFolder = isFolder;
+
+            const contextMenu = document.getElementById('contextMenu');
+            if (contextMenu) {
+                // Update context menu based on whether it's a file or folder
+                updateContextMenu(isFolder);
+
+                // Position context menu near the clicked element
+                const rect = event.target.getBoundingClientRect();
+                contextMenu.style.left = (rect.left + window.scrollX) + 'px';
+                contextMenu.style.top = (rect.bottom + window.scrollY) + 'px';
+                contextMenu.style.display = 'block';
+
+                // Prevent the click from closing the menu immediately
+                event.stopPropagation();
+            }
+        }
+
+        // Update context menu based on item type
+        function updateContextMenu(isFolder) {
+            const downloadBtn = document.querySelector('.download-action');
+            const previewBtn = document.querySelector('.preview-action');
+
+            if (downloadBtn) {
+                downloadBtn.style.display = isFolder ? 'none' : 'block';
+            }
+            if (previewBtn) {
+                previewBtn.style.display = isFolder ? 'none' : 'block';
+            }
+        }
+
+        // Hide context menu
+        function hideContextMenu() {
+            const contextMenu = document.getElementById('contextMenu');
+            if (contextMenu) {
+                contextMenu.style.display = 'none';
+            }
+        }
+
+        // Handle context menu actions
+        function handleContextAction(action) {
+            hideContextMenu();
+
+            switch (action) {
+                case 'preview':
+                    if (!currentIsFolder) {
+                        window.location.href = '@Url.Action("Preview", "Drive")' + '/' + currentItemId;
+                    }
+                    break;
+                case 'download':
+                    if (!currentIsFolder) {
+                        window.location.href = '@Url.Action("Download", "Drive")' + '/' + currentItemId;
+                    }
+                    break;
+                case 'share':
+                    const shareUrl = currentIsFolder
+                        ? '@Url.Action("Folder", "Share")' + '/' + currentItemId
+                        : '@Url.Action("Index", "Share")' + '/' + currentItemId;
+                    window.location.href = shareUrl;
+                    break;
+                case 'rename':
+                    showRenameModal(currentItemId, currentIsFolder);
+                    break;
+                case 'move':
+                    showMoveModal(currentItemId, currentIsFolder);
+                    break;
+                case 'delete':
+                    deleteItem(currentItemId, currentIsFolder);
+                    break;
+            }
+        }
+
+        function showRenameModal(itemId, isFolder) {
+            const currentName = isFolder ? 'Folder Name' : 'File Name'; // You'd get the actual name here
+            $('#renameFileModal').modal('show');
+            // You'd populate the current name in the input field
+        }
+
+        function showMoveModal(itemId, isFolder) {
+            $('#moveFileModal').modal('show');
+            // Load folder tree
+        }
+
+        function deleteItem(itemId, isFolder) {
+            const itemType = isFolder ? 'folder' : 'file';
+            if (confirm(`Are you sure you want to move this ${itemType} to trash?`)) {
+                fetch('@Url.Action("Delete", "Drive")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    },
+                    body: JSON.stringify({ id: itemId })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error deleting item');
+                });
+            }
+        }
+
+        // Handle folder navigation
+        function navigateToFolder(folderId) {
+            if (folderId) {
+                window.location.href = '@Url.Action("Index", "Drive")' + '?folder=' + folderId;
+            } else {
+                window.location.href = '@Url.Action("Index", "Drive")';
+            }
+        }
+    </script>
+}
+
+@functions {
+    private string GetFileIcon(DriveItemViewModel item)
+    {
+        if (item.IsFolder) return "fas fa-folder";
+
+        var fileExtension = item.FileExtension?.ToLower() ?? "";
+
+        return fileExtension switch
+        {
+            ".pdf" => "fas fa-file-pdf",
+            ".doc" or ".docx" => "fas fa-file-word",
+            ".xls" or ".xlsx" => "fas fa-file-excel",
+            ".ppt" or ".pptx" => "fas fa-file-powerpoint",
+            ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".svg" => "fas fa-file-image",
+            ".mp4" or ".avi" or ".mov" or ".wmv" => "fas fa-file-video",
+            ".mp3" or ".wav" or ".flac" => "fas fa-file-audio",
+            ".zip" or ".rar" or ".7z" => "fas fa-file-archive",
+            ".txt" or ".rtf" => "fas fa-file-alt",
+            ".html" or ".htm" or ".css" or ".js" => "fas fa-file-code",
+            _ => "fas fa-file"
+        };
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB", "TB" };
+        int order = 0;
+        double len = bytes;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+}

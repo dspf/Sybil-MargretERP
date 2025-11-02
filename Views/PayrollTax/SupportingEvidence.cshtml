@@ -1,0 +1,517 @@
+﻿@model List<Sybil_MargretERP.Models.HRMS.EmployeeDocument>
+@{
+    ViewData["Title"] = "Supporting Evidence";
+    Layout = "_LayoutHRMS";
+    var entityType = ViewBag.EntityType as string;
+    var entityId = ViewBag.EntityId as Guid?;
+    var entity = ViewBag.Entity as object;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="page-title-box">
+                <div class="page-title-right">
+                    <ol class="breadcrumb m-0">
+                        <li class="breadcrumb-item"><a href="javascript: void(0);">HRMS</a></li>
+                        <li class="breadcrumb-item"><a href="javascript: void(0);">Payroll Tax</a></li>
+                        <li class="breadcrumb-item"><a href="javascript: void(0);">@GetEntityTypeDisplayName(entityType)</a></li>
+                        <li class="breadcrumb-item active">Supporting Evidence</li>
+                    </ol>
+                </div>
+                <h4 class="page-title">
+                    <i class="fas fa-file-alt me-1"></i>
+                    Supporting Evidence - @GetEntityTypeDisplayName(entityType)
+                </h4>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Entity Summary Card -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Entity Details</h5>
+
+                    @if (entity is Sybil_MargretERP.Models.HRMS.FnfCalculation fnf)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Employee</label>
+                            <p class="mb-1">@fnf.Resignation?.Employee?.FullName</p>
+                            <small class="text-muted">@fnf.Resignation?.Employee?.EmployeeNumber</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Resignation Date</label>
+                            <p>@fnf.Resignation?.ResignationDate.ToString("yyyy-MM-dd")</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Tax Status</label>
+                            <span class="badge @GetFnfStatusBadge(fnf.Status)">@fnf.Status</span>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Net Payable</label>
+                            <h4 class="text-success">@fnf.NetPayable.ToString("C")</h4>
+                        </div>
+                    }
+                    else if (entity is Sybil_MargretERP.Models.HRMS.ExpenseClaim claim)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Employee</label>
+                            <p class="mb-1">@claim.Employee?.FullName</p>
+                            <small class="text-muted">@claim.Employee?.EmployeeNumber</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Claim Number</label>
+                            <p>@claim.ClaimNumber</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Purpose</label>
+                            <p class="text-muted">@claim.Purpose</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Total Amount</label>
+                            <h4 class="text-primary">@claim.TotalAmount.ToString("C")</h4>
+                        </div>
+                    }
+
+                    <div class="mt-4">
+                        <a href="@GetBackUrl(entityType, entityId)" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-arrow-left me-1"></i> Back to Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Document Card -->
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Upload New Document</h5>
+                    <form asp-action="UploadSupportingDocument" method="post" enctype="multipart/form-data" id="uploadForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="EntityType" value="@entityType">
+                        <input type="hidden" name="EntityId" value="@entityId">
+
+                        <div class="mb-3">
+                            <label class="form-label">Document Type</label>
+                            <select class="form-select" name="DocumentTypeId" required>
+                                <option value="">Select Document Type</option>
+                                <option value="@GetDocumentTypeId("Tax Certificate")">Tax Certificate</option>
+                                <option value="@GetDocumentTypeId("Proof of Payment")">Proof of Payment</option>
+                                <option value="@GetDocumentTypeId("Bank Statement")">Bank Statement</option>
+                                <option value="@GetDocumentTypeId("SARS Document")">SARS Document</option>
+                                <option value="@GetDocumentTypeId("Approval Letter")">Approval Letter</option>
+                                <option value="@GetDocumentTypeId("Other")">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Employee</label>
+                            <select class="form-select" name="EmployeeId" required>
+                                <option value="">Select Employee</option>
+                                @if (entity is Sybil_MargretERP.Models.HRMS.FnfCalculation fnf)
+                                {
+                                    <option value="@fnf.Resignation?.EmployeeId" selected>
+                                        @fnf.Resignation?.Employee?.FullName
+                                    </option>
+                                }
+                                else if (entity is Sybil_MargretERP.Models.HRMS.ExpenseClaim claim)
+                                {
+                                    <option value="@claim.EmployeeId" selected>
+                                        @claim.Employee?.FullName
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Document File</label>
+                            <input type="file" class="form-control" name="File" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required>
+                            <small class="form-text text-muted">Supported formats: PDF, JPG, PNG, DOC, DOCX (Max: 10MB)</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Description (Optional)</label>
+                            <textarea class="form-control" name="Description" rows="3" placeholder="Add a description for this document..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-upload me-1"></i> Upload Document
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Documents List -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-sm-6">
+                            <h5 class="header-title mb-0">Supporting Documents</h5>
+                            <p class="text-muted">Total: @Model.Count documents</p>
+                        </div>
+                        <div class="col-sm-6 text-sm-end">
+                            <div class="btn-group">
+                                <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">
+                                    <i class="fas fa-filter me-1"></i> Filter
+                                </button>
+                                <div class="dropdown-menu">
+                                    <a class="dropdown-item" href="#" data-filter="all">All Documents</a>
+                                    <a class="dropdown-item" href="#" data-filter="verified">Verified Only</a>
+                                    <a class="dropdown-item" href="#" data-filter="unverified">Unverified Only</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible bg-success text-white border-0 fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible bg-danger text-white border-0 fade show" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (Model.Any())
+                    {
+                        <div class="row" id="documents-grid">
+                            @foreach (var document in Model)
+                            {
+                                <div class="col-md-6 col-lg-4 mb-3 document-item" data-verified="@document.IsVerified.ToString().ToLower()">
+                                    <div class="card document-card h-100">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <div class="document-icon">
+                                                    <i class="fas @GetFileIcon(document.FileName) text-primary fa-2x"></i>
+                                                </div>
+                                                <div class="dropdown">
+                                                    <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                                        <i class="fas fa-ellipsis-v"></i>
+                                                    </button>
+                                                    <div class="dropdown-menu">
+                                                        <a class="dropdown-item" href="#" onclick="downloadDocument('@document.Id')">
+                                                            <i class="fas fa-download me-2"></i> Download
+                                                        </a>
+                                                        <a class="dropdown-item" href="#" onclick="previewDocument('@document.Id')">
+                                                            <i class="fas fa-eye me-2"></i> Preview
+                                                        </a>
+                                                        <div class="dropdown-divider"></div>
+                                                        <a class="dropdown-item text-success" href="#" onclick="verifyDocument('@document.Id')">
+                                                            <i class="fas fa-check-circle me-2"></i> Mark Verified
+                                                        </a>
+                                                        <a class="dropdown-item text-danger" href="#" onclick="deleteDocument('@document.Id')">
+                                                            <i class="fas fa-trash me-2"></i> Delete
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <h6 class="document-title mb-1">@document.FileName</h6>
+                                            <p class="text-muted small mb-2">@document.DocumentType?.Name</p>
+
+                                            <div class="document-meta">
+                                                <div class="mb-1">
+                                                    <small class="text-muted">
+                                                        <i class="fas fa-calendar me-1"></i>
+                                                        @document.UploadedAt.ToString("yyyy-MM-dd")
+                                                    </small>
+                                                </div>
+                                                <div class="mb-1">
+                                                    <small class="text-muted">
+                                                        <i class="fas fa-user me-1"></i>
+                                                        @GetFileSize(document.FileSize)
+                                                    </small>
+                                                </div>
+                                            </div>
+
+                                            <div class="document-status mt-2">
+                                                @if (document.IsVerified)
+                                                {
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-check-circle me-1"></i> Verified
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning">
+                                                        <i class="fas fa-clock me-1"></i> Pending Verification
+                                                    </span>
+                                                }
+                                            </div>
+
+                                            @if (!string.IsNullOrEmpty(document.Tags))
+                                            {
+                                                <div class="document-tags mt-2">
+                                                    @foreach (var tag in document.Tags.Split(','))
+                                                    {
+                                                        <span class="badge bg-light text-dark me-1">@tag.Trim()</span>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Supporting Documents</h5>
+                            <p class="text-muted">Upload documents to provide evidence for this tax record.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Document Statistics -->
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card widget-flat">
+                        <div class="card-body">
+                            <div class="float-end">
+                                <i class="fas fa-file-pdf widget-icon text-danger"></i>
+                            </div>
+                            <h5 class="text-muted fw-normal mt-0">PDF Documents</h5>
+                            <h3 class="mt-3 mb-3">@Model.Count(d => d.FileName?.ToLower().EndsWith(".pdf") == true)</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card widget-flat">
+                        <div class="card-body">
+                            <div class="float-end">
+                                <i class="fas fa-check-circle widget-icon text-success"></i>
+                            </div>
+                            <h5 class="text-muted fw-normal mt-0">Verified</h5>
+                            <h3 class="mt-3 mb-3">@Model.Count(d => d.IsVerified)</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card widget-flat">
+                        <div class="card-body">
+                            <div class="float-end">
+                                <i class="fas fa-clock widget-icon text-warning"></i>
+                            </div>
+                            <h5 class="text-muted fw-normal mt-0">Pending</h5>
+                            <h3 class="mt-3 mb-3">@Model.Count(d => !d.IsVerified)</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Preview Modal -->
+<div class="modal fade" id="previewModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="previewTitle">Document Preview</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div id="previewContent">
+                    <p class="text-muted">Loading preview...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="downloadPreviewBtn">
+                    <i class="fas fa-download me-1"></i> Download
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Form validation
+            $('#uploadForm').validate({
+                rules: {
+                    DocumentTypeId: "required",
+                    EmployeeId: "required",
+                    File: "required"
+                },
+                messages: {
+                    DocumentTypeId: "Please select a document type",
+                    EmployeeId: "Please select an employee",
+                    File: "Please select a file to upload"
+                },
+                errorElement: 'span',
+                errorPlacement: function (error, element) {
+                    error.addClass('invalid-feedback');
+                    element.closest('.mb-3').append(error);
+                },
+                highlight: function (element, errorClass, validClass) {
+                    $(element).addClass('is-invalid');
+                },
+                unhighlight: function (element, errorClass, validClass) {
+                    $(element).removeClass('is-invalid');
+                }
+            });
+
+            // Filter functionality
+            $('[data-filter]').on('click', function (e) {
+                e.preventDefault();
+                var filter = $(this).data('filter');
+
+                $('.document-item').show();
+                if (filter === 'verified') {
+                    $('.document-item[data-verified="false"]').hide();
+                } else if (filter === 'unverified') {
+                    $('.document-item[data-verified="true"]').hide();
+                }
+
+                // Update active state
+                $('[data-filter]').removeClass('active');
+                $(this).addClass('active');
+            });
+
+            // File input preview
+            $('input[type="file"]').on('change', function() {
+                var file = this.files[0];
+                if (file) {
+                    var fileSize = (file.size / (1024 * 1024)).toFixed(2);
+                    if (fileSize > 10) {
+                        alert('File size must be less than 10MB');
+                        $(this).val('');
+                    }
+                }
+            });
+        });
+
+        function downloadDocument(documentId) {
+            // Implement download functionality
+            window.open('@Url.Action("DownloadDocument", "PayrollTax")?id=' + documentId, '_blank');
+        }
+
+        function previewDocument(documentId) {
+            $('#previewTitle').text('Document Preview');
+            $('#previewContent').html('<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div><p class="mt-2">Loading document...</p>');
+            $('#downloadPreviewBtn').attr('onclick', 'downloadDocument("' + documentId + '")');
+            $('#previewModal').modal('show');
+
+            // Simulate preview loading
+            setTimeout(function() {
+                $('#previewContent').html(`
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Document preview would be displayed here.<br>
+                        For security reasons, actual document preview is implemented in the backend.
+                    </div>
+                    <p class="text-muted">Document ID: ${documentId}</p>
+                `);
+            }, 1000);
+        }
+
+        function verifyDocument(documentId) {
+            if (confirm('Are you sure you want to mark this document as verified?')) {
+                // Implement verification functionality
+                $.post('@Url.Action("VerifyDocument", "PayrollTax")', {
+                    documentId: documentId,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                })
+                .done(function(response) {
+                    location.reload();
+                })
+                .fail(function() {
+                    alert('Failed to verify document. Please try again.');
+                });
+            }
+        }
+
+        function deleteDocument(documentId) {
+            if (confirm('Are you sure you want to delete this document? This action cannot be undone.')) {
+                // Implement delete functionality
+                $.post('@Url.Action("DeleteDocument", "PayrollTax")', {
+                    documentId: documentId,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                })
+                .done(function(response) {
+                    location.reload();
+                })
+                .fail(function() {
+                    alert('Failed to delete document. Please try again.');
+                });
+            }
+        }
+    </script>
+}
+
+@functions {
+    public string GetEntityTypeDisplayName(string entityType)
+    {
+        return entityType switch
+        {
+            "FnfCalculation" => "Final Settlement",
+            "ExpenseClaim" => "Expense Claim",
+            _ => entityType
+        };
+    }
+
+    public string GetFnfStatusBadge(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "taxapproved" => "bg-success",
+            "taxpending" => "bg-warning",
+            "rejected" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetBackUrl(string entityType, Guid? entityId)
+    {
+        return entityType switch
+        {
+            "FnfCalculation" => Url.Action("ExitTaxDetails", new { id = entityId }),
+            "ExpenseClaim" => Url.Action("ReimbursementVAT"),
+            _ => Url.Action("Index", "PayrollTax")
+        };
+    }
+
+    public string GetFileIcon(string fileName)
+    {
+        if (string.IsNullOrEmpty(fileName)) return "fa-file";
+
+        var extension = System.IO.Path.GetExtension(fileName)?.ToLower();
+        return extension switch
+        {
+            ".pdf" => "fa-file-pdf",
+            ".jpg" or ".jpeg" or ".png" or ".gif" => "fa-file-image",
+            ".doc" or ".docx" => "fa-file-word",
+            ".xls" or ".xlsx" => "fa-file-excel",
+            _ => "fa-file"
+        };
+    }
+
+    public string GetFileSize(long fileSize)
+    {
+        if (fileSize < 1024) return $"{fileSize} B";
+        if (fileSize < 1024 * 1024) return $"{fileSize / 1024.0:F1} KB";
+        return $"{fileSize / (1024.0 * 1024.0):F1} MB";
+    }
+
+    public Guid GetDocumentTypeId(string documentTypeName)
+    {
+        // This would typically come from your database
+        // For now, return a placeholder GUID
+        return Guid.NewGuid();
+    }
+}

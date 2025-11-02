@@ -1,0 +1,345 @@
+﻿@using Microsoft.AspNetCore.Html
+@model List<Sybil_MargretERP.Models.HRMS.Transfer>
+@{
+    ViewData["Title"] = "Employee Transfers";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var employeeId = ViewBag.EmployeeId;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })">Employee Details</a></li>
+                    <li class="breadcrumb-item active">Transfers</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-exchange-alt me-2"></i>Transfer History
+                    </h5>
+                    <a href="@Url.Action("CreateTransfer", new { employeeId = employeeId })" class="btn btn-primary btn-sm">
+                        <i class="fas fa-plus me-1"></i>New Transfer
+                    </a>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (!Model.Any())
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-exchange-alt fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Transfer History</h5>
+                            <p class="text-muted">No transfers have been recorded for this employee.</p>
+                            <a href="@Url.Action("CreateTransfer", new { employeeId = employeeId })" class="btn btn-primary">
+                                <i class="fas fa-plus me-1"></i>Create First Transfer
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Effective Date</th>
+                                        <th>Transfer Type</th>
+                                        <th>Department Change</th>
+                                        <th>Location Change</th>
+                                        <th>Manager Change</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var transfer in Model)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="transfer-icon me-3">
+                                                        <i class="fas fa-arrows-alt-h fa-2x text-info"></i>
+                                                    </div>
+                                                    <div>
+                                                        <strong>@transfer.EffectiveDate.Value.ToString("dd MMM yyyy")</strong>
+                                                        @if (transfer.EffectiveDate <= DateTime.Now)
+                                                        {
+                                                            <div class="mt-1">
+                                                                <small class="badge bg-success">Active</small>
+                                                            </div>
+                                                        }
+                                                        else
+                                                        {
+                                                            <div class="mt-1">
+                                                                <small class="badge bg-warning">Future</small>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge @(transfer.IsTemporary ? "bg-warning" : "bg-primary")">
+                                                    @(transfer.IsTemporary ? "Temporary" : "Permanent")
+                                                </span>
+                                                @if (transfer.IsTemporary && transfer.EndDate.HasValue)
+                                                {
+                                                    <div class="mt-1">
+                                                        <small class="text-muted">Until: @transfer.EndDate.Value.ToString("dd MMM yyyy")</small>
+                                                    </div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="department-change">
+                                                    <div class="old-department text-muted small">
+                                                        @transfer.OldDepartment?.Name
+                                                    </div>
+                                                    <div class="new-department fw-bold text-primary">
+                                                        <i class="fas fa-arrow-right me-1"></i>@transfer.NewDepartment?.Name
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="location-change">
+                                                    @if (transfer.OldLocation != null && transfer.NewLocation != null)
+                                                    {
+                                                        <div class="old-location text-muted small">
+                                                            @transfer.OldLocation.Name
+                                                        </div>
+                                                        <div class="new-location fw-medium">
+                                                            <i class="fas fa-arrow-right me-1"></i>@transfer.NewLocation.Name
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-muted">No location change</span>
+                                                    }
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="manager-change">
+                                                    @if (transfer.OldReportingManager != null && transfer.NewReportingManager != null)
+                                                    {
+                                                        <div class="old-manager text-muted small">
+                                                            @transfer.OldReportingManager.FullName
+                                                        </div>
+                                                        <div class="new-manager fw-medium">
+                                                            <i class="fas fa-arrow-right me-1"></i>@transfer.NewReportingManager.FullName
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-muted">No manager change</span>
+                                                    }
+                                                </div>
+                                            </td>
+                                            <td>
+                                                @GetTransferStatusBadge(transfer.Status)
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#transferModal@(transfer.Id)">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-info" onclick="viewWorkflow('@transfer.Id')">
+                                                        <i class="fas fa-project-diagram"></i>
+                                                    </button>
+                                                    @if (transfer.Status == WorkflowStatus.Proposed)
+                                                    {
+                                                        <button type="button" class="btn btn-outline-success" onclick="approveTransfer('@transfer.Id')">
+                                                            <i class="fas fa-check"></i>
+                                                        </button>
+                                                        <button type="button" class="btn btn-outline-danger" onclick="rejectTransfer('@transfer.Id')">
+                                                            <i class="fas fa-times"></i>
+                                                        </button>
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+
+                                        <!-- Transfer Details Modal -->
+                                        <div class="modal fade" id="transferModal@(transfer.Id)" tabindex="-1" aria-hidden="true">
+                                            <div class="modal-dialog modal-lg">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Transfer Details</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="row g-3">
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Effective Date</label>
+                                                                <p>@transfer.EffectiveDate.Value.ToString("dd MMM yyyy")</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Transfer Type</label>
+                                                                <p>
+                                                                    <span class="badge @(transfer.IsTemporary ? "bg-warning" : "bg-primary")">
+                                                                        @(transfer.IsTemporary ? "Temporary" : "Permanent")
+                                                                    </span>
+                                                                </p>
+                                                            </div>
+                                                            @if (transfer.IsTemporary && transfer.EndDate.HasValue)
+                                                            {
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">End Date</label>
+                                                                    <p>@transfer.EndDate.Value.ToString("dd MMM yyyy")</p>
+                                                                </div>
+                                                            }
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Status</label>
+                                                                <p>@GetTransferStatusBadge(transfer.Status)</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Previous Department</label>
+                                                                <p>@transfer.OldDepartment?.Name</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">New Department</label>
+                                                                <p class="fw-bold text-primary">@transfer.NewDepartment?.Name</p>
+                                                            </div>
+                                                            @if (transfer.OldLocation != null)
+                                                            {
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">Previous Location</label>
+                                                                    <p>@transfer.OldLocation.Name</p>
+                                                                </div>
+                                                            }
+                                                            @if (transfer.NewLocation != null)
+                                                            {
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">New Location</label>
+                                                                    <p>@transfer.NewLocation.Name</p>
+                                                                </div>
+                                                            }
+                                                            @if (transfer.OldReportingManager != null)
+                                                            {
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">Previous Manager</label>
+                                                                    <p>@transfer.OldReportingManager.FullName</p>
+                                                                </div>
+                                                            }
+                                                            @if (transfer.NewReportingManager != null)
+                                                            {
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">New Manager</label>
+                                                                    <p>@transfer.NewReportingManager.FullName</p>
+                                                                </div>
+                                                            }
+                                                            @if (!string.IsNullOrEmpty(transfer.TransferReason))
+                                                            {
+                                                                <div class="col-12">
+                                                                    <label class="form-label fw-medium">Reason for Transfer</label>
+                                                                    <p class="border rounded p-2 bg-light">@transfer.TransferReason</p>
+                                                                </div>
+                                                            }
+                                                            @if (transfer.ApprovedByEmployee != null)
+                                                            {
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">Approved By</label>
+                                                                    <p>@transfer.ApprovedByEmployee.FullName</p>
+                                                                </div>
+                                                            }
+                                                            @if (transfer.EffectiveDate.HasValue)
+                                                            {
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">Approval Date</label>
+                                                                    <p>@transfer.EffectiveDate.Value.ToString("dd MMM yyyy")</p>
+                                                                </div>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+                <div class="card-footer">
+                    <a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Employee
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    private Microsoft.AspNetCore.Html.IHtmlContent GetTransferStatusBadge(WorkflowStatus status)
+    {
+        var badgeClass = status switch
+        {
+            WorkflowStatus.Proposed => "bg-warning",
+            WorkflowStatus.PendingApproval => "bg-info",
+            WorkflowStatus.Approved => "bg-success",
+            WorkflowStatus.Rejected => "bg-danger",
+            WorkflowStatus.Cancelled => "bg-secondary",
+            _ => "bg-secondary"
+        };
+
+        var badgeText = status.ToString();
+        return new HtmlString($"<span class=\"badge {badgeClass}\">{badgeText}</span>");
+    }
+}
+
+@section Scripts {
+    <script>
+        function viewWorkflow(transferId) {
+            console.log(`Viewing workflow for transfer: ${transferId}`);
+            alert('Workflow visualization would open here');
+        }
+
+        function approveTransfer(transferId) {
+            if (confirm('Are you sure you want to approve this transfer?')) {
+                console.log(`Approving transfer: ${transferId}`);
+                location.reload();
+            }
+        }
+
+        function rejectTransfer(transferId) {
+            if (confirm('Are you sure you want to reject this transfer?')) {
+                console.log(`Rejecting transfer: ${transferId}`);
+                location.reload();
+            }
+        }
+
+        $(document).ready(function () {
+            setTimeout(function () {
+                $('.alert').alert('close');
+            }, 5000);
+        });
+    </script>
+
+    <style>
+        .transfer-icon {
+            width: 40px;
+            text-align: center;
+        }
+
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: #495057;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+}

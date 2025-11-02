@@ -1,0 +1,226 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.ApprovalInstance>
+
+@{
+    ViewData["Title"] = "Pending Approvals";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Pending Approvals</h3>
+                <div class="card-tools">
+                    <span class="badge badge-warning">@Model.Count() Pending</span>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible">
+                        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                        @TempData["SuccessMessage"]
+                    </div>
+                }
+
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible">
+                        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                        @TempData["ErrorMessage"]
+                    </div>
+                }
+
+                @if (!Model.Any())
+                {
+                    <div class="text-center py-5">
+                        <i class="fas fa-check-circle fa-4x text-muted mb-3"></i>
+                        <h4>No Pending Approvals</h4>
+                        <p class="text-muted">You don't have any pending expense claims to approve.</p>
+                        <a asp-action="Index" class="btn btn-primary">
+                            <i class="fas fa-arrow-left"></i> Back to Expense Claims
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table id="approvalsTable" class="table table-bordered table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Claim Number</th>
+                                    <th>Employee</th>
+                                    <th>Purpose</th>
+                                    <th>Amount</th>
+                                    <th>Approval Level</th>
+                                    <th>Submitted Date</th>
+                                    <th>Days Pending</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var approval in Model)
+                                {
+                                    var claim = approval.ExpenseClaim;
+                                    var daysPending = (DateTime.UtcNow - approval.CreatedAt).Days;
+                                    var urgencyClass = daysPending > 7 ? "table-warning" : daysPending > 14 ? "table-danger" : "";
+
+                                    <tr class="@urgencyClass">
+                                        <td>
+                                            <strong>@claim.ClaimNumber</strong>
+                                        </td>
+                                        <td>@claim.Employee?.FullName</td>
+                                        <td>@claim.Purpose</td>
+                                        <td>R @claim.TotalAmount.ToString("N2")</td>
+                                        <td>
+                                            <span class="badge badge-info">Level @approval.ApprovalLevel?.SequenceNumber</span>
+                                        </td>
+                                        <td>@claim.SubmissionDate?.ToString("dd MMM yyyy")</td>
+                                        <td>
+                                            <span class="badge @GetDaysPendingBadgeClass(daysPending)">
+                                                @daysPending day@(daysPending != 1 ? "s" : "")
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a asp-action="ReviewApproval" asp-route-id="@approval.Id"
+                                                   class="btn btn-primary" title="Review Claim">
+                                                    <i class="fas fa-search"></i> Review
+                                                </a>
+                                                <button type="button" class="btn btn-success"
+                                                        onclick="showQuickApproveModal('@approval.Id', '@claim.ClaimNumber')"
+                                                        title="Quick Approve">
+                                                    <i class="fas fa-check"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-danger"
+                                                        onclick="showQuickRejectModal('@approval.Id', '@claim.ClaimNumber')"
+                                                        title="Quick Reject">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Approve Modal -->
+<div class="modal fade" id="quickApproveModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Approve Expense Claim</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="quickApproveForm" method="post">
+                <div class="modal-body">
+                    <p>Are you sure you want to approve claim <strong id="approveClaimNumber"></strong>?</p>
+                    <div class="form-group">
+                        <label for="approveComments">Comments (Optional):</label>
+                        <textarea id="approveComments" name="comments" class="form-control" rows="3"
+                                  placeholder="Add any comments or notes..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Approve Claim</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Reject Modal -->
+<div class="modal fade" id="quickRejectModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Reject Expense Claim</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="quickRejectForm" method="post">
+                <div class="modal-body">
+                    <p>Are you sure you want to reject claim <strong id="rejectClaimNumber"></strong>?</p>
+                    <div class="form-group">
+                        <label for="rejectComments">Comments (Required):</label>
+                        <textarea id="rejectComments" name="comments" class="form-control" rows="3"
+                                  placeholder="Please provide reason for rejection..." required></textarea>
+                        <small class="form-text text-muted">Rejection comments are required.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Reject Claim</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $('#approvalsTable').DataTable({
+                "paging": true,
+                "lengthChange": true,
+                "searching": true,
+                "ordering": true,
+                "info": true,
+                "autoWidth": false,
+                "responsive": true,
+                "order": [[6, 'desc']] // Sort by days pending
+            });
+
+            // Quick Approve Modal
+            window.showQuickApproveModal = function(approvalId, claimNumber) {
+                $('#approveClaimNumber').text(claimNumber);
+                $('#quickApproveForm').attr('action', '/ExpenseManagement/Approve?approvalInstanceId=' + approvalId);
+                $('#quickApproveModal').modal('show');
+            }
+
+            // Quick Reject Modal
+            window.showQuickRejectModal = function(approvalId, claimNumber) {
+                $('#rejectClaimNumber').text(claimNumber);
+                $('#quickRejectForm').attr('action', '/ExpenseManagement/Reject?approvalInstanceId=' + approvalId);
+                $('#quickRejectModal').modal('show');
+            }
+
+            // Form validation for reject
+            $('#quickRejectForm').submit(function(e) {
+                const comments = $('#rejectComments').val().trim();
+                if (!comments) {
+                    e.preventDefault();
+                    alert('Please provide rejection comments.');
+                    return false;
+                }
+            });
+
+            // Auto-dismiss alerts
+            setTimeout(function() {
+                $('.alert').fadeOut('slow');
+            }, 5000);
+        });
+    </script>
+}
+
+@{
+    string GetDaysPendingBadgeClass(int days)
+    {
+        if (days < 3)
+            return "badge-success";
+        else if (days < 7)
+            return "badge-warning";
+        else
+            return "badge-danger";
+    }
+}

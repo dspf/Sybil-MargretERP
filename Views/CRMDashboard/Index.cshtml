@@ -1,0 +1,459 @@
+﻿@model Sybil_MargretERP.Controllers.CRMS.CRMDashboardViewModel
+@{
+    ViewData["Title"] = "CRM Dashboard";
+    Layout = "~/Views/Shared/_LayoutCRM.cshtml";
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-2 text-gray-800">CRM Dashboard</h1>
+            <p class="text-muted">Overview of your customer relationship management performance</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary btn-sm" onclick="refreshDashboard()">
+                <i class="fas fa-sync-alt me-1"></i>Refresh
+            </button>
+            <a href="/CRMDashboard/MyActivities" class="btn btn-primary btn-sm">
+                <i class="fas fa-tasks me-1"></i>My Activities
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats Row -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="quick-stat">
+                <div class="stat-value">@Model.TotalCustomers.ToString("N0")</div>
+                <div class="stat-label">Total Customers</div>
+                <div class="small text-success mt-1">
+                    <i class="fas fa-arrow-up me-1"></i>@Model.NewCustomersThisMonth new this month
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="quick-stat">
+                <div class="stat-value">@Model.OpenOpportunities.ToString("N0")</div>
+                <div class="stat-label">Open Opportunities</div>
+                <div class="small text-primary mt-1">
+                    <i class="fas fa-chart-line me-1"></i>@Model.PipelineValue.ToString("C2") pipeline
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="quick-stat">
+                <div class="stat-value">@Model.OpenSupportTickets.ToString("N0")</div>
+                <div class="stat-label">Open Tickets</div>
+                <div class="small text-warning mt-1">
+                    <i class="fas fa-clock me-1"></i>@Model.SLABreachesThisMonth SLA breaches
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="quick-stat">
+                <div class="stat-value">@Model.ActiveCampaigns.ToString("N0")</div>
+                <div class="stat-label">Active Campaigns</div>
+                <div class="small text-info mt-1">
+                    <i class="fas fa-filter me-1"></i>@Model.LeadsThisMonth leads this month
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column -->
+        <div class="col-lg-8">
+            <!-- Sales Pipeline Chart -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-funnel-dollar me-2"></i>Sales Pipeline</h6>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-filter me-1"></i>Filter
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" onclick="loadPipelineChart('month')">This Month</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="loadPipelineChart('quarter')">This Quarter</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="loadPipelineChart('year')">This Year</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="pipelineChart" style="height: 300px;">
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2 text-muted">Loading pipeline data...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activities -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-history me-2"></i>Recent Activities</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        @if (Model.RecentActivities.Any())
+                        {
+                            foreach (var activity in Model.RecentActivities.Take(8))
+                            {
+                                <div class="list-group-item border-0">
+                                    <div class="d-flex align-items-center">
+                                        <div class="flex-shrink-0">
+                                            <div class="bg-@activity.Color bg-opacity-10 rounded-circle p-2">
+                                                <i class="@activity.Icon text-@activity.Color"></i>
+                                            </div>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <div class="fw-semibold">@activity.Type</div>
+                                            <div class="text-muted small">@activity.Description</div>
+                                        </div>
+                                        <div class="flex-shrink-0 text-end">
+                                            <div class="small text-muted">@activity.Timestamp.ToString("MMM dd, HH:mm")</div>
+                                            @if (activity.Value.HasValue)
+                                            {
+                                                <div class="fw-semibold text-success">@activity.Value.Value.ToString("C2")</div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="text-center py-4">
+                                <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                                <p class="text-muted">No recent activities</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-lg-4">
+            <!-- Customer Satisfaction -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-star me-2"></i>Customer Satisfaction</h6>
+                </div>
+                <div class="card-body text-center">
+                    @if (Model.CustomerSatisfaction.TotalRatings > 0)
+                    {
+                        <div class="display-4 fw-bold text-primary mb-2">@Model.CustomerSatisfaction.AverageRating.ToString("F1")</div>
+                        <div class="mb-3">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                <i class="fas fa-star @(i <= Math.Round(Model.CustomerSatisfaction.AverageRating) ? "text-warning" : "text-muted")"></i>
+                            }
+                        </div>
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <div class="fw-bold text-success">@Model.CustomerSatisfaction.HighSatisfaction</div>
+                                <div class="small text-muted">High</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="fw-bold text-warning">@(Model.CustomerSatisfaction.TotalRatings - Model.CustomerSatisfaction.HighSatisfaction - Model.CustomerSatisfaction.LowSatisfaction)</div>
+                                <div class="small text-muted">Medium</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="fw-bold text-danger">@Model.CustomerSatisfaction.LowSatisfaction</div>
+                                <div class="small text-muted">Low</div>
+                            </div>
+                        </div>
+                        <div class="mt-3 small text-muted">
+                            Based on @Model.CustomerSatisfaction.TotalRatings ratings
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="fas fa-star fa-2x text-muted mb-2"></i>
+                            <p class="text-muted">No satisfaction ratings yet</p>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Top Performers -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-trophy me-2"></i>Top Performers</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        @if (Model.TopPerformers.Any())
+                        {
+                            int rank = 1;
+                            foreach (var performer in Model.TopPerformers.Take(5))
+                            {
+                                <div class="list-group-item border-0">
+                                    <div class="d-flex align-items-center">
+                                        <div class="flex-shrink-0">
+                                            <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-2">
+                                                <span class="fw-bold text-primary">@rank</span>
+                                            </div>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <div class="fw-semibold">@performer.EmployeeName</div>
+                                            <div class="small text-muted">
+                                                @performer.DealsClosed deals • @performer.RevenueGenerated.ToString("C0")
+                                            </div>
+                                        </div>
+                                        <div class="flex-shrink-0 text-end">
+                                            <div class="badge bg-success">@performer.AverageDealSize.ToString("C0") avg</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                rank++;
+                            }
+                        }
+                        else
+                        {
+                            <div class="text-center py-4">
+                                <i class="fas fa-trophy fa-2x text-muted mb-2"></i>
+                                <p class="text-muted">No performance data this month</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="/CustomerManagement/CreateCustomer" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-user-plus me-1"></i>Add Customer
+                        </a>
+                        <a href="/SalesPipeline/CreateOpportunity" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-bullseye me-1"></i>Create Opportunity
+                        </a>
+                        <a href="/CustomerService/CreateTicket" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-ticket-alt me-1"></i>New Support Ticket
+                        </a>
+                        <a href="/MarketingAutomation/CreateCampaign" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-bullhorn me-1"></i>Start Campaign
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pipeline Stages Breakdown -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Pipeline Stages Breakdown</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Stage</th>
+                                    <th>Opportunities</th>
+                                    <th>Total Value</th>
+                                    <th>Weighted Value</th>
+                                    <th>Avg Probability</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var stage in Model.PipelineByStage)
+                                {
+                                    <tr>
+                                        <td>
+                                            <span class="badge bg-primary">@stage.Stage</span>
+                                        </td>
+                                        <td>@stage.OpportunityCount</td>
+                                        <td>@stage.TotalValue.ToString("C2")</td>
+                                        <td>@stage.WeightedValue.ToString("C2")</td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="progress flex-grow-1 me-2" style="height: 6px;">
+                                                    <div class="progress-bar" style="width: @stage.AverageProbability%;"></div>
+                                                </div>
+                                                <span>@stage.AverageProbability.ToString("F1")%</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <a href="/SalesPipeline/Opportunities?stage=@stage.Stage" class="btn btn-sm btn-outline-primary">
+                                                View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Initialize dashboard charts
+        $(document).ready(function () {
+            loadPipelineChart('month');
+            loadCustomerGrowth();
+            loadTicketMetrics();
+        });
+
+        function loadPipelineChart(period) {
+            $.get('/CRMDashboard/PipelineChart?period=' + period, function (data) {
+                if (data && data.length > 0) {
+                    renderPipelineChart(data);
+                } else {
+                    $('#pipelineChart').html('<div class="text-center py-5 text-muted"><i class="fas fa-chart-bar fa-2x mb-2"></i><p>No pipeline data available</p></div>');
+                }
+            }).fail(function () {
+                $('#pipelineChart').html('<div class="text-center py-5 text-muted"><i class="fas fa-exclamation-triangle fa-2x mb-2"></i><p>Failed to load pipeline data</p></div>');
+            });
+        }
+
+        function renderPipelineChart(data) {
+            const ctx = document.createElement('canvas');
+            $('#pipelineChart').html(ctx);
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(item => item.stage),
+                    datasets: [
+                        {
+                            label: 'Opportunity Count',
+                            data: data.map(item => item.count),
+                            backgroundColor: 'rgba(5, 150, 105, 0.6)',
+                            borderColor: 'rgba(5, 150, 105, 1)',
+                            borderWidth: 1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Weighted Value (ZAR)',
+                            data: data.map(item => item.weightedValue),
+                            backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 1,
+                            type: 'line',
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Opportunity Count'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Weighted Value (ZAR)'
+                            },
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.datasetIndex === 0) {
+                                        label += context.parsed.y + ' opportunities';
+                                    } else {
+                                        label += 'R ' + context.parsed.y.toLocaleString();
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function loadCustomerGrowth() {
+            // Implementation for customer growth chart
+        }
+
+        function loadTicketMetrics() {
+            // Implementation for ticket metrics chart
+        }
+
+        function refreshDashboard() {
+            $('.quick-stat').addClass('refreshing');
+            setTimeout(() => {
+                location.reload();
+            }, 500);
+        }
+
+        // Auto-refresh every 2 minutes
+        setInterval(() => {
+            loadPipelineChart('month');
+        }, 120000);
+    </script>
+
+    <style>
+        .quick-stat.refreshing {
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        @@keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.02);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .progress {
+            background-color: #e5e7eb;
+        }
+
+        .progress-bar {
+            background-color: var(--primary-color);
+        }
+    </style>
+}

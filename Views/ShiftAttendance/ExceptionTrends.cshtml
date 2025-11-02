@@ -1,0 +1,468 @@
+﻿@using Sybil_MargretERP.Controllers.HRMS.Shift_and_Attendance
+@model IEnumerable<ExceptionTrend>
+
+@{
+    ViewData["Title"] = "Exception Trends Analysis";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title mb-0">
+                            <i class="fas fa-chart-line text-primary me-2"></i>
+                            @ViewData["Title"]
+                        </h4>
+                        <div class="btn-group">
+                            <a href="@Url.Action("Analytics")" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Analytics
+                            </a>
+                            <button class="btn btn-primary" onclick="exportTrendsData()">
+                                <i class="fas fa-download me-1"></i>Export Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Time Period Selector -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label">Time Period</label>
+                            <select class="form-select" id="timePeriod" onchange="updateTrendsChart()">
+                                <option value="6">Last 6 Months</option>
+                                <option value="12">Last 12 Months</option>
+                                <option value="24">Last 2 Years</option>
+                                <option value="custom">Custom Range</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Chart Type</label>
+                            <select class="form-select" id="chartType" onchange="updateChartType()">
+                                <option value="line">Line Chart</option>
+                                <option value="bar">Bar Chart</option>
+                                <option value="area">Area Chart</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Metric</label>
+                            <select class="form-select" id="metricType" onchange="updateTrendsChart()">
+                                <option value="total">Total Exceptions</option>
+                                <option value="approved">Approved Exceptions</option>
+                                <option value="rejected">Rejected Exceptions</option>
+                                <option value="pending">Pending Exceptions</option>
+                                <option value="approvalRate">Approval Rate</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Trends Chart -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-chart-area me-2"></i>Exception Trends Over Time
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="trendsChart" height="300"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Trends Data Table -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-table me-2"></i>Detailed Trends Data
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-striped" id="trendsTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Period</th>
+                                            <th>Total Exceptions</th>
+                                            <th>Approved</th>
+                                            <th>Rejected</th>
+                                            <th>Pending</th>
+                                            <th>Approval Rate</th>
+                                            <th>Trend</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var trend in Model)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <strong>@trend.Period</strong>
+                                                </td>
+                                                <td>@trend.TotalExceptions</td>
+                                                <td>
+                                                    <span class="text-success">@trend.ApprovedExceptions</span>
+                                                    <small class="text-muted">(@GetPercentage(trend.ApprovedExceptions, trend.TotalExceptions)%)</small>
+                                                </td>
+                                                <td>
+                                                    @{
+                                                        var rejectedCount = trend.TotalExceptions - trend.ApprovedExceptions - trend.PendingExceptions;
+                                                    }
+                                                    <span class="text-danger">@rejectedCount</span>
+                                                    <small class="text-muted">(@GetPercentage(rejectedCount, trend.TotalExceptions)%)</small>
+                                                </td>
+                                                <td>
+                                                    <span class="text-warning">@trend.PendingExceptions</span>
+                                                    <small class="text-muted">(@GetPercentage(trend.PendingExceptions, trend.TotalExceptions)%)</small>
+                                                </td>
+                                                <td>
+                                                    <span class="fw-semibold @GetApprovalRateColor(GetApprovalRate(trend))">
+                                                        @GetApprovalRate(trend)%
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    @Html.Raw(GetTrendIndicator(trend, Model.ToList()))
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            @if (!Model.Any())
+                            {
+                                <div class="text-center py-5">
+                                    <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                                    <h5 class="text-muted">No Trend Data Available</h5>
+                                    <p class="text-muted">There is not enough data to display trends analysis.</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Insights Section -->
+                    <div class="row mt-4">
+                        <div class="col-lg-6">
+                            <div class="card bg-light">
+                                <div class="card-header">
+                                    <h6 class="card-title mb-0">
+                                        <i class="fas fa-lightbulb me-2"></i>Key Insights
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <ul class="list-unstyled mb-0">
+                                        <li class="mb-2">
+                                            <i class="fas @GetOverallTrendIcon() me-2 @GetOverallTrendColor()"></i>
+                                            <strong>Overall Trend:</strong> @GetOverallTrendDescription()
+                                        </li>
+                                        <li class="mb-2">
+                                            <i class="fas fa-calendar me-2 text-info"></i>
+                                            <strong>Peak Period:</strong> @GetPeakPeriod()
+                                        </li>
+                                        <li class="mb-2">
+                                            <i class="fas fa-tachometer-alt me-2 text-success"></i>
+                                            <strong>Average Approval Rate:</strong> @GetAverageApprovalRate()%
+                                        </li>
+                                        <li class="mb-0">
+                                            <i class="fas fa-exclamation-triangle me-2 text-warning"></i>
+                                            <strong>Areas of Concern:</strong> @GetConcernAreas()
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="card bg-light">
+                                <div class="card-header">
+                                    <h6 class="card-title mb-0">
+                                        <i class="fas fa-chart-pie me-2"></i>Monthly Distribution
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="monthlyDistributionChart" height="150"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        let trendsChart;
+
+        $(document).ready(function () {
+            initializeTrendsChart();
+            initializeMonthlyDistributionChart();
+
+            // Initialize DataTable
+            $('#trendsTable').DataTable({
+                "order": [[0, "desc"]],
+                "responsive": true,
+                "pageLength": 12
+            });
+        });
+
+        function initializeTrendsChart() {
+            const ctx = document.getElementById('trendsChart').getContext('2d');
+
+            const periods = @Html.Raw(Json.Serialize(Model.Select(t => t.Period).ToArray()));
+            const totalExceptions = @Html.Raw(Json.Serialize(Model.Select(t => t.TotalExceptions).ToArray()));
+            const approvedExceptions = @Html.Raw(Json.Serialize(Model.Select(t => t.ApprovedExceptions).ToArray()));
+            const pendingExceptions = @Html.Raw(Json.Serialize(Model.Select(t => t.PendingExceptions).ToArray()));
+
+            trendsChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: periods,
+                    datasets: [
+                        {
+                            label: 'Total Exceptions',
+                            data: totalExceptions,
+                            borderColor: '#0d6efd',
+                            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Approved',
+                            data: approvedExceptions,
+                            borderColor: '#198754',
+                            backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                            tension: 0.4,
+                            fill: false
+                        },
+                        {
+                            label: 'Pending',
+                            data: pendingExceptions,
+                            borderColor: '#ffc107',
+                            backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                            tension: 0.4,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Number of Exceptions'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Time Period'
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        },
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        function initializeMonthlyDistributionChart() {
+            const ctx = document.getElementById('monthlyDistributionChart').getContext('2d');
+
+            // Calculate totals
+            var totalApproved = @Model.Sum(t => t.ApprovedExceptions);
+            var totalRejected = @Model.Sum(t => t.TotalExceptions - t.ApprovedExceptions - t.PendingExceptions);
+            var totalPending = @Model.Sum(t => t.PendingExceptions);
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Approved', 'Rejected', 'Pending'],
+                    datasets: [{
+                        data: [totalApproved, totalRejected, totalPending],
+                        backgroundColor: ['#198754', '#dc3545', '#ffc107']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateTrendsChart() {
+            // This would update the chart based on selected filters
+            // In a real application, this would fetch new data from the server
+            console.log('Updating trends chart with new filters...');
+        }
+
+        function updateChartType() {
+            const chartType = document.getElementById('chartType').value;
+            trendsChart.config.type = chartType;
+            trendsChart.update();
+        }
+
+        function exportTrendsData() {
+            // This would trigger data export
+            alert('Export functionality would be implemented here');
+        }
+    </script>
+
+    <style>
+        .trend-up {
+            color: #198754;
+        }
+
+        .trend-down {
+            color: #dc3545;
+        }
+
+        .trend-stable {
+            color: #6c757d;
+        }
+
+        .card {
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            margin-bottom: 1.5rem;
+        }
+
+        .table td {
+            vertical-align: middle;
+        }
+
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem;
+            }
+
+            .table-responsive {
+                font-size: 0.875rem;
+            }
+        }
+    </style>
+}
+
+@functions {
+    public string GetPercentage(int value, int total)
+    {
+        if (total == 0) return "0";
+        return ((double)value / total * 100).ToString("F0");
+    }
+
+    public string GetApprovalRate(ExceptionTrend trend)
+    {
+        if (trend.TotalExceptions == 0) return "0";
+        var approvedRate = (double)trend.ApprovedExceptions / trend.TotalExceptions * 100;
+        return approvedRate.ToString("F1");
+    }
+
+    public string GetApprovalRateColor(string rate)
+    {
+        var numericRate = double.Parse(rate);
+        return numericRate switch
+        {
+            >= 80 => "text-success",
+            >= 60 => "text-info",
+            >= 40 => "text-warning",
+            _ => "text-danger"
+        };
+    }
+
+    public string GetTrendIndicator(ExceptionTrend current, List<ExceptionTrend> allTrends)
+    {
+        var currentIndex = allTrends.IndexOf(current);
+        if (currentIndex <= 0) return "<i class='fas fa-minus trend-stable'></i>";
+
+        var previous = allTrends[currentIndex - 1];
+        var change = current.TotalExceptions - previous.TotalExceptions;
+
+        if (change > 0)
+            return "<i class='fas fa-arrow-up trend-up' title='Increase from previous period'></i>";
+        else if (change < 0)
+            return "<i class='fas fa-arrow-down trend-down' title='Decrease from previous period'></i>";
+        else
+            return "<i class='fas fa-minus trend-stable' title='No change from previous period'></i>";
+    }
+
+    public string GetOverallTrendIcon()
+    {
+        if (!Model.Any()) return "fa-minus trend-stable";
+
+        var totalChange = Model.Last().TotalExceptions - Model.First().TotalExceptions;
+        return totalChange > 0 ? "fa-arrow-up trend-up" : totalChange < 0 ? "fa-arrow-down trend-down" : "fa-minus trend-stable";
+    }
+
+    public string GetOverallTrendColor()
+    {
+        if (!Model.Any()) return "trend-stable";
+
+        var totalChange = Model.Last().TotalExceptions - Model.First().TotalExceptions;
+        return totalChange > 0 ? "trend-up" : totalChange < 0 ? "trend-down" : "trend-stable";
+    }
+
+    public string GetOverallTrendDescription()
+    {
+        if (!Model.Any()) return "No data available";
+
+        var totalChange = Model.Last().TotalExceptions - Model.First().TotalExceptions;
+        var changePercent = Math.Abs((double)totalChange / Model.First().TotalExceptions * 100);
+
+        if (totalChange > 0)
+            return $"Increasing by {changePercent:F1}% over the period";
+        else if (totalChange < 0)
+            return $"Decreasing by {changePercent:F1}% over the period";
+        else
+            return "Stable with no significant change";
+    }
+
+    public string GetPeakPeriod()
+    {
+        var peak = Model.OrderByDescending(t => t.TotalExceptions).FirstOrDefault();
+        return peak?.Period ?? "N/A";
+    }
+
+    public string GetAverageApprovalRate()
+    {
+        var totalApproved = Model.Sum(t => t.ApprovedExceptions);
+        var totalExceptions = Model.Sum(t => t.TotalExceptions);
+        if (totalExceptions == 0) return "0";
+        return ((double)totalApproved / totalExceptions * 100).ToString("F1");
+    }
+
+    public string GetConcernAreas()
+    {
+        if (!Model.Any()) return "No data available";
+
+        var highPending = Model.Any(t => t.PendingExceptions > t.TotalExceptions * 0.3);
+        var lowApproval = Model.Any(t => t.TotalExceptions > 0 && (double)t.ApprovedExceptions / t.TotalExceptions < 0.5);
+
+        if (highPending && lowApproval) return "High pending count and low approval rates";
+        if (highPending) return "High number of pending exceptions";
+        if (lowApproval) return "Low approval rates in some periods";
+        return "No significant concerns identified";
+    }
+}

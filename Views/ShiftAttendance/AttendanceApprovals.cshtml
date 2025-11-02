@@ -1,0 +1,583 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.ApprovalInstance>
+
+@{
+    ViewData["Title"] = "Attendance Approval Workflow";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title mb-0">
+                            <i class="fas fa-tasks text-primary me-2"></i>
+                            @ViewData["Title"]
+                        </h4>
+                        <div class="btn-group">
+                            <button class="btn btn-outline-primary" onclick="refreshApprovals()">
+                                <i class="fas fa-sync-alt me-1"></i>Refresh
+                            </button>
+                            <a href="@Url.Action("AttendanceExceptions")" class="btn btn-outline-secondary">
+                                <i class="fas fa-list me-1"></i>View All Exceptions
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <!-- Quick Stats -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body text-center py-3">
+                                    <h3 class="text-white mb-1">@Model.Count()</h3>
+                                    <small>Pending Approvals</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-warning text-white">
+                                <div class="card-body text-center py-3">
+                                    <h3 class="text-white mb-1">@Model.Count(a => a.CreatedAt.Date == DateTime.Today)</h3>
+                                    <small>Today's Requests</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-info text-white">
+                                <div class="card-body text-center py-3">
+                                    <h3 class="text-white mb-1">@Model.Count(a => (DateTime.UtcNow - a.CreatedAt).TotalHours > 24)</h3>
+                                    <small>Overdue (>24h)</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-success text-white">
+                                <div class="card-body text-center py-3">
+                                    <h3 class="text-white mb-1">@Model.Count(a => a.ApprovalLevel?.SequenceNumber == 1)</h3>
+                                    <small>First Level</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label">Priority</label>
+                            <select class="form-select" id="priorityFilter">
+                                <option value="">All Priorities</option>
+                                <option value="high">High Priority</option>
+                                <option value="normal">Normal</option>
+                                <option value="low">Low Priority</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Department</label>
+                            <select class="form-select" id="departmentFilter">
+                                <option value="">All Departments</option>
+                                @foreach (var dept in Model.Select(a => a.Approver?.CurrentDepartment?.Name).Where(d => d != null).Distinct())
+                                {
+                                    <option value="@dept">@dept</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Age</label>
+                            <select class="form-select" id="ageFilter">
+                                <option value="">Any Age</option>
+                                <option value="1">Last 1 hour</option>
+                                <option value="4">Last 4 hours</option>
+                                <option value="24">Last 24 hours</option>
+                                <option value="72">Over 3 days</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button class="btn btn-outline-secondary w-100" id="resetFilters">
+                                <i class="fas fa-refresh me-1"></i>Reset Filters
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped" id="approvalsTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Exception Type</th>
+                                    <th>Date/Time</th>
+                                    <th>Workflow</th>
+                                    <th>Approval Level</th>
+                                    <th>Age</th>
+                                    <th>Priority</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var approval in Model)
+                                {
+                                    <tr class="@(IsOverdue(approval) ? "table-warning" : "")">
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-sm bg-light rounded">
+                                                    <div class="avatar-title bg-primary text-white rounded">
+                                                        @approval.Approver?.FirstName?[0]@approval.Approver?.LastName?[0]
+                                                    </div>
+                                                </div>
+                                                <div class="ms-2">
+                                                    <h6 class="mb-0">@approval.Approver?.FullName</h6>
+                                                    <small class="text-muted">@approval.Approver?.EmployeeNumber</small>
+                                                    <div>
+                                                        <small class="text-muted">@approval.Approver?.CurrentDepartment?.Name</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-warning">Attendance Exception</span>
+                                            @if (!string.IsNullOrEmpty(GetExceptionTypeFromPayload(approval)))
+                                            {
+                                                <div class="mt-1">
+                                                    <small class="text-muted">@GetExceptionTypeFromPayload(approval)</small>
+                                                </div>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="text-nowrap">
+                                                <div>@approval.CreatedAt.ToString("MMM dd, yyyy")</div>
+                                                <small class="text-muted">@approval.CreatedAt.ToString("HH:mm")</small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="fw-semibold">@approval.Workflow?.Name</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge @GetLevelBadgeClass(approval.ApprovalLevel?.SequenceNumber ?? 0)">
+                                                Level @approval.ApprovalLevel?.SequenceNumber
+                                            </span>
+                                            <div class="mt-1">
+                                                <small class="text-muted">@approval.ApprovalLevel?.Name</small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <i class="fas @GetAgeIcon(approval.CreatedAt) me-2 @GetAgeTextClass(approval.CreatedAt)"></i>
+                                                <span class="@GetAgeTextClass(approval.CreatedAt)">
+                                                    @GetAgeDisplay(approval.CreatedAt)
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge @GetPriorityBadgeClass(approval)">
+                                                @GetPriorityDisplay(approval)
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group" role="group">
+                                                <button class="btn btn-sm btn-outline-primary"
+                                                        title="Review Details"
+                                                        onclick="reviewApproval('@approval.Id')">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-success"
+                                                        title="Approve"
+                                                        onclick="approveAttendanceException('@approval.Id')">
+                                                    <i class="fas fa-check"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-danger"
+                                                        title="Reject"
+                                                        onclick="rejectAttendanceException('@approval.Id')">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-info"
+                                                        title="View History"
+                                                        onclick="viewApprovalHistory('@approval.Id')">
+                                                    <i class="fas fa-history"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (!Model.Any())
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Pending Approvals</h5>
+                            <p class="text-muted">All attendance exceptions have been processed. Great work!</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1" aria-labelledby="reviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reviewModalLabel">Review Attendance Exception</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="reviewModalContent">
+                <!-- Content will be loaded via AJAX -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-success" onclick="approveCurrent()">
+                    <i class="fas fa-check me-1"></i>Approve
+                </button>
+                <button type="button" class="btn btn-danger" onclick="rejectCurrent()">
+                    <i class="fas fa-times me-1"></i>Reject
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="rejectModalLabel">Reject Attendance Exception</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="rejectForm" method="post" action="@Url.Action("RejectAttendanceException")">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="approvalInstanceId" id="rejectInstanceId" />
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="rejectComments" class="form-label required">Rejection Reason</label>
+                        <textarea name="comments" class="form-control" id="rejectComments" rows="4"
+                                  placeholder="Please provide a detailed reason for rejecting this exception..." required></textarea>
+                        <div class="form-text">This feedback will be shared with the employee and their manager.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-times me-1"></i>Reject Exception
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentApprovalId = null;
+
+        $(document).ready(function () {
+            // Initialize DataTable
+            const table = $('#approvalsTable').DataTable({
+                "order": [[5, "asc"]], // Sort by age (oldest first)
+                "responsive": true,
+                "columnDefs": [
+                    { "orderable": false, "targets": [7] }
+                ],
+                "language": {
+                    "search": "Search approvals:",
+                    "lengthMenu": "Show _MENU_ approvals"
+                }
+            });
+
+            // Department filter
+            $('#departmentFilter').on('change', function () {
+                table.column(0).search(this.value).draw();
+            });
+
+            // Priority filter
+            $('#priorityFilter').on('change', function () {
+                table.column(6).search(this.value).draw();
+            });
+
+            // Age filter
+            $('#ageFilter').on('change', function () {
+                const hours = parseInt(this.value);
+                if (!isNaN(hours)) {
+                    const cutoffDate = new Date();
+                    cutoffDate.setHours(cutoffDate.getHours() - hours);
+                    // This would need custom filtering logic based on actual data
+                }
+                table.draw();
+            });
+
+            // Reset filters
+            $('#resetFilters').on('click', function () {
+                $('#departmentFilter, #priorityFilter, #ageFilter').val('');
+                table.search('').columns().search('').draw();
+            });
+
+            // Reject form validation
+            $('#rejectForm').on('submit', function (e) {
+                const comments = $('#rejectComments').val().trim();
+                if (!comments) {
+                    e.preventDefault();
+                    $('#rejectComments').addClass('is-invalid');
+                    return false;
+                }
+            });
+
+            $('#rejectComments').on('input', function () {
+                $(this).removeClass('is-invalid');
+            });
+        });
+
+        function refreshApprovals() {
+            window.location.reload();
+        }
+
+        function reviewApproval(approvalId) {
+            currentApprovalId = approvalId;
+
+            // Show loading state
+            $('#reviewModalContent').html(`
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2 mb-0">Loading approval details...</p>
+                </div>
+            `);
+
+            $('#reviewModal').modal('show');
+
+            // Simulate loading data (in real app, this would be an AJAX call)
+            setTimeout(() => {
+                loadApprovalDetails(approvalId);
+            }, 500);
+        }
+
+        function loadApprovalDetails(approvalId) {
+            // In a real application, this would fetch data from the server
+            const approvalDetails = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Employee Information</h6>
+                        <dl class="row">
+                            <dt class="col-sm-4">Name:</dt>
+                            <dd class="col-sm-8">John Smith</dd>
+
+                            <dt class="col-sm-4">Employee #:</dt>
+                            <dd class="col-sm-8">EMP001</dd>
+
+                            <dt class="col-sm-4">Department:</dt>
+                            <dd class="col-sm-8">Information Technology</dd>
+
+                            <dt class="col-sm-4">Position:</dt>
+                            <dd class="col-sm-8">Software Developer</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Exception Details</h6>
+                        <dl class="row">
+                            <dt class="col-sm-4">Type:</dt>
+                            <dd class="col-sm-8">Late Arrival</dd>
+
+                            <dt class="col-sm-4">Date:</dt>
+                            <dd class="col-sm-8">${new Date().toLocaleDateString()}</dd>
+
+                            <dt class="col-sm-4">Time:</dt>
+                            <dd class="col-sm-8">08:45 AM (15 minutes late)</dd>
+
+                            <dt class="col-sm-4">Workflow:</dt>
+                            <dd class="col-sm-8">Standard Attendance Approval</dd>
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <h6>Reason Provided</h6>
+                        <div class="alert alert-light border">
+                            <p class="mb-0">Traffic was unusually heavy this morning due to an accident on the highway. I left home at my usual time but encountered significant delays.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <h6>Required Action</h6>
+                        <p class="mb-0">Manager approval required for late arrival exception. No pay deduction needed as this is the first occurrence this month.</p>
+                    </div>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <h6>Supporting Information</h6>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-file-pdf text-danger me-2"></i>Traffic_report.pdf</li>
+                            <li><i class="fas fa-comment text-info me-2"></i>Previous attendance record: 98% on-time</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+
+            $('#reviewModalContent').html(approvalDetails);
+        }
+
+        function approveAttendanceException(approvalId) {
+            if (confirm('Are you sure you want to approve this attendance exception?')) {
+                // In a real application, this would submit a form or make an AJAX call
+                window.location.href = '@Url.Action("ApproveAttendanceException")?approvalInstanceId=' + approvalId;
+            }
+        }
+
+        function rejectAttendanceException(approvalId) {
+            $('#rejectInstanceId').val(approvalId);
+            $('#rejectComments').val('');
+            $('#rejectModal').modal('show');
+        }
+
+        function approveCurrent() {
+            if (currentApprovalId) {
+                approveAttendanceException(currentApprovalId);
+                $('#reviewModal').modal('hide');
+            }
+        }
+
+        function rejectCurrent() {
+            if (currentApprovalId) {
+                $('#reviewModal').modal('hide');
+                setTimeout(() => {
+                    rejectAttendanceException(currentApprovalId);
+                }, 300);
+            }
+        }
+
+        function viewApprovalHistory(approvalId) {
+            // In a real application, this would navigate to approval history page
+            alert('View approval history for: ' + approvalId);
+            // window.location.href = '/ShiftAttendance/ApprovalHistory/' + approvalId;
+        }
+    </script>
+
+    <style>
+        .avatar-sm {
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+
+        .avatar-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .table-warning {
+            background-color: rgba(255, 193, 7, 0.1) !important;
+        }
+
+        .badge {
+            font-size: 0.75em;
+            font-weight: 500;
+        }
+
+        .form-label.required::after {
+            content: " *";
+            color: #dc3545;
+        }
+
+        .btn-group .btn {
+            border-radius: 0;
+        }
+
+            .btn-group .btn:first-child {
+                border-top-left-radius: 0.375rem;
+                border-bottom-left-radius: 0.375rem;
+            }
+
+            .btn-group .btn:last-child {
+                border-top-right-radius: 0.375rem;
+                border-bottom-right-radius: 0.375rem;
+            }
+    </style>
+}
+
+@functions {
+    public bool IsOverdue(ApprovalInstance approval)
+    {
+        return (DateTime.UtcNow - approval.CreatedAt).TotalHours > 24;
+    }
+
+    public string GetExceptionTypeFromPayload(ApprovalInstance approval)
+    {
+        // This would parse the actual payload in a real application
+        return "Late Arrival"; // Sample data
+    }
+
+    public string GetLevelBadgeClass(int level)
+    {
+        return level switch
+        {
+            1 => "bg-success",
+            2 => "bg-warning",
+            3 => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetAgeIcon(DateTime createdAt)
+    {
+        var hours = (DateTime.UtcNow - createdAt).TotalHours;
+        return hours > 24 ? "fa-exclamation-triangle" : "fa-clock";
+    }
+
+    public string GetAgeTextClass(DateTime createdAt)
+    {
+        var hours = (DateTime.UtcNow - createdAt).TotalHours;
+        return hours > 24 ? "text-warning fw-semibold" : "text-muted";
+    }
+
+    public string GetAgeDisplay(DateTime createdAt)
+    {
+        var span = DateTime.UtcNow - createdAt;
+        if (span.TotalHours < 1)
+            return $"{(int)span.TotalMinutes}m";
+        else if (span.TotalHours < 24)
+            return $"{(int)span.TotalHours}h";
+        else
+            return $"{(int)span.TotalDays}d";
+    }
+
+    public string GetPriorityBadgeClass(ApprovalInstance approval)
+    {
+        var hours = (DateTime.UtcNow - approval.CreatedAt).TotalHours;
+        return hours > 24 ? "bg-danger" : "bg-info";
+    }
+
+    public string GetPriorityDisplay(ApprovalInstance approval)
+    {
+        var hours = (DateTime.UtcNow - approval.CreatedAt).TotalHours;
+        return hours > 24 ? "High" : "Normal";
+    }
+}

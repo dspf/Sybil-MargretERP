@@ -1,0 +1,370 @@
+﻿@using Sybil_MargretERP.Controllers.Books.DocumentManagement
+@model CreateShareViewModel
+
+<div class="modal fade" id="shareModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Share File</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="shareModalForm" asp-controller="Share" asp-action="Create" method="post">
+                <div class="modal-body">
+                    <input type="hidden" name="FileId" value="@Model.FileId" />
+
+                    <div class="share-options">
+                        <div class="option-group">
+                            <label class="option-label">Share with:</label>
+                            <div class="option-buttons">
+                                <button type="button" class="option-btn active" data-type="user">
+                                    <i class="fas fa-user"></i>
+                                    User
+                                </button>
+                                <button type="button" class="option-btn" data-type="role">
+                                    <i class="fas fa-users"></i>
+                                    Role
+                                </button>
+                                <button type="button" class="option-btn" data-type="public">
+                                    <i class="fas fa-globe"></i>
+                                    Public
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="share-target" id="userTarget">
+                            <div class="form-group">
+                                <label for="shareUserSelect">Select User</label>
+                                <select id="shareUserSelect" name="SharedWithUserId" class="form-control">
+                                    <option value="">Choose a user...</option>
+                                    <!-- Users will be populated dynamically -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="share-target" id="roleTarget" style="display: none;">
+                            <div class="form-group">
+                                <label for="shareRoleSelect">Select Role</label>
+                                <select id="shareRoleSelect" name="SharedWithRoleId" class="form-control">
+                                    <option value="">Choose a role...</option>
+                                    <!-- Roles will be populated dynamically -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="share-target" id="publicTarget" style="display: none;">
+                            <div class="public-share-info">
+                                <i class="fas fa-link"></i>
+                                <div class="info-content">
+                                    <strong>Public Link</strong>
+                                    <span>Anyone with the link can access this file</span>
+                                </div>
+                            </div>
+                            <input type="hidden" name="IsPublic" value="false" id="isPublic" />
+                        </div>
+                    </div>
+
+                    <div class="permissions-section">
+                        <label class="section-label">Permissions</label>
+                        <div class="permissions-grid">
+                            <label class="permission-option">
+                                <input type="checkbox" name="CanRead" checked />
+                                <span class="checkmark"></span>
+                                <span class="permission-info">
+                                    <i class="fas fa-eye"></i>
+                                    <span class="permission-text">Can view</span>
+                                </span>
+                            </label>
+                            <label class="permission-option">
+                                <input type="checkbox" name="CanWrite" />
+                                <span class="checkmark"></span>
+                                <span class="permission-info">
+                                    <i class="fas fa-edit"></i>
+                                    <span class="permission-text">Can edit</span>
+                                </span>
+                            </label>
+                            <label class="permission-option">
+                                <input type="checkbox" name="CanShare" />
+                                <span class="checkmark"></span>
+                                <span class="permission-info">
+                                    <i class="fas fa-share-alt"></i>
+                                    <span class="permission-text">Can share</span>
+                                </span>
+                            </label>
+                            <label class="permission-option">
+                                <input type="checkbox" name="CanDelete" />
+                                <span class="checkmark"></span>
+                                <span class="permission-info">
+                                    <i class="fas fa-trash"></i>
+                                    <span class="permission-text">Can delete</span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="expiry-section">
+                        <label class="section-label">Link Expiry (Optional)</label>
+                        <input type="datetime-local" name="ExpiresAt" class="form-control" />
+                        <div class="form-text">This link will automatically expire on the selected date</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-share"></i>
+                        Share
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .share-options {
+        space-y: 1rem;
+    }
+
+    .option-group {
+        space-y: 0.5rem;
+    }
+
+    .option-label {
+        font-weight: 500;
+        color: var(--dark-color);
+    }
+
+    .option-buttons {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .option-btn {
+        flex: 1;
+        padding: 0.75rem 1rem;
+        border: 2px solid #e5e9f2;
+        border-radius: 8px;
+        background: white;
+        color: var(--secondary-color);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-align: center;
+    }
+
+        .option-btn:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .option-btn.active {
+            border-color: var(--primary-color);
+            background: var(--primary-color);
+            color: white;
+        }
+
+    .share-target {
+        space-y: 1rem;
+    }
+
+    .public-share-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        background: #e3f2fd;
+        border-radius: 8px;
+        border: 1px solid #bbdefb;
+    }
+
+        .public-share-info i {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+        }
+
+    .info-content {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+        .info-content strong {
+            color: var(--dark-color);
+        }
+
+        .info-content span {
+            color: var(--secondary-color);
+            font-size: 0.875rem;
+        }
+
+    .permissions-section {
+        space-y: 1rem;
+    }
+
+    .section-label {
+        font-weight: 500;
+        color: var(--dark-color);
+    }
+
+    .permissions-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+    }
+
+    .permission-option {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        border: 1px solid #e5e9f2;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+        .permission-option:hover {
+            border-color: var(--primary-color);
+            background: #f8f9fa;
+        }
+
+        .permission-option input[type="checkbox"] {
+            display: none;
+        }
+
+    .checkmark {
+        width: 18px;
+        height: 18px;
+        border: 2px solid #e5e9f2;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+    }
+
+    .permission-option input[type="checkbox"]:checked + .checkmark {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+    }
+
+        .permission-option input[type="checkbox"]:checked + .checkmark::after {
+            content: '✓';
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+    .permission-info {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex: 1;
+    }
+
+        .permission-info i {
+            color: var(--secondary-color);
+        }
+
+    .permission-text {
+        font-weight: 500;
+        color: var(--dark-color);
+    }
+
+    .expiry-section {
+        space-y: 0.5rem;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const optionButtons = document.querySelectorAll('.option-btn');
+        const shareTargets = document.querySelectorAll('.share-target');
+        const isPublicInput = document.getElementById('isPublic');
+
+        optionButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const type = this.dataset.type;
+
+                // Update active state
+                optionButtons.forEach(btn => btn.classList.remove('active'));
+                this.classList.add('active');
+
+                // Show/hide targets
+                shareTargets.forEach(target => target.style.display = 'none');
+                document.getElementById(type + 'Target').style.display = 'block';
+
+                // Update public flag
+                isPublicInput.value = type === 'public';
+            });
+        });
+
+        // Load users and roles
+        loadUsers();
+        loadRoles();
+
+        function loadUsers() {
+            // This would typically make an API call to get users
+            const userSelect = document.getElementById('shareUserSelect');
+            // Simulated users - replace with actual data
+            const users = [
+                { id: 'user1', name: 'john.doe@example.com' },
+                { id: 'user2', name: 'jane.smith@example.com' },
+                { id: 'user3', name: 'mike.wilson@example.com' }
+            ];
+
+            users.forEach(user => {
+                const option = document.createElement('option');
+                option.value = user.id;
+                option.textContent = user.name;
+                userSelect.appendChild(option);
+            });
+        }
+
+        function loadRoles() {
+            // This would typically make an API call to get roles
+            const roleSelect = document.getElementById('shareRoleSelect');
+            // Simulated roles - replace with actual data
+            const roles = [
+                { id: 'role1', name: 'Administrators' },
+                { id: 'role2', name: 'Managers' },
+                { id: 'role3', name: 'Users' }
+            ];
+
+            roles.forEach(role => {
+                const option = document.createElement('option');
+                option.value = role.id;
+                option.textContent = role.name;
+                roleSelect.appendChild(option);
+            });
+        }
+
+        // Form submission
+        const shareForm = document.getElementById('shareModalForm');
+        shareForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    $('#shareModal').modal('hide');
+                    // Refresh the page or update UI
+                    location.reload();
+                } else {
+                    alert(data.error || 'Error sharing file');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error sharing file');
+            });
+        });
+    });
+</script>

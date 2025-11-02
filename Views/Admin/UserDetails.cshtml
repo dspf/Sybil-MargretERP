@@ -1,0 +1,210 @@
+﻿@model UserDetailsViewModel
+@{
+    ViewData["Title"] = "User Details";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3">
+        <i class="fas fa-user text-info me-2"></i>User Details
+    </h1>
+    <a asp-action="UserRoles" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-2"></i>Back to Users
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-id-card me-2"></i>Basic Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th class="text-muted" width="40%">Full Name:</th>
+                                <td>@Model.FullName</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Username:</th>
+                                <td>@Model.UserName</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Email:</th>
+                                <td>@Model.Email</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th class="text-muted" width="40%">Phone:</th>
+                                <td>@(Model.PhoneNumber ?? "Not set")</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Status:</th>
+                                <td>
+                                    @if (Model.IsActive)
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle me-1"></i>Active
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-times-circle me-1"></i>Inactive
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Member Since:</th>
+                                <td>@Model.CreatedAt.ToString("MMM dd, yyyy")</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-shield-alt me-2"></i>Roles & Permissions
+                </h5>
+            </div>
+            <div class="card-body">
+                <h6 class="border-bottom pb-2 mb-3">Assigned Roles</h6>
+                @if (Model.Roles.Any())
+                {
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        @foreach (var role in Model.Roles)
+                        {
+                            <span class="badge bg-primary fs-6 py-2 px-3">
+                                <i class="fas fa-user-shield me-1"></i>@role
+                            </span>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted">No roles assigned to this user.</p>
+                }
+
+                <h6 class="border-bottom pb-2 mb-3">System Access</h6>
+                @if (Model.SystemAccesses.Any(a => a.HasAccess))
+                {
+                    <div class="row">
+                        @foreach (var system in new[] { "ATS", "HRMS", "CRMS", "Books", "AMS" })
+                        {
+                            var hasAccess = Model.SystemAccesses.Any(a => a.SystemModule == system && a.HasAccess);
+                            <div class="col-md-4 mb-3">
+                                <div class="card @(hasAccess ? "border-success" : "border-light")">
+                                    <div class="card-body text-center py-3">
+                                        <div class="mb-2">
+                                            <i class="fas fa-@(hasAccess ? "check" : "times") text-@(hasAccess ? "success" : "muted") fa-2x"></i>
+                                        </div>
+                                        <h6 class="card-title mb-1">@system</h6>
+                                        <small class="text-@(hasAccess ? "success" : "muted")">
+                                            @(hasAccess ? "Access Granted" : "No Access")
+                                        </small>
+                                        @if (hasAccess)
+                                        {
+                                            var access = Model.SystemAccesses.First(a => a.SystemModule == system);
+                                            <br />
+                                            <small class="text-muted">
+                                                Since: @access.AccessGrantedAt?.ToString("MMM dd, yyyy")
+                                            </small>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted">No system access granted to this user.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-cogs me-2"></i>Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a asp-action="UserRoles" class="btn btn-outline-primary text-start">
+                        <i class="fas fa-edit me-2"></i>Edit Roles
+                    </a>
+                    <a asp-action="SystemAccess" class="btn btn-outline-success text-start">
+                        <i class="fas fa-shield-alt me-2"></i>Manage System Access
+                    </a>
+                    @if (Model.IsActive)
+                    {
+                        <button class="btn btn-outline-warning text-start toggle-status"
+                                data-user-id="@Model.UserId" data-current-status="true">
+                            <i class="fas fa-ban me-2"></i>Deactivate User
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-success text-start toggle-status"
+                                data-user-id="@Model.UserId" data-current-status="false">
+                            <i class="fas fa-check me-2"></i>Activate User
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-history me-2"></i>Recent Activity
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center text-muted py-3">
+                    <i class="fas fa-chart-line fa-2x mb-2"></i>
+                    <p>Activity tracking coming soon...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('.toggle-status').click(function() {
+                var userId = $(this).data('user-id');
+                var currentStatus = $(this).data('current-status');
+
+                if (confirm('Are you sure you want to ' + (currentStatus ? 'deactivate' : 'activate') + ' this user?')) {
+                    $.post('@Url.Action("ToggleUserStatus")', { userId: userId })
+                        .done(function(response) {
+                            if (response.success) {
+                                location.reload();
+                            } else {
+                                alert(response.message);
+                            }
+                        })
+                        .fail(function() {
+                            alert('An error occurred while updating user status.');
+                        });
+                }
+            });
+        });
+    </script>
+}

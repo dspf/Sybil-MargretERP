@@ -1,0 +1,205 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model JobOffer
+@{
+    ViewData["Title"] = "Create Job Offer";
+    Layout = "_ATSLayout";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-file-contract me-2 text-primary"></i>
+                    Create Job Offer
+                </h5>
+                <p class="text-muted small mb-0 mt-1">
+                    Candidate: <strong>@Model.JobApplicant?.FirstName @Model.JobApplicant?.LastName</strong> |
+                    Position: <strong>@Model.JobApplicant?.JobOpening?.JobRequisition?.Title</strong>
+                </p>
+            </div>
+            <div class="card-body">
+                <form asp-action="CreateJobOffer" method="post">
+                    <input type="hidden" asp-for="JobApplicantId" />
+                    <input type="hidden" asp-for="Status" value="Draft" />
+                    <input type="hidden" asp-for="CreatedAt" />
+                    <input type="hidden" asp-for="UpdatedAt" />
+
+                    <!-- Offer Details Section -->
+                    <div class="mb-4">
+                        <h6 class="text-gray-800 mb-3 border-bottom pb-2">
+                            <i class="fas fa-money-bill-wave me-2"></i>Compensation Details
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Base Salary (ZAR) *</label>
+                                    <input type="number" class="form-control" id="salary" name="salary" required
+                                           placeholder="e.g., 500000" min="0" step="1000" />
+                                    <small class="form-text text-muted">Annual gross salary</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Bonus Potential</label>
+                                    <input type="number" class="form-control" id="bonus" name="bonus"
+                                           placeholder="e.g., 50000" min="0" step="1000" />
+                                    <small class="form-text text-muted">Annual target bonus</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="form-label">Benefits Package</label>
+                            <textarea class="form-control" id="benefits" name="benefits" rows="3"
+                                      placeholder="Medical aid, pension fund, group life insurance, etc."></textarea>
+                            <small class="form-text text-muted">Describe the benefits included in this offer</small>
+                        </div>
+                    </div>
+
+                    <!-- Employment Terms -->
+                    <div class="mb-4">
+                        <h6 class="text-gray-800 mb-3 border-bottom pb-2">
+                            <i class="fas fa-calendar-alt me-2"></i>Employment Terms
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Proposed Start Date *</label>
+                                    <input type="date" class="form-control" id="startDate" name="startDate" required />
+                                    <small class="form-text text-muted">Earliest possible start date</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Employment Type</label>
+                                    <select class="form-select" id="employmentType" name="employmentType">
+                                        <option value="Permanent">Permanent</option>
+                                        <option value="Fixed-Term">Fixed-Term Contract</option>
+                                        <option value="Probation">Probation (3 months)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="form-label">Notice Period</label>
+                            <select class="form-select" id="noticePeriod" name="noticePeriod">
+                                <option value="1 month">1 Month</option>
+                                <option value="2 months">2 Months</option>
+                                <option value="3 months">3 Months</option>
+                                <option value="4 weeks">4 Weeks</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Additional Requirements -->
+                    <div class="mb-4">
+                        <h6 class="text-gray-800 mb-3 border-bottom pb-2">
+                            <i class="fas fa-passport me-2"></i>Additional Requirements
+                        </h6>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="VisaRequirements" class="form-label">Visa/Work Permit Requirements</label>
+                            <textarea asp-for="VisaRequirements" class="form-control" rows="2"
+                                      placeholder="Specify any visa or work permit requirements..."></textarea>
+                            <small class="form-text text-muted">Leave blank if no special requirements</small>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="backgroundCheck" name="backgroundCheck">
+                            <label class="form-check-label" for="backgroundCheck">
+                                Background check required before start date
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Approval Workflow -->
+                    <div class="alert alert-info">
+                        <h6 class="alert-heading mb-2">
+                            <i class="fas fa-shield-alt me-2"></i>Approval Workflow
+                        </h6>
+                        <p class="small mb-0">
+                            This offer will be recorded with your approval signature and timestamp for audit purposes.
+                            The candidate will be able to review and digitally sign the offer document.
+                        </p>
+                    </div>
+
+                    <input type="hidden" asp-for="OfferDetails" id="OfferDetails" />
+                    <input type="hidden" asp-for="ApprovalLineage" id="ApprovalLineage" />
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="@Url.Action("AssessmentDashboard")" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Assessments
+                        </a>
+                        <button type="submit" class="btn btn-primary" onclick="prepareOfferData()">
+                            <i class="fas fa-file-signature me-2"></i>Create Offer Document
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Candidate Information Card -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-light py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-user-tie me-2"></i>Candidate Information
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <small class="text-muted">Full Name</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.FirstName @Model.JobApplicant?.LastName</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Email</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.Email</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Position</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.JobOpening?.JobRequisition?.Title</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Department</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.JobOpening?.JobRequisition?.StaffingPlanDetail?.Department</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        function prepareOfferData() {
+            // Collect offer details
+            const offerDetails = {
+                salary: document.getElementById('salary').value,
+                bonus: document.getElementById('bonus').value,
+                benefits: document.getElementById('benefits').value,
+                start_date: document.getElementById('startDate').value,
+                employment_type: document.getElementById('employmentType').value,
+                notice_period: document.getElementById('noticePeriod').value,
+                background_check: document.getElementById('backgroundCheck').checked
+            };
+
+            document.getElementById('OfferDetails').value = JSON.stringify(offerDetails);
+
+            // Set approval lineage
+            const approvalLineage = {
+                approved_by: '@User.Identity.Name',
+                approved_at: new Date().toISOString()
+            };
+            document.getElementById('ApprovalLineage').value = JSON.stringify(approvalLineage);
+        }
+
+        // Set minimum start date to tomorrow
+        document.getElementById('startDate').min = new Date().toISOString().split('T')[0];
+    </script>
+}

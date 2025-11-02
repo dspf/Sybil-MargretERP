@@ -1,0 +1,124 @@
+﻿@using Sybil_MargretERP.Controllers.CRMS.Analytics___Reporting
+@using Sybil_MargretERP.Models.CRMS.Customer_Service___Support_Models
+@using Sybil_MargretERP.Models.CRMS.Sales_Pipeline_Models
+@model CRMDashboardViewModel
+@{
+    ViewData["Title"] = "CRM Dashboard";
+	Layout = "~/Views/Shared/_LayoutCRM.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h3 mb-4">CRM Dashboard</h1>
+        </div>
+    </div>
+
+    <!-- Key Metrics Cards -->
+    <div class="row">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Customers</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalCustomers</div>
+                            <div class="text-xs text-muted">Active: @Model.ActiveCustomers</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Sales Pipeline</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.PipelineValue.ToString("C")</div>
+                            <div class="text-xs text-muted">Open: @Model.OpenOpportunities</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-line fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Revenue Won</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.WonValue.ToString("C")</div>
+                            <div class="text-xs text-muted">Total: @Model.TotalOpportunities</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-trophy fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Support Tickets</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.OpenTickets</div>
+                            <div class="text-xs text-muted">Total: @Model.TotalTickets</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-ticket-alt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+</div>
+
+@functions {
+    private string GetStageBadgeClass(SalesStage stage)
+    {
+        return stage switch
+        {
+            SalesStage.ClosedWon => "success",
+            SalesStage.ClosedLost => "danger",
+            SalesStage.Proposal or SalesStage.Negotiation => "warning",
+            _ => "info"
+        };
+    }
+
+    private string GetPriorityBadgeClass(TPriority priority)
+    {
+        return priority switch
+        {
+            TPriority.Critical => "danger",
+            TPriority.High => "warning",
+            TPriority.Medium => "info",
+            _ => "secondary"
+        };
+    }
+
+    private string GetStatusBadgeClass(TicketStatus status)
+    {
+        return status switch
+        {
+            TicketStatus.Resolved or TicketStatus.Closed => "success",
+            TicketStatus.InProgress => "warning",
+            TicketStatus.OnHold => "info",
+            _ => "secondary"
+        };
+    }
+}

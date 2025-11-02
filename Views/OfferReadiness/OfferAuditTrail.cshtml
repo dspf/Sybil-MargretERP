@@ -1,0 +1,212 @@
+﻿@using Sybil_MargretERP.Controllers.ATS.Offer_Readiness
+@model List<OfferReadinessAudit>
+@{
+    ViewData["Title"] = "Offer Audit Trail";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-6">
+    <div>
+        <h1 class="h3 mb-2 text-gray-800">Offer Audit Trail</h1>
+        <p class="text-muted">Complete history of offer readiness and compliance activities</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="OfferManagement" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Offers
+        </a>
+        <button class="btn btn-outline-primary" onclick="window.print()">
+            <i class="fas fa-print me-2"></i>Print Report
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-history me-2"></i>Audit History (@Model.Count entries)
+        </h6>
+    </div>
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="timeline">
+                @foreach (var audit in Model.OrderBy(a => a.CreatedAt))
+                {
+                    <div class="timeline-item">
+                        <div class="timeline-marker
+                                    @(audit.ReadinessStatus.Contains("Ready") || audit.ReadinessStatus.Contains("Approved") ? "bg-success" :
+                                                           audit.ReadinessStatus.Contains("Rejected") || audit.ReadinessStatus.Contains("Failed") ? "bg-danger" :
+                                                           audit.ReadinessStatus.Contains("Pending") ? "bg-warning" : "bg-info")">
+                        </div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h6 class="mb-1">@audit.ReadinessStatus</h6>
+                                    <p class="text-muted mb-1">@audit.ComplianceChecks</p>
+                                </div>
+                                <small class="text-muted">@audit.CreatedAt.ToString("dd MMM yyyy HH:mm")</small>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="badge bg-light text-dark">
+                                        <i class="fas fa-user me-1"></i>@audit.ValidatedBy
+                                    </span>
+                                    @if (audit.ValidatedAt != default)
+                                    {
+                                        <span class="badge bg-light text-dark ms-2">
+                                            <i class="fas fa-clock me-1"></i>@audit.ValidatedAt.ToString("dd MMM HH:mm")
+                                        </span>
+                                    }
+                                </div>
+                                <div>
+                                    @if (audit.ReadinessStatus.Contains("Ready") || audit.ReadinessStatus.Contains("Approved"))
+                                    {
+                                        <i class="fas fa-check-circle text-success"></i>
+                                    }
+                                    else if (audit.ReadinessStatus.Contains("Rejected") || audit.ReadinessStatus.Contains("Failed"))
+                                    {
+                                        <i class="fas fa-times-circle text-danger"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="fas fa-info-circle text-info"></i>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-8">
+                <div class="text-muted mb-3">
+                    <i class="fas fa-history fa-3x opacity-25"></i>
+                </div>
+                <h5 class="text-gray-500 mb-2">No Audit History</h5>
+                <p class="text-muted mb-4">No compliance activities recorded for this offer yet.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Audit Summary -->
+<div class="row mt-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total Activities
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-tasks fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Approved/Ready
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(a => a.ReadinessStatus.Contains("Ready") || a.ReadinessStatus.Contains("Approved"))
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Pending Actions
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(a => a.ReadinessStatus.Contains("Pending"))
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clock fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-danger shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                            Rejected/Failed
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(a => a.ReadinessStatus.Contains("Rejected") || a.ReadinessStatus.Contains("Failed"))
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-times-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .timeline {
+        position: relative;
+        padding-left: 3rem;
+    }
+
+    .timeline-item {
+        position: relative;
+        padding-bottom: 2rem;
+    }
+
+    .timeline-marker {
+        position: absolute;
+        left: -3rem;
+        top: 0.25rem;
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 50%;
+        border: 3px solid white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        color: white;
+        font-weight: bold;
+    }
+
+    .timeline-content {
+        padding: 1.5rem;
+        border-left: 2px solid #e5e7eb;
+        background: #f8f9fa;
+        border-radius: 0.375rem;
+    }
+
+    .timeline-item:last-child .timeline-content {
+        border-left: 2px solid transparent;
+    }
+</style>

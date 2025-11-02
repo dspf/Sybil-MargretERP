@@ -1,0 +1,303 @@
+﻿@model List<SystemAccessViewModel>
+@{
+    ViewData["Title"] = "Access Control";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-6">
+    <div>
+        <h1 class="h3 mb-2 text-gray-800">Access Control</h1>
+        <p class="text-muted">Manage system access permissions for users</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-shield-alt me-2"></i>System Access Permissions
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th class="border-0">User</th>
+                            <th class="border-0 text-center">ATS</th>
+                            <th class="border-0 text-center">HRMS</th>
+                            <th class="border-0 text-center">CRMS</th>
+                            <th class="border-0 text-center">Books</th>
+                            <th class="border-0 text-center">AMS</th>
+                            <th class="border-0 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="user-avatar me-3">
+                                            @user.FullName?.Substring(0, 1).ToUpper()
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold">@user.FullName</div>
+                                            <small class="text-muted">@user.Email</small>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                @foreach (var system in user.SystemAccesses)
+                                {
+                                    <td class="text-center">
+                                        <div class="form-check form-switch d-inline-block">
+                                            <input class="form-check-input system-access-toggle"
+                                                   type="checkbox"
+                                                   data-user-id="@user.UserId"
+                                                   data-system-module="@system.SystemModule"
+                                                   @(system.HasAccess ? "checked" : "")>
+                                            <label class="form-check-label small visually-hidden">
+                                                @system.SystemModule Access
+                                            </label>
+                                        </div>
+                                        <div class="mt-1">
+                                            @if (system.HasAccess)
+                                            {
+                                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25" style="font-size: 0.65rem;">
+                                                    Enabled
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25" style="font-size: 0.65rem;">
+                                                    Disabled
+                                                </span>
+                                            }
+                                        </div>
+                                    </td>
+                                }
+
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-outline-primary btn-sm bulk-edit"
+                                            data-user-id="@user.UserId"
+                                            data-user-name="@user.FullName"
+                                            title="Bulk edit permissions">
+                                        <i class="fas fa-edit me-1"></i>Edit All
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-8">
+                <div class="text-muted mb-3">
+                    <i class="fas fa-shield-alt fa-3x opacity-25"></i>
+                </div>
+                <h5 class="text-gray-500 mb-2">No Users Found</h5>
+                <p class="text-muted mb-4">There are no users in the system yet</p>
+                <a asp-action="CreateUser" class="btn btn-primary">
+                    <i class="fas fa-user-plus me-2"></i>Create User
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Bulk Edit Modal -->
+<div class="modal fade" id="bulkEditModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit System Access</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-4">
+                    <h6 class="text-sm font-semibold text-gray-700">User</h6>
+                    <p class="mb-0" id="bulk-edit-user-name"></p>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <h6 class="text-sm font-semibold text-gray-700 mb-3 border-b pb-2">Core Systems</h6>
+                        <div id="bulk-edit-checkboxes">
+                            <!-- Checkboxes will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="alert alert-info border">
+                            <div class="d-flex">
+                                <div class="flex-shrink-0">
+                                    <i class="fas fa-info-circle text-info"></i>
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <h6 class="alert-heading mb-2">Access Control</h6>
+                                    <p class="mb-0 small">System access controls which modules users can view and interact with. Role assignments determine specific permissions within each system.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="save-bulk-edit">
+                    <i class="fas fa-save me-2"></i>Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            var currentBulkEditUserId = '';
+
+            // Individual system access toggles
+            $('.system-access-toggle').change(function() {
+                var userId = $(this).data('user-id');
+                var systemModule = $(this).data('system-module');
+                var hasAccess = $(this).is(':checked');
+
+                var data = {};
+                data[systemModule] = hasAccess;
+
+                updateSystemAccess(userId, data);
+            });
+
+            // Bulk edit modal
+            $('.bulk-edit').click(function() {
+                var userId = $(this).data('user-id');
+                var userName = $(this).data('user-name');
+
+                currentBulkEditUserId = userId;
+                $('#bulk-edit-user-name').text(userName);
+
+                // Populate checkboxes with better styling
+                var checkboxesHtml = '';
+                var systems = [
+                    {
+                        module: 'ATS',
+                        name: 'Application Tracking System',
+                        description: 'Recruitment and applicant management'
+                    },
+                    {
+                        module: 'HRMS',
+                        name: 'Human Resource Management',
+                        description: 'Employee data and HR operations'
+                    },
+                    {
+                        module: 'CRMS',
+                        name: 'Customer Relationship Management',
+                        description: 'Client and customer management'
+                    },
+                    {
+                        module: 'Books',
+                        name: 'Accounting System',
+                        description: 'Financial records and accounting'
+                    },
+                    {
+                        module: 'AMS',
+                        name: 'Assets Management System',
+                        description: 'Company assets and inventory'
+                    }
+                ];
+
+                systems.forEach(function(system) {
+                    var isChecked = $(`.system-access-toggle[data-user-id="${userId}"][data-system-module="${system.module}"]`).is(':checked');
+                    checkboxesHtml += `
+                        <div class="form-check form-switch mb-4 p-3 border rounded">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <input class="form-check-input me-3"
+                                           type="checkbox"
+                                           data-system-module="${system.module}"
+                                           ${isChecked ? 'checked' : ''}>
+                                    <label class="form-check-label">
+                                        <div class="fw-semibold text-gray-800">${system.module}</div>
+                                        <div class="text-sm text-muted">${system.name}</div>
+                                        <div class="text-xs text-gray-500 mt-1">${system.description}</div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                $('#bulk-edit-checkboxes').html(checkboxesHtml);
+                $('#bulkEditModal').modal('show');
+            });
+
+            // Save bulk edit
+            $('#save-bulk-edit').click(function() {
+                var data = {};
+                $('.bulk-edit-checkbox').each(function() {
+                    var systemModule = $(this).data('system-module');
+                    var hasAccess = $(this).is(':checked');
+                    data[systemModule] = hasAccess;
+                });
+
+                updateSystemAccess(currentBulkEditUserId, data);
+                $('#bulkEditModal').modal('hide');
+            });
+
+            function updateSystemAccess(userId, accessData) {
+                // Show loading state
+                $('#save-bulk-edit').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Saving...');
+
+                $.post('@Url.Action("UpdateSystemAccess")', {
+                    userId: userId,
+                    systemAccess: accessData
+                })
+                .done(function(response) {
+                    if (response.success) {
+                        showToast('System access updated successfully', 'success');
+                        // Reload after a short delay to show the toast
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        showToast(response.message || 'Failed to update system access', 'error');
+                        $('#save-bulk-edit').prop('disabled', false).html('<i class="fas fa-save me-2"></i>Save Changes');
+                    }
+                })
+                .fail(function() {
+                    showToast('An error occurred while updating system access', 'error');
+                    $('#save-bulk-edit').prop('disabled', false).html('<i class="fas fa-save me-2"></i>Save Changes');
+                    // Revert UI state
+                    setTimeout(() => location.reload(), 2000);
+                });
+            }
+
+            function showToast(message, type) {
+                const toastClass = type === 'success' ? 'bg-success' : 'bg-danger';
+                const iconClass = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+
+                const toast = $(`
+                    <div class="toast align-items-center text-white ${toastClass} border-0 position-fixed bottom-0 end-0 m-3" role="alert">
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                <i class="fas ${iconClass} me-2"></i>
+                                ${message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                        </div>
+                    </div>
+                `);
+
+                $('body').append(toast);
+                const bsToast = new bootstrap.Toast(toast[0]);
+                bsToast.show();
+
+                toast.on('hidden.bs.toast', function() {
+                    $(this).remove();
+                });
+            }
+        });
+    </script>
+}

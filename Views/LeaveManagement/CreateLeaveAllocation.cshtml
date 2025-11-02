@@ -1,0 +1,153 @@
+﻿@model Sybil_MargretERP.Models.HRMS.LeaveAllocation
+
+@{
+    ViewData["Title"] = "Create Leave Allocation";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Create Leave Allocation</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="CreateLeaveAllocation" id="createAllocationForm">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="EmployeeId" class="form-label">Employee *</label>
+                                <select asp-for="EmployeeId" class="form-select" asp-items="ViewBag.Employees" id="employeeSelect">
+                                    <option value="">Select Employee</option>
+                                </select>
+                                <span asp-validation-for="EmployeeId" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="LeavePolicyId" class="form-label">Leave Policy *</label>
+                                <select asp-for="LeavePolicyId" class="form-select" asp-items="ViewBag.LeavePolicies" id="policySelect">
+                                    <option value="">Select Policy</option>
+                                </select>
+                                <span asp-validation-for="LeavePolicyId" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="AllocationType" class="form-label">Allocation Type *</label>
+                                <select asp-for="AllocationType" class="form-select" id="allocationType">
+                                    <option value="">Select Type</option>
+                                    <option value="Initial">Initial Allocation</option>
+                                    <option value="Adjustment">Adjustment</option>
+                                    <option value="CarryForward">Carry Forward</option>
+                                    <option value="Accrual">Accrual</option>
+                                    <option value="Manual">Manual</option>
+                                </select>
+                                <span asp-validation-for="AllocationType" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="DaysAllocated" class="form-label">Days Allocated *</label>
+                                <input asp-for="DaysAllocated" type="number" class="form-control" step="0.5" min="0" />
+                                <span asp-validation-for="DaysAllocated" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="EffectiveFrom" class="form-label">Effective From *</label>
+                                <input asp-for="EffectiveFrom" type="date" class="form-control" />
+                                <span asp-validation-for="EffectiveFrom" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="EffectiveTo" class="form-label">Effective To *</label>
+                                <input asp-for="EffectiveTo" type="date" class="form-control" />
+                                <span asp-validation-for="EffectiveTo" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Reason" class="form-label">Reason</label>
+                        <textarea asp-for="Reason" class="form-control" rows="3" placeholder="Enter reason for allocation..."></textarea>
+                        <span asp-validation-for="Reason" class="text-danger"></span>
+                    </div>
+
+                    <!-- Current Balance Information -->
+                    <div class="alert alert-info" id="balanceInfo" style="display: none;">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <div>
+                                <strong>Current Balance:</strong>
+                                <span id="currentBalanceText">0 days</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="LeaveAllocations" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to List
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Create Allocation
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        $(document).ready(function () {
+            // Set default dates
+            const today = new Date().toISOString().split('T')[0];
+            $('#EffectiveFrom').val(today);
+
+            const nextYear = new Date();
+            nextYear.setFullYear(nextYear.getFullYear() + 1);
+            $('#EffectiveTo').val(nextYear.toISOString().split('T')[0]);
+
+            // Load balance information when employee and policy are selected
+            $('#employeeSelect, #policySelect').change(function() {
+                const employeeId = $('#employeeSelect').val();
+                const policyId = $('#policySelect').val();
+
+                if (employeeId && policyId) {
+                    loadBalanceInfo(employeeId, policyId);
+                } else {
+                    $('#balanceInfo').hide();
+                }
+            });
+
+            function loadBalanceInfo(employeeId, policyId) {
+                $.get('@Url.Action("GetBalanceInfo", "LeaveManagement")', {
+                    employeeId: employeeId,
+                    policyId: policyId
+                }, function(data) {
+                    if (data.success) {
+                        $('#currentBalanceText').text(data.currentBalance + ' days');
+                        $('#balanceInfo').show();
+                    } else {
+                        $('#balanceInfo').hide();
+                    }
+                });
+            }
+        });
+    </script>
+}

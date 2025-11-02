@@ -1,0 +1,408 @@
+﻿@model Sybil_MargretERP.Models.HRMS.ApprovalInstance
+
+@{
+    ViewData["Title"] = "Review Expense Claim";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var claim = Model.ExpenseClaim;
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Review Expense Claim - @claim.ClaimNumber</h3>
+                <div class="card-tools">
+                    <span class="badge badge-info">Level @Model.ApprovalLevel?.SequenceNumber</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Claim Summary -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="info-box bg-light">
+                            <div class="info-box-content">
+                                <span class="info-box-text">Employee</span>
+                                <span class="info-box-number">@claim.Employee?.FullName</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="info-box bg-light">
+                            <div class="info-box-content">
+                                <span class="info-box-text">Total Amount</span>
+                                <span class="info-box-number">R @claim.TotalAmount.ToString("N2")</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Claim Details -->
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Claim Details</h3>
+                            </div>
+                            <div class="card-body">
+                                <dl class="row">
+                                    <dt class="col-sm-4">Claim Number:</dt>
+                                    <dd class="col-sm-8">@claim.ClaimNumber</dd>
+
+                                    <dt class="col-sm-4">Purpose:</dt>
+                                    <dd class="col-sm-8">@claim.Purpose</dd>
+
+                                    <dt class="col-sm-4">Business Purpose:</dt>
+                                    <dd class="col-sm-8">@claim.Purpose</dd>
+
+                                    <dt class="col-sm-4">Claim Date:</dt>
+                                    <dd class="col-sm-8">@claim.ClaimDate.ToString("dd MMM yyyy")</dd>
+
+                                    <dt class="col-sm-4">Submitted Date:</dt>
+                                    <dd class="col-sm-8">@claim.SubmissionDate?.ToString("dd MMM yyyy HH:mm")</dd>
+
+                                    <dt class="col-sm-4">Currency:</dt>
+                                    <dd class="col-sm-8">@claim.Currency</dd>
+                                </dl>
+                            </div>
+                        </div>
+
+                        <!-- Expense Items -->
+                        <div class="card mt-3">
+                            <div class="card-header">
+                                <h3 class="card-title">Expense Items</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-bordered">
+                                        <thead>
+                                            <tr>
+                                                <th>Category</th>
+                                                <th>Date</th>
+                                                <th>Description</th>
+                                                <th>Amount</th>
+                                                <th>VAT</th>
+                                                <th>Total</th>
+                                                <th>Receipt</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var item in claim.ExpenseItems)
+                                            {
+                                                <tr>
+                                                    <td>@item.ClaimCategory?.Name</td>
+                                                    <td>@item.ExpenseDate.ToString("dd MMM yyyy")</td>
+                                                    <td>@item.Description</td>
+                                                    <td>R @item.Amount.ToString("N2")</td>
+                                                    <td>
+                                                        @if (item.isVatRateApplied)
+                                                        {
+                                                            <span class="badge badge-success">R @item.VatAmount.ToString("N2")</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge badge-secondary">N/A</span>
+                                                        }
+                                                    </td>
+                                                    <td>R @((item.Amount + item.VatAmount).ToString("N2"))</td>
+                                                    <td>
+                                                        @if (item.Document != null)
+                                                        {
+                                                            <a href="@item.Document.StoragePath" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                                <i class="fas fa-receipt"></i> View
+                                                            </a>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="text-muted">No receipt</span>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                        <tfoot>
+                                            <tr class="font-weight-bold bg-light">
+                                                <td colspan="3" class="text-right">Total:</td>
+                                                <td>R @claim.ExpenseItems.Sum(ei => ei.Amount).ToString("N2")</td>
+                                                <td>R @claim.ExpenseItems.Sum(ei => ei.VatAmount).ToString("N2")</td>
+                                                <td>R @claim.TotalAmount.ToString("N2")</td>
+                                                <td></td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Approval Actions -->
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Approval Decision</h3>
+                            </div>
+                            <div class="card-body">
+                                <form asp-action="Approve" method="post" class="mb-3">
+                                    <input type="hidden" name="approvalInstanceId" value="@Model.Id" />
+                                    <div class="form-group">
+                                        <label for="approveComments">Comments:</label>
+                                        <textarea name="comments" class="form-control" rows="4"
+                                                  placeholder="Add approval comments (optional)..."></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-success btn-block btn-lg">
+                                        <i class="fas fa-check-circle"></i> Approve Claim
+                                    </button>
+                                </form>
+
+                                <form asp-action="Reject" method="post">
+                                    <input type="hidden" name="approvalInstanceId" value="@Model.Id" />
+                                    <div class="form-group">
+                                        <label for="rejectComments">Rejection Reason:</label>
+                                        <textarea name="comments" class="form-control" rows="4"
+                                                  placeholder="Provide reason for rejection..." required></textarea>
+                                        <small class="form-text text-muted">Rejection comments are required.</small>
+                                    </div>
+                                    <button type="submit" class="btn btn-danger btn-block btn-lg"
+                                            onclick="return confirm('Are you sure you want to reject this claim?')">
+                                        <i class="fas fa-times-circle"></i> Reject Claim
+                                    </button>
+                                </form>
+
+                                <hr>
+
+                                <!-- Approval History -->
+                                <div class="mt-3">
+                                    <h5>Approval History</h5>
+                                    <div class="timeline">
+                                        @{
+                                            var allApprovals = claim.ApprovalInstances.OrderBy(a => a.CreatedAt).ToList();
+                                        }
+                                        @foreach (var approval in allApprovals)
+                                        {
+                                            <div class="time-label">
+                                                <span class="@GetApprovalStatusBackground(approval.status)">
+                                                    @approval.CreatedAt.ToString("dd MMM")
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <i class="fas fa-user @GetApprovalStatusBackground(approval.status)"></i>
+                                                <div class="timeline-item">
+                                                    <span class="time"><i class="fas fa-clock"></i> @approval.CreatedAt.ToString("HH:mm")</span>
+                                                    <h3 class="timeline-header">
+                                                        @approval.Approver?.FullName
+                                                        <span class="badge @GetApprovalStatusBadge(approval.status) float-right">
+                                                            @approval.status
+                                                        </span>
+                                                    </h3>
+                                                    @if (!string.IsNullOrEmpty(approval.Comments))
+                                                    {
+                                                        <div class="timeline-body">
+                                                            @approval.Comments
+                                                        </div>
+                                                    }
+                                                    @if (approval.DecisionDate.HasValue)
+                                                    {
+                                                        <div class="timeline-footer">
+                                                            Action taken: @approval.DecisionDate.Value.ToString("dd MMM yyyy HH:mm")
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+                                        @if (allApprovals.Any())
+                                        {
+                                            <div>
+                                                <i class="fas fa-clock bg-gray"></i>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <a asp-action="Approvals" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Pending Approvals
+                        </a>
+                        <a asp-action="Details" asp-route-id="@claim.Id" class="btn btn-info" target="_blank">
+                            <i class="fas fa-external-link-alt"></i> View Full Claim Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .timeline {
+            position: relative;
+            margin: 0 0 30px 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .timeline:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: #ddd;
+            left: 31px;
+            margin: 0;
+            border-radius: 2px;
+        }
+
+        .timeline > .time-label > span {
+            font-weight: 600;
+            padding: 5px 10px;
+            display: inline-block;
+            background-color: #e9ecef;
+            border-radius: 4px;
+            color: #fff;
+        }
+
+        .timeline > div {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .timeline > div:before,
+        .timeline > div:after {
+            content: " ";
+            display: table;
+        }
+
+        .timeline > div:after {
+            clear: both;
+        }
+
+        .timeline > div > .fa,
+        .timeline > div > .fas {
+            width: 30px;
+            height: 30px;
+            font-size: 15px;
+            line-height: 30px;
+            position: absolute;
+            color: #666;
+            background: #e9ecef;
+            border-radius: 50%;
+            text-align: center;
+            left: 18px;
+            top: 0;
+        }
+
+        .timeline > div > .timeline-item {
+            margin-left: 60px;
+            margin-right: 15px;
+            background: #fff;
+            padding: 0;
+            position: relative;
+            border-radius: 4px;
+            border: 1px solid #e9ecef;
+        }
+
+        .timeline > div > .timeline-item > .timeline-header {
+            margin: 0;
+            color: #495057;
+            padding: 10px;
+            font-size: 14px;
+            line-height: 1.5;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .timeline > div > .timeline-item > .timeline-body,
+        .timeline > div > .timeline-item > .timeline-footer {
+            padding: 10px;
+        }
+
+        .timeline > div > .timeline-item > .timeline-body {
+            font-size: 13px;
+        }
+
+        .timeline > div > .timeline-item > .timeline-footer {
+            font-size: 12px;
+            color: #6c757d;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .info-box {
+            box-shadow: 0 0 1px rgba(0,0,0,.125), 0 1px 3px rgba(0,0,0,.2);
+            border-radius: 4px;
+            background: #fff;
+            display: flex;
+            margin-bottom: 1rem;
+            min-height: 80px;
+            padding: .5rem;
+            position: relative;
+        }
+
+        .info-box .info-box-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            line-height: 1.8;
+            flex: 1;
+            padding: 0 10px;
+        }
+
+        .info-box .info-box-text {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-transform: uppercase;
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        .info-box .info-box-number {
+            display: block;
+            margin-top: .25rem;
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+
+        .bg-warning { background-color: #ffc107 !important; }
+        .bg-success { background-color: #28a745 !important; }
+        .bg-danger { background-color: #dc3545 !important; }
+        .bg-gray { background-color: #6c757d !important; }
+    </style>
+}
+
+@{
+    string GetApprovalStatusBackground(Status status)
+    {
+        switch (status)
+        {
+            case Status.Pending:
+                return "bg-warning";
+            case Status.Approved:
+                return "bg-success";
+            case Status.Rejected:
+                return "bg-danger";
+            default:
+                return "bg-secondary";
+        }
+    }
+
+    string GetApprovalStatusBadge(Status status)
+    {
+        switch (status)
+        {
+            case Status.Pending:
+                return "badge-warning";
+            case Status.Approved:
+                return "badge-success";
+            case Status.Rejected:
+                return "badge-danger";
+            default:
+                return "badge-secondary";
+        }
+    }
+}

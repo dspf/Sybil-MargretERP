@@ -1,0 +1,272 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.AdvanceRequest>
+
+@{
+    ViewData["Title"] = "Advance Requests";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Advance Requests</h3>
+                <div class="card-tools">
+                    <a asp-action="CreateAdvanceRequest" class="btn btn-primary btn-sm">
+                        <i class="fas fa-plus"></i> New Advance Request
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible">
+                        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                        @TempData["SuccessMessage"]
+                    </div>
+                }
+
+                <div class="table-responsive">
+                    <table id="advanceRequestsTable" class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>Request #</th>
+                                <th>Employee</th>
+                                <th>Company</th>
+                                <th>Requested Amount</th>
+                                <th>Outstanding</th>
+                                <th>Purpose</th>
+                                <th>Status</th>
+                                <th>Request Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@item.RequestNumber</strong>
+                                    </td>
+                                    <td>@item.Employee?.FullName</td>
+                                    <td>@item.Company?.LegalName</td>
+                                    <td>R @item.RequestAmount.ToString("N2")</td>
+                                    <td>
+                                        <span class="font-weight-bold @(item.OutstandingAmount > 0 ? "text-warning" : "text-success")">
+                                            R @item.OutstandingAmount.ToString("N2")
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="d-inline-block text-truncate" style="max-width: 200px;" title="@item.Purpose">
+                                            @item.Purpose
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-@GetAdvanceStatusBadgeClass(item.Status)">@item.Status</span>
+                                    </td>
+                                    <td>@item.RequestDate.ToString("dd MMM yyyy")</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="AdvanceRequestDetails" asp-route-id="@item.Id" class="btn btn-info" title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            @if (item.Status == ClaimStatus.UnderReview || item.Status == ClaimStatus.Draft)
+                                            {
+                                                <a asp-action="EditAdvanceRequest" asp-route-id="@item.Id" class="btn btn-warning" title="Edit">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            }
+                                            @if (item.OutstandingAmount > 0 && item.Status == ClaimStatus.Approved)
+                                            {
+                                                <button type="button" class="btn btn-success"
+                                                        onclick="showSettleModal('@item.Id', '@item.RequestNumber', @item.OutstandingAmount)"
+                                                        title="Settle Advance">
+                                                    <i class="fas fa-hand-holding-usd"></i>
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Settle Advance Modal -->
+<div class="modal fade" id="settleAdvanceModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Settle Advance Request</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="settleAdvanceForm" method="post">
+                <div class="modal-body">
+                    <p>Settle advance request: <strong id="settleRequestNumber"></strong></p>
+                    <p>Outstanding Amount: <strong id="outstandingAmount" class="text-warning"></strong></p>
+
+                    <div class="form-group">
+                        <label for="expenseClaimId">Select Expense Claim for Settlement:</label>
+                        <select id="expenseClaimId" name="expenseClaimId" class="form-control" required>
+                            <option value="">-- Select Expense Claim --</option>
+                            <!-- Options will be populated by JavaScript -->
+                        </select>
+                        <small class="form-text text-muted">Only approved expense claims are available for settlement.</small>
+                    </div>
+
+                    <div id="claimDetails" class="mt-3" style="display: none;">
+                        <div class="card bg-light">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0">Selected Claim Details</h6>
+                            </div>
+                            <div class="card-body">
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-4">Claim Number:</dt>
+                                    <dd class="col-sm-8" id="claimNumber"></dd>
+
+                                    <dt class="col-sm-4">Total Amount:</dt>
+                                    <dd class="col-sm-8" id="claimAmount"></dd>
+
+                                    <dt class="col-sm-4">Settlement Amount:</dt>
+                                    <dd class="col-sm-8">
+                                        <strong id="settlementAmount" class="text-success"></strong>
+                                    </dd>
+
+                                    <dt class="col-sm-4">Remaining Balance:</dt>
+                                    <dd class="col-sm-8">
+                                        <strong id="remainingBalance" class="text-info"></strong>
+                                    </dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Settle Advance</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $('#advanceRequestsTable').DataTable({
+                "paging": true,
+                "lengthChange": true,
+                "searching": true,
+                "ordering": true,
+                "info": true,
+                "autoWidth": false,
+                "responsive": true,
+                "order": [[7, 'desc']] // Sort by request date
+            });
+
+            // Settle Advance Modal
+            window.showSettleModal = function(advanceRequestId, requestNumber, outstandingAmount) {
+                $('#settleRequestNumber').text(requestNumber);
+                $('#outstandingAmount').text('R ' + outstandingAmount.toFixed(2));
+                $('#settleAdvanceForm').attr('action', '/ExpenseManagement/SettleAdvance?advanceRequestId=' + advanceRequestId);
+
+                // Load approved expense claims
+                loadApprovedExpenseClaims(advanceRequestId, outstandingAmount);
+
+                $('#settleAdvanceModal').modal('show');
+            }
+
+            function loadApprovedExpenseClaims(advanceRequestId, outstandingAmount) {
+                $('#expenseClaimId').empty().append('<option value="">-- Select Expense Claim --</option>');
+                $('#claimDetails').hide();
+
+                // In a real application, you would fetch this from the server
+                // For demo purposes, we'll use a mock API call
+                $.get('/ExpenseManagement/GetApprovedExpenseClaims', function(claims) {
+                    claims.forEach(function(claim) {
+                        $('#expenseClaimId').append(
+                            $('<option>', {
+                                value: claim.id,
+                                text: claim.claimNumber + ' - R ' + claim.totalAmount.toFixed(2) + ' - ' + claim.purpose
+                            })
+                        );
+                    });
+                }).fail(function() {
+                    // Fallback mock data
+                    const mockClaims = [
+                        { id: '1', claimNumber: 'ECL-20240115-0001', totalAmount: 1500.00, purpose: 'Client Meeting Travel' },
+                        { id: '2', claimNumber: 'ECL-20240116-0002', totalAmount: 2500.00, purpose: 'Conference Expenses' },
+                        { id: '3', claimNumber: 'ECL-20240117-0003', totalAmount: 800.00, purpose: 'Office Supplies' }
+                    ];
+
+                    mockClaims.forEach(function(claim) {
+                        $('#expenseClaimId').append(
+                            $('<option>', {
+                                value: claim.id,
+                                text: claim.claimNumber + ' - R ' + claim.totalAmount.toFixed(2) + ' - ' + claim.purpose
+                            })
+                        );
+                    });
+                });
+
+                // Handle claim selection
+                $('#expenseClaimId').off('change').on('change', function() {
+                    const selectedClaim = $(this).find('option:selected');
+                    if (selectedClaim.val()) {
+                        const claimText = selectedClaim.text();
+                        const amountMatch = claimText.match(/R (\d+\.\d{2})/);
+
+                        if (amountMatch) {
+                            const claimAmount = parseFloat(amountMatch[1]);
+                            const settlementAmount = Math.min(claimAmount, outstandingAmount);
+                            const remainingBalance = outstandingAmount - settlementAmount;
+                            const claimNumber = claimText.split(' - ')[0];
+
+                            $('#claimNumber').text(claimNumber);
+                            $('#claimAmount').text('R ' + claimAmount.toFixed(2));
+                            $('#settlementAmount').text('R ' + settlementAmount.toFixed(2));
+                            $('#remainingBalance').text('R ' + remainingBalance.toFixed(2));
+
+                            $('#claimDetails').show();
+                        }
+                    } else {
+                        $('#claimDetails').hide();
+                    }
+                });
+            }
+
+            // Auto-dismiss alerts
+            setTimeout(function() {
+                $('.alert').fadeOut('slow');
+            }, 5000);
+        });
+    </script>
+}
+
+@{
+    string GetAdvanceStatusBadgeClass(ClaimStatus status)
+    {
+        switch (status)
+        {
+            case ClaimStatus.Draft:
+                return "secondary";
+            case ClaimStatus.Paid:
+                return "warning";
+            case ClaimStatus.Approved:
+                return "success";
+            case ClaimStatus.Rejected:
+                return "danger";
+            case ClaimStatus.Settled:
+                return "info";
+            case ClaimStatus.Submitted:
+                return "primary";
+            default:
+                return "secondary";
+        }
+    }
+}

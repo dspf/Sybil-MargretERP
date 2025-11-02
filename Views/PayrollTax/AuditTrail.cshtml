@@ -1,0 +1,369 @@
+﻿@model Sybil_MargretERP.Controllers.HRMS.Payroll_Tax_and_Reports.AuditTrailViewModel
+@{
+    ViewData["Title"] = "Audit Trail";
+    Layout = "_LayoutHRMS";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="page-title-box">
+                <div class="page-title-right">
+                    <ol class="breadcrumb m-0">
+                        <li class="breadcrumb-item"><a href="javascript: void(0);">HRMS</a></li>
+                        <li class="breadcrumb-item"><a href="javascript: void(0);">Payroll Tax</a></li>
+                        <li class="breadcrumb-item active">Audit Trail</li>
+                    </ol>
+                </div>
+                <h4 class="page-title">
+                    <i class="fas fa-history me-1"></i>
+                    Audit Trail
+                </h4>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Summary Cards -->
+        <div class="col-md-3">
+            <div class="card widget-flat">
+                <div class="card-body">
+                    <div class="float-end">
+                        <i class="fas fa-clipboard-check widget-icon text-primary"></i>
+                    </div>
+                    <h5 class="text-muted fw-normal mt-0">Total Approvals</h5>
+                    <h3 class="mt-3 mb-3">@Model.TaxApprovals.Count</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card widget-flat">
+                <div class="card-body">
+                    <div class="float-end">
+                        <i class="fas fa-bell widget-icon text-success"></i>
+                    </div>
+                    <h5 class="text-muted fw-normal mt-0">Notifications</h5>
+                    <h3 class="mt-3 mb-3">@Model.NotificationLogs.Count</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card widget-flat">
+                <div class="card-body">
+                    <div class="float-end">
+                        <i class="fas fa-file-export widget-icon text-info"></i>
+                    </div>
+                    <h5 class="text-muted fw-normal mt-0">Exports</h5>
+                    <h3 class="mt-3 mb-3">@Model.ExportHistory.Count</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card widget-flat">
+                <div class="card-body">
+                    <div class="float-end">
+                        <i class="fas fa-user-check widget-icon text-warning"></i>
+                    </div>
+                    <h5 class="text-muted fw-normal mt-0">Approved Today</h5>
+                    <h3 class="mt-3 mb-3">@Model.TaxApprovals.Count(a => a.DecisionDate?.Date == DateTime.Today)</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <ul class="nav nav-tabs nav-bordered">
+                        <li class="nav-item">
+                            <a href="#approvals-tab" data-bs-toggle="tab" aria-expanded="false" class="nav-link active">
+                                <i class="fas fa-clipboard-check me-1"></i> Tax Approvals
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#notifications-tab" data-bs-toggle="tab" aria-expanded="true" class="nav-link">
+                                <i class="fas fa-bell me-1"></i> Notifications
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#exports-tab" data-bs-toggle="tab" aria-expanded="false" class="nav-link">
+                                <i class="fas fa-file-export me-1"></i> Export History
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <!-- Approvals Tab -->
+                        <div class="tab-pane show active" id="approvals-tab">
+                            <div class="table-responsive">
+                                <table class="table table-centered table-striped dt-responsive nowrap w-100" id="approvals-audit-datatable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Entity Type</th>
+                                            <th>Approver</th>
+                                            <th>Status</th>
+                                            <th>Decision Date</th>
+                                            <th>Workflow</th>
+                                            <th>Level</th>
+                                            <th>Duration</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var approval in Model.TaxApprovals)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <span class="badge @GetEntityTypeBadge(approval.EntityType)">
+                                                        @approval.EntityType
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <div class="d-flex align-items-center">
+                                                        <img src="assets/images/users/avatar-2.jpg" alt="contact-img" title="contact-img" class="rounded-circle avatar-xs me-2">
+                                                        <div>
+                                                            <h6 class="m-0 font-14">@approval.Approver?.FullName</h6>
+                                                            <span class="text-muted font-13">@approval.Approver?.WorkEmail</span>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge @GetApprovalStatusBadge(approval.status.ToString())">
+                                                        @approval.status
+                                                    </span>
+                                                </td>
+                                                <td>@(approval.DecisionDate?.ToString("yyyy-MM-dd HH:mm") ?? "Pending")</td>
+                                                <td>@approval.Workflow?.Name</td>
+                                                <td>
+                                                    <span class="badge bg-secondary">Level @approval.ApprovalLevel?.SequenceNumber</span>
+                                                </td>
+                                                <td>
+                                                    @if (approval.DecisionDate.HasValue)
+                                                    {
+                                                        var duration = approval.DecisionDate.Value - approval.CreatedAt;
+                                                        <span class="text-muted">@duration.Days days</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-warning">In Progress</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Notifications Tab -->
+                        <div class="tab-pane" id="notifications-tab">
+                            <div class="table-responsive">
+                                <table class="table table-centered table-striped dt-responsive nowrap w-100" id="notifications-datatable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Template</th>
+                                            <th>Recipient</th>
+                                            <th>Sent At</th>
+                                            <th>Status</th>
+                                            <th>Channel</th>
+                                            <th>Purpose</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var notification in Model.NotificationLogs)
+                                        {
+                                            <tr>
+                                                <td>@notification.Reminder?.Template?.Name</td>
+                                                <td>
+                                                    @* Use the correct property for recipient email - check your entity *@
+                                                    @if (notification.Reminder?.RecipientId != null)
+                                                    {
+                                                        <span>User ID: @notification.Reminder.RecipientId</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-muted">No recipient</span>
+                                                    }
+                                                </td>
+                                                <td>@notification.SentAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                                <td>
+                                                    <span class="badge @GetNotificationStatusBadge(notification.Status.ToString())">
+                                                        @notification.Status
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    @* Use the correct property for channel - check your entity *@
+                                                    @if (notification.Reminder?.Template?.DeliveryChannels != null)
+                                                    {
+                                                        <span class="badge bg-info">@string.Join(", ", notification.Reminder.Template.DeliveryChannels)</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-secondary">Unknown</span>
+                                                    }
+                                                </td>
+                                                <td>
+                                                    @* Use the correct property for purpose *@
+                                                    @if (!string.IsNullOrEmpty(notification.Metadata))
+                                                    {
+                                                        <span>@notification.Metadata</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-muted">No details</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Exports Tab -->
+                        <div class="tab-pane" id="exports-tab">
+                            <div class="table-responsive">
+                                <table class="table table-centered table-striped dt-responsive nowrap w-100" id="exports-datatable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Export Type</th>
+                                            <th>Tax Period</th>
+                                            <th>Generated At</th>
+                                            <th>Status</th>
+                                            <th>Generated By</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var export in Model.ExportHistory)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <span class="badge @GetExportTypeBadge(export.ExportType)">
+                                                        @export.ExportType
+                                                    </span>
+                                                </td>
+                                                <td>@export.TaxPeriod</td>
+                                                <td>@export.GeneratedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                                <td>
+                                                    <span class="badge @GetExportStatusBadge(export.Status)">
+                                                        @export.Status
+                                                    </span>
+                                                </td>
+                                                <td>System User</td>
+                                                <td>
+                                                    <button class="btn btn-sm btn-light">
+                                                        <i class="fas fa-download"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Initialize all DataTables
+            $('#approvals-audit-datatable').DataTable({
+                order: [[3, 'desc']],
+                language: {
+                    paginate: {
+                        previous: "<i class='fas fa-chevron-left'></i>",
+                        next: "<i class='fas fa-chevron-right'></i>"
+                    }
+                }
+            });
+
+            $('#notifications-datatable').DataTable({
+                order: [[2, 'desc']],
+                language: {
+                    paginate: {
+                        previous: "<i class='fas fa-chevron-left'></i>",
+                        next: "<i class='fas fa-chevron-right'></i>"
+                    }
+                }
+            });
+
+            $('#exports-datatable').DataTable({
+                order: [[2, 'desc']],
+                language: {
+                    paginate: {
+                        previous: "<i class='fas fa-chevron-left'></i>",
+                        next: "<i class='fas fa-chevron-right'></i>"
+                    }
+                }
+            });
+
+            // Add rounded pagination to all tables
+            $('.dataTables_paginate > .pagination').addClass('pagination-rounded');
+        });
+    </script>
+}
+
+@functions {
+    // Reuse these helper methods from the previous view
+    public string GetEntityTypeBadge(string entityType)
+    {
+        return entityType?.ToLower() switch
+        {
+            "fnfcalculation" => "bg-primary",
+            "taxcalculation" => "bg-success",
+            "expenseclaim" => "bg-info",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetApprovalStatusBadge(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "approved" => "bg-success",
+            "pending" => "bg-warning",
+            "rejected" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetNotificationStatusBadge(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "delivered" => "bg-success",
+            "sent" => "bg-info",
+            "failed" => "bg-danger",
+            "pending" => "bg-warning",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetExportTypeBadge(string exportType)
+    {
+        return exportType?.ToLower() switch
+        {
+            "emp201" => "bg-primary",
+            "emp501" => "bg-success",
+            "vat" => "bg-info",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetExportStatusBadge(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "generated" => "bg-success",
+            "pending" => "bg-warning",
+            "failed" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+}

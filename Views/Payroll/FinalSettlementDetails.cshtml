@@ -1,0 +1,296 @@
+﻿@model FnfCalculation
+
+@{
+    ViewData["Title"] = "Settlement Details";
+    Layout = "_LayoutHRMS";
+}
+
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Final Settlement Details</h1>
+        <div>
+            <a asp-action="FinalSettlements" class="btn btn-secondary btn-icon-split me-2">
+                <span class="icon text-white-50">
+                    <i class="fas fa-arrow-left"></i>
+                </span>
+                <span class="text">Back to List</span>
+            </a>
+            @if (Model.Status == "Pending")
+            {
+                <form asp-action="ApproveFinalSettlement" asp-route-id="@Model.Id" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-success btn-icon-split"
+                            onclick="return confirm('Are you sure you want to approve this settlement?')">
+                        <span class="icon text-white-50">
+                            <i class="fas fa-check"></i>
+                        </span>
+                        <span class="text">Approve Settlement</span>
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <!-- Success Message -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row">
+        <!-- Employee & Basic Info -->
+        <div class="col-lg-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Employee Information</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="avatar-lg bg-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
+                            <span class="text-white fw-bold fs-4">@Model.Resignation?.Employee?.FirstName?[0]@Model.Resignation?.Employee?.LastName?[0]</span>
+                        </div>
+                        <h5 class="fw-bold">@Model.Resignation?.Employee?.FullName</h5>
+                        <p class="text-muted">@Model.Resignation?.Employee?.EmployeeNumber</p>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <td class="text-muted">Department:</td>
+                                    <td class="fw-bold">@Model.Resignation?.Employee?.CurrentDepartment?.Name</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Designation:</td>
+                                    <td class="fw-bold">@Model.Resignation?.Employee?.CurrentDesignation?.Name</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Resignation Date:</td>
+                                    <td class="fw-bold">@Model.Resignation?.ResignationDate.ToString("dd MMM yyyy")</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Last Working Day:</td>
+                                    <td class="fw-bold">@Model.Resignation?.ResignationDate.ToString("dd MMM yyyy")</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status & Actions -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Settlement Status</h6>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <span class="badge @GetStatusBadgeClass(Model.Status) fs-6 px-3 py-2">@Model.Status</span>
+                    </div>
+                    <div class="small text-muted">
+                        Calculated on: @Model.CalculationDate.ToString("dd MMM yyyy HH:mm")
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settlement Details -->
+        <div class="col-lg-8">
+            <!-- Earnings Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-success text-white">
+                    <h6 class="m-0 font-weight-bold">Earnings & Benefits</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex justify-content-between align-items-center p-3 border rounded bg-light">
+                                <div>
+                                    <h6 class="mb-1">Notice Pay</h6>
+                                    <small class="text-muted">Payment in lieu of notice</small>
+                                </div>
+                                <div class="text-end">
+                                    <h5 class="mb-0 text-success">R @Model.NoticePay.Value.ToString("N2")</h5>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex justify-content-between align-items-center p-3 border rounded bg-light">
+                                <div>
+                                    <h6 class="mb-1">Leave Encashment</h6>
+                                    <small class="text-muted">Unused leave balance</small>
+                                </div>
+                                <div class="text-end">
+                                    <h5 class="mb-0 text-success">R @Model.LeaveEncashment.Value.ToString("N2")</h5>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex justify-content-between align-items-center p-3 border rounded bg-light">
+                                <div>
+                                    <h6 class="mb-1">Gratuity</h6>
+                                    <small class="text-muted">Service benefit</small>
+                                </div>
+                                <div class="text-end">
+                                    <h5 class="mb-0 text-success">R @Model.Gratuity.Value.ToString("N2")</h5>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex justify-content-between align-items-center p-3 border rounded bg-light">
+                                <div>
+                                    <h6 class="mb-1">Other Dues</h6>
+                                    <small class="text-muted">Additional benefits</small>
+                                </div>
+                                <div class="text-end">
+                                    <h5 class="mb-0 text-success">R @Model.OtherDues.Value.ToString("N2")</h5>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Deductions Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-danger text-white">
+                    <h6 class="m-0 font-weight-bold">Deductions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="d-flex justify-content-between align-items-center p-3 border rounded bg-light">
+                                <div>
+                                    <h6 class="mb-1">Loan Recovery</h6>
+                                    <small class="text-muted">Outstanding loans</small>
+                                </div>
+                                <div class="text-end">
+                                    <h5 class="mb-0 text-danger">R @Model.LoanRecovery.ToString("N2")</h5>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="d-flex justify-content-between align-items-center p-3 border rounded bg-light">
+                                <div>
+                                    <h6 class="mb-1">Other Deductions</h6>
+                                    <small class="text-muted">Additional deductions</small>
+                                </div>
+                                <div class="text-end">
+                                    <h5 class="mb-0 text-danger">R @Model.OtherDeductions.ToString("N2")</h5>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="d-flex justify-content-between align-items-center p-3 border rounded bg-light">
+                                <div>
+                                    <h6 class="mb-1">Tax Deducted</h6>
+                                    <small class="text-muted">Income tax</small>
+                                </div>
+                                <div class="text-end">
+                                    <h5 class="mb-0 text-danger">R @Model.TaxDeducted.Value.ToString("N2")</h5>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Card -->
+            <div class="card shadow mb-4 border-primary">
+                <div class="card-header py-3 bg-primary text-white">
+                    <h6 class="m-0 font-weight-bold">Settlement Summary</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-4 mb-3">
+                            <div class="border rounded p-3">
+                                <h6 class="text-muted mb-2">Total Earnings</h6>
+                                <h3 class="text-success">R @((Model.NoticePay + Model.LeaveEncashment + Model.Gratuity + Model.OtherDues).Value.ToString("N2"))</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="border rounded p-3">
+                                <h6 class="text-muted mb-2">Total Deductions</h6>
+                                <h3 class="text-danger">R @((Model.LoanRecovery + Model.OtherDeductions + Model.TaxDeducted).Value.ToString("N2"))</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="border rounded p-3 bg-primary text-white">
+                                <h6 class="mb-2">Net Payable</h6>
+                                <h3 class="mb-0">R @Model.NetPayable.ToString("N2")</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bank Details -->
+            @if (Model.BankDetails != null)
+            {
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Payment Details</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <td class="text-muted">Bank:</td>
+                                        <td class="fw-bold">@Model.BankDetails.BankName</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Account Number:</td>
+                                        <td class="fw-bold">@Model.BankDetails.AccountNumber</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <td class="text-muted">Branch Code:</td>
+                                        <td class="fw-bold">@Model.BankDetails.BranchCode</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Account Type:</td>
+                                        <td class="fw-bold">@Model.BankDetails.AccountType</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+           @*  <!-- Remarks -->
+            @if (!string.IsNullOrEmpty(Model.Remarks))
+            {
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Remarks</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0">@Model.Remarks</p>
+                    </div>
+                </div>
+            } *@
+        </div>
+    </div>
+</div>
+
+@functions {
+    public string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Approved" => "bg-success",
+            "Pending" => "bg-warning",
+            "Rejected" => "bg-danger",
+            "Draft" => "bg-secondary",
+            _ => "bg-info"
+        };
+    }
+}

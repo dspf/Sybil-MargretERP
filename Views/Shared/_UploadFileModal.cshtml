@@ -1,0 +1,301 @@
+﻿@using Sybil_MargretERP.Controllers.Books.SybilDrive
+@model UploadFileViewModel
+
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Upload Files</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="uploadForm" asp-controller="Drive" asp-action="UploadFile" method="post" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="upload-area" id="uploadArea">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <h4>Drag and drop files here</h4>
+                        <p>or click to browse your computer</p>
+                        <input type="file" id="fileInput" name="File" multiple style="display: none;" />
+                        <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('fileInput').click()">
+                            <i class="fas fa-folder-open"></i>
+                            Browse Files
+                        </button>
+                    </div>
+
+                    <div class="selected-files" id="selectedFiles" style="display: none;">
+                        <h6>Selected Files</h6>
+                        <div class="files-list" id="filesList"></div>
+                    </div>
+
+                    <div class="upload-progress" id="uploadProgress" style="display: none;">
+                        <div class="progress">
+                            <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+                        </div>
+                        <div class="upload-status" id="uploadStatus">Preparing upload...</div>
+                    </div>
+
+                    <input type="hidden" id="uploadParentFolderId" name="ParentFolderId" value="@Model.ParentFolderId" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="uploadButton" disabled>
+                        <i class="fas fa-upload"></i>
+                        Upload Files
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .upload-area {
+        border: 2px dashed #dee2e6;
+        border-radius: 12px;
+        padding: 3rem 2rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        background: #f8f9fa;
+    }
+
+        .upload-area.dragover {
+            border-color: var(--primary-color);
+            background: #e3f2fd;
+        }
+
+        .upload-area i {
+            font-size: 3rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .upload-area h4 {
+            margin-bottom: 0.5rem;
+            color: var(--dark-color);
+        }
+
+        .upload-area p {
+            color: var(--secondary-color);
+            margin-bottom: 1.5rem;
+        }
+
+    .selected-files {
+        margin-top: 1.5rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid #dee2e6;
+    }
+
+    .files-list {
+        max-height: 200px;
+        overflow-y: auto;
+        space-y: 0.5rem;
+    }
+
+    .file-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem;
+        background: white;
+        border: 1px solid #e5e9f2;
+        border-radius: 6px;
+    }
+
+    .file-info {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex: 1;
+    }
+
+    .file-icon {
+        color: var(--primary-color);
+    }
+
+    .file-name {
+        font-weight: 500;
+    }
+
+    .file-size {
+        color: var(--secondary-color);
+        font-size: 0.875rem;
+    }
+
+    .remove-file {
+        background: none;
+        border: none;
+        color: var(--danger-color);
+        cursor: pointer;
+        padding: 0.25rem;
+        border-radius: 4px;
+    }
+
+        .remove-file:hover {
+            background: #f8d7da;
+        }
+
+    .upload-progress {
+        margin-top: 1.5rem;
+    }
+
+    .upload-status {
+        text-align: center;
+        margin-top: 0.5rem;
+        font-size: 0.875rem;
+        color: var(--secondary-color);
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const selectedFiles = document.getElementById('selectedFiles');
+        const filesList = document.getElementById('filesList');
+        const uploadButton = document.getElementById('uploadButton');
+        const uploadProgress = document.getElementById('uploadProgress');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const progressBar = document.querySelector('.progress-bar');
+
+        let files = [];
+
+        // Drag and drop functionality
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', function() {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        uploadArea.addEventListener('click', function() {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', function() {
+            handleFiles(this.files);
+        });
+
+        function handleFiles(newFiles) {
+            for (let file of newFiles) {
+                files.push(file);
+            }
+            updateFileList();
+        }
+
+        function updateFileList() {
+            filesList.innerHTML = '';
+
+            if (files.length > 0) {
+                selectedFiles.style.display = 'block';
+                uploadButton.disabled = false;
+
+                files.forEach((file, index) => {
+                    const fileElement = document.createElement('div');
+                    fileElement.className = 'file-item';
+                    fileElement.innerHTML = `
+                        <div class="file-info">
+                            <i class="fas fa-file file-icon"></i>
+                            <div>
+                                <div class="file-name">${file.name}</div>
+                                <div class="file-size">${formatFileSize(file.size)}</div>
+                            </div>
+                        </div>
+                        <button type="button" class="remove-file" data-index="${index}">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    filesList.appendChild(fileElement);
+                });
+
+                // Add remove file handlers
+                document.querySelectorAll('.remove-file').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const index = parseInt(this.dataset.index);
+                        files.splice(index, 1);
+                        updateFileList();
+                    });
+                });
+            } else {
+                selectedFiles.style.display = 'none';
+                uploadButton.disabled = true;
+            }
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Form submission with progress
+        const uploadForm = document.getElementById('uploadForm');
+        uploadForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            if (files.length === 0) return;
+
+            uploadButton.disabled = true;
+            uploadProgress.style.display = 'block';
+            uploadStatus.textContent = 'Uploading...';
+
+            const formData = new FormData();
+            formData.append('ParentFolderId', document.getElementById('uploadParentFolderId').value);
+
+            // Add all files
+            files.forEach(file => {
+                formData.append('File', file);
+            });
+
+            const xhr = new XMLHttpRequest();
+
+            xhr.upload.addEventListener('progress', function(e) {
+                if (e.lengthComputable) {
+                    const percentComplete = (e.loaded / e.total) * 100;
+                    progressBar.style.width = percentComplete + '%';
+                    uploadStatus.textContent = `Uploading... ${Math.round(percentComplete)}%`;
+                }
+            });
+
+            xhr.addEventListener('load', function() {
+                if (xhr.status === 200) {
+                    uploadStatus.textContent = 'Upload complete!';
+                    setTimeout(() => {
+                        $('#uploadModal').modal('hide');
+                        location.reload();
+                    }, 1000);
+                } else {
+                    uploadStatus.textContent = 'Upload failed. Please try again.';
+                    uploadButton.disabled = false;
+                }
+            });
+
+            xhr.addEventListener('error', function() {
+                uploadStatus.textContent = 'Upload failed. Please try again.';
+                uploadButton.disabled = false;
+            });
+
+            xhr.open('POST', this.action);
+            xhr.setRequestHeader('RequestVerificationToken',
+                document.querySelector('input[name="__RequestVerificationToken"]').value);
+            xhr.send(formData);
+        });
+
+        // Reset when modal is hidden
+        $('#uploadModal').on('hidden.bs.modal', function () {
+            files = [];
+            updateFileList();
+            uploadProgress.style.display = 'none';
+            progressBar.style.width = '0%';
+            uploadButton.disabled = false;
+        });
+    });
+</script>

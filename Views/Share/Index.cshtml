@@ -1,0 +1,617 @@
+﻿@using Sybil_MargretERP.Controllers.Books.DocumentManagement
+@using Sybil_MargretERP.Models.Books.FileManagement
+@model ShareIndexViewModel
+@{
+    ViewData["Title"] = "Share - " + Model.File.FileName;
+    Layout = "_DriveLayout";
+}
+
+@section Breadcrumb {
+    <a href="@Url.Action("Index", "Drive")" class="breadcrumb-item">Home</a>
+    <span class="breadcrumb-separator">/</span>
+    <a href="@Url.Action("Preview", "Drive", new { id = Model.File.Id })" class="breadcrumb-item">@Model.File.FileName</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-item active">Share</span>
+}
+
+<!-- Alert Messages -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i>
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="share-interface">
+    <div class="share-header">
+        <div class="file-info">
+            <i class="@GetFileIcon(Model.File) file-icon-large"></i>
+            <div class="file-details">
+                <h2>@Model.File.FileName@Model.File.FileExtension</h2>
+                <p class="file-meta">@FormatFileSize(Model.File.FileSize) • Modified @Model.File.ModifiedAt.ToString("MMM dd, yyyy")</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="share-content">
+        <!-- Share with People -->
+        <div class="share-section">
+            <h3>Share with People</h3>
+            <div class="share-form">
+                <!-- SIMPLE HTML FORM - NO ASP-FOR -->
+                <form method="post" asp-action="Create" id="shareForm">
+                    @Html.AntiForgeryToken()
+
+                    <!-- Simple hidden field -->
+                    <input type="hidden" name="FileId" value="@Model.File.Id" />
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="SharedWithUserId">Share with User</label>
+                            <select id="SharedWithUserId" name="SharedWithUserId" class="form-control">
+                                <option value="">Select a user...</option>
+                                @foreach (var user in ViewBag.Users as SelectList)
+                                {
+                                    <option value="@user.Value">@user.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="SharedWithRoleId">Share with Role</label>
+                            <select id="SharedWithRoleId" name="SharedWithRoleId" class="form-control">
+                                <option value="">Select a role...</option>
+                                @foreach (var role in ViewBag.Roles as SelectList)
+                                {
+                                    <option value="@role.Value">@role.Text</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="permissions-section">
+                        <h4>Permissions</h4>
+                        <div class="permissions-grid">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="CanRead" name="CanRead" value="true" checked>
+                                <label class="form-check-label" for="CanRead">
+                                    <i class="fas fa-eye me-1"></i>
+                                    Can Read
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="CanWrite" name="CanWrite" value="true">
+                                <label class="form-check-label" for="CanWrite">
+                                    <i class="fas fa-edit me-1"></i>
+                                    Can Write
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="CanShare" name="CanShare" value="true">
+                                <label class="form-check-label" for="CanShare">
+                                    <i class="fas fa-share-alt me-1"></i>
+                                    Can Share
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="CanDelete" name="CanDelete" value="true">
+                                <label class="form-check-label" for="CanDelete">
+                                    <i class="fas fa-trash me-1"></i>
+                                    Can Delete
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="share-options">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="IsPublic" name="IsPublic" value="true">
+                            <label class="form-check-label" for="IsPublic">
+                                Create public link
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="EveryOne" name="EveryOne" value="true">
+                            <label class="form-check-label" for="EveryOne">
+                                Share with everyone in organization
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="expiry-section">
+                        <label for="ExpiresAt">Expiry Date (Optional)</label>
+                        <input type="datetime-local" id="ExpiresAt" name="ExpiresAt" class="form-control" />
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-share"></i>
+                            Share
+                        </button>
+                        <a href="@Url.Action("Preview", "Drive", new { id = Model.File.Id })" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Existing Shares -->
+        <div class="share-section">
+            <h3>Shared With</h3>
+            @if (Model.File.FileShares.Any())
+            {
+                <div class="shares-list">
+                    @foreach (var share in Model.File.FileShares)
+                    {
+                        <div class="share-item" data-share-id="@share.Id">
+                            <div class="share-info">
+                                <div class="share-recipient">
+                                    @if (!string.IsNullOrEmpty(share.SharedWithUserId))
+                                    {
+                                        <i class="fas fa-user"></i>
+                                        <span>@share.SharedWithUser?.UserName</span>
+                                    }
+                                    else if (!string.IsNullOrEmpty(share.SharedWithRoleId))
+                                    {
+                                        <i class="fas fa-users"></i>
+                                        <span>@share.SharedWithRole?.Name Role</span>
+                                    }
+                                    else if (share.IsPublic)
+                                    {
+                                        <i class="fas fa-globe"></i>
+                                        <span>Public Link</span>
+                                    }
+                                    else if (share.EveryOne)
+                                    {
+                                        <i class="fas fa-building"></i>
+                                        <span>Everyone in Organization</span>
+                                    }
+                                </div>
+                                <div class="share-details">
+                                    <span class="share-date">Shared on @share.SharedAt.ToString("MMM dd, yyyy")</span>
+                                    @if (share.ExpiresAt.HasValue)
+                                    {
+                                        <span class="share-expiry">Expires @share.ExpiresAt.Value.ToString("MMM dd, yyyy")</span>
+                                    }
+                                </div>
+                                <div class="share-permissions">
+                                    @if (share.CanRead)
+                                    {
+                                        <span class="permission-badge read" title="Can Read">
+                                            <i class="fas fa-eye"></i>
+                                        </span>
+                                    }
+                                    @if (share.CanWrite)
+                                    {
+                                        <span class="permission-badge write" title="Can Write">
+                                            <i class="fas fa-edit"></i>
+                                        </span>
+                                    }
+                                    @if (share.CanShare)
+                                    {
+                                        <span class="permission-badge share" title="Can Share">
+                                            <i class="fas fa-share-alt"></i>
+                                        </span>
+                                    }
+                                    @if (share.CanDelete)
+                                    {
+                                        <span class="permission-badge delete" title="Can Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="share-actions">
+                                <form method="post" asp-action="Delete" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="shareId" value="@share.Id" />
+                                    <button type="submit" class="btn btn-sm btn-danger"
+                                            onclick="return confirm('Are you sure you want to remove this share?')">
+                                        <i class="fas fa-times"></i>
+                                        Remove
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="fas fa-share-alt"></i>
+                    <p>This file hasn't been shared with anyone yet.</p>
+                </div>
+            }
+        </div>
+
+        <!-- Public Link Section -->
+        <div class="share-section">
+            <h3>Public Link</h3>
+            @{
+                var publicShare = Model.File.FileShares.FirstOrDefault(fs => fs.IsPublic && (!fs.ExpiresAt.HasValue || fs.ExpiresAt > DateTime.UtcNow));
+            }
+            @if (publicShare != null)
+            {
+                <div class="public-link-section">
+                    <div class="link-display">
+                        <input type="text" id="publicLink" value="@Url.Action("Public", "Share", new { id = Model.File.Id }, Context.Request.Scheme)" readonly class="form-control" />
+                        <button type="button" class="btn btn-secondary" onclick="copyPublicLink()">
+                            <i class="fas fa-copy"></i>
+                            Copy
+                        </button>
+                    </div>
+                    <div class="link-actions mt-2">
+                        <form method="post" asp-action="Delete" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="shareId" value="@publicShare.Id" />
+                            <button type="submit" class="btn btn-outline-danger"
+                                    onclick="return confirm('Are you sure you want to disable the public link?')">
+                                <i class="fas fa-ban"></i>
+                                Disable Link
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="no-public-link">
+                    <p>No public link has been created for this file.</p>
+                    <form method="post" asp-action="Create">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="FileId" value="@Model.File.Id" />
+                        <input type="hidden" name="IsPublic" value="true" />
+                        <input type="hidden" name="CanRead" value="true" />
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-link"></i>
+                            Create Public Link
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .share-interface {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .share-header {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .file-icon-large {
+            font-size: 3rem;
+            color: var(--primary-color);
+        }
+
+        .file-details h2 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .file-meta {
+            color: var(--secondary-color);
+            margin: 0.25rem 0 0 0;
+        }
+
+        .share-section {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+            .share-section h3 {
+                margin-bottom: 1.5rem;
+                font-size: 1.25rem;
+            }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .permissions-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .permissions-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .share-options {
+            margin-bottom: 1.5rem;
+        }
+
+        .expiry-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .shares-list {
+            space-y: 1rem;
+        }
+
+        .share-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border: 1px solid #e5e9f2;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+        }
+
+        .share-info {
+            flex: 1;
+        }
+
+        .share-recipient {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .share-details {
+            font-size: 0.875rem;
+            color: var(--secondary-color);
+        }
+
+        .share-expiry {
+            color: var(--warning-color);
+            margin-left: 1rem;
+        }
+
+        .share-permissions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .permission-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            background: #f8f9fa;
+            border: 1px solid #e5e9f2;
+        }
+
+        .share-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .public-link-section {
+            space-y: 1rem;
+        }
+
+        .link-display {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+            .link-display input {
+                flex: 1;
+            }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--secondary-color);
+        }
+
+            .empty-state i {
+                font-size: 3rem;
+                margin-bottom: 1rem;
+                opacity: 0.5;
+            }
+
+        .no-public-link {
+            text-align: center;
+            padding: 1.5rem;
+        }
+
+        .form-control.is-invalid {
+            border-color: #dc3545;
+            padding-right: calc(1.5em + 0.75rem);
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath d='m5.8 3.6.4.4.4-.4'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right calc(0.375em + 0.1875rem) center;
+            background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+        }
+
+        .form-control.is-valid {
+            border-color: #198754;
+            padding-right: calc(1.5em + 0.75rem);
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%23198754' d='M2.3 6.73.6 4.53c-.4-1.04.46-1.4 1.1-.8l1.1 1.4 3.4-3.8c.6-.63 1.6-.27 1.2.7l-4 4.6c-.43.5-.8.4-1.1.1z'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right calc(0.375em + 0.1875rem) center;
+            background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+        }
+
+        .text-danger {
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+            display: block;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        function copyPublicLink() {
+            const linkInput = document.getElementById('publicLink');
+            if (linkInput) {
+                linkInput.select();
+                document.execCommand('copy');
+
+                const button = linkInput.nextElementSibling;
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                button.disabled = true;
+
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.disabled = false;
+                }, 2000);
+            }
+        }
+
+        // FIXED: Enhanced form validation with proper element selection
+        document.getElementById('shareForm').addEventListener('submit', function(e) {
+            console.log('=== FORM VALIDATION DEBUG ===');
+
+            // Get the actual form elements
+            const userId = document.getElementById('SharedWithUserId').value;
+            const roleId = document.getElementById('SharedWithRoleId').value;
+            const isPublic = document.getElementById('IsPublic').checked;
+            const everyOne = document.getElementById('EveryOne').checked;
+
+            console.log('Form validation values:', {
+                userId,
+                roleId,
+                isPublic,
+                everyOne
+            });
+
+            // Check if at least one sharing method is selected
+            if (!userId && !roleId && !isPublic && !everyOne) {
+                e.preventDefault();
+                alert('Please select at least one sharing method (user, role, public link, or everyone).');
+                return false;
+            }
+
+            // If validation passes, allow form submission
+            console.log('Form validation PASSED - submitting form');
+            return true;
+        });
+
+        // Debug: Log all form elements and their values
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('=== FORM ELEMENTS DEBUG ===');
+            const form = document.getElementById('shareForm');
+            if (form) {
+                const inputs = form.querySelectorAll('input, select');
+                inputs.forEach(input => {
+                    console.log(`Element: ${input.name}, ID: ${input.id}, Type: ${input.type}, Value: ${input.value}, Checked: ${input.checked}`);
+                });
+            }
+
+            // TEST: Auto-select options for debugging
+            console.log('=== AUTO-SELECTING OPTIONS FOR TESTING ===');
+
+            // Auto-check "Create public link"
+            const isPublicCheckbox = document.getElementById('IsPublic');
+            if (isPublicCheckbox) {
+                isPublicCheckbox.checked = true;
+                console.log('Auto-checked IsPublic checkbox');
+            }
+
+            // Auto-select first user if available
+            const userSelect = document.getElementById('SharedWithUserId');
+            if (userSelect && userSelect.options.length > 1) {
+                userSelect.selectedIndex = 1; // Select first user (skip "Select a user..." option)
+                console.log('Auto-selected first user:', userSelect.options[1].text);
+            }
+
+            // Log the final state
+            console.log('Final form state - UserId:', userSelect?.value, 'IsPublic:', isPublicCheckbox?.checked);
+        });
+
+        // Add client-side validation indicators
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('shareForm');
+            if (form) {
+                const inputs = form.querySelectorAll('input, select');
+                inputs.forEach(input => {
+                    input.addEventListener('change', function() {
+                        this.classList.remove('is-invalid');
+                        if (this.checkValidity()) {
+                            this.classList.add('is-valid');
+                        }
+                    });
+                });
+            }
+        });
+
+        // Auto-hide alerts after 5 seconds
+        document.addEventListener('DOMContentLoaded', function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                setTimeout(() => {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                }, 5000);
+            });
+        });
+    </script>
+}
+
+@functions {
+    private string GetFileIcon(DriveFile file)
+    {
+        if (file.IsFolder) return "fas fa-folder";
+
+        return file.FileExtension?.ToLower() switch
+        {
+            ".pdf" => "fas fa-file-pdf",
+            ".doc" or ".docx" => "fas fa-file-word",
+            ".xls" or ".xlsx" => "fas fa-file-excel",
+            ".ppt" or ".pptx" => "fas fa-file-powerpoint",
+            ".jpg" or ".jpeg" or ".png" or ".gif" => "fas fa-file-image",
+            ".mp4" or ".avi" or ".mov" => "fas fa-file-video",
+            ".mp3" or ".wav" => "fas fa-file-audio",
+            ".zip" or ".rar" => "fas fa-file-archive",
+            _ => "fas fa-file"
+        };
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB", "TB" };
+        int order = 0;
+        double len = bytes;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+}

@@ -1,0 +1,376 @@
+﻿@using Microsoft.AspNetCore.Html
+@model List<Sybil_MargretERP.Models.HRMS.Promotion>
+@{
+    ViewData["Title"] = "Employee Promotions";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var employeeId = ViewBag.EmployeeId;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })">Employee Details</a></li>
+                    <li class="breadcrumb-item active">Promotions</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Promotion History
+                    </h5>
+                    <a href="@Url.Action("CreatePromotion", new { employeeId = employeeId })" class="btn btn-primary btn-sm">
+                        <i class="fas fa-plus me-1"></i>New Promotion
+                    </a>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (!Model.Any())
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Promotion History</h5>
+                            <p class="text-muted">No promotions have been recorded for this employee.</p>
+                            <a href="@Url.Action("CreatePromotion", new { employeeId = employeeId })" class="btn btn-primary">
+                                <i class="fas fa-plus me-1"></i>Create First Promotion
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Effective Date</th>
+                                        <th>Position Change</th>
+                                        <th>Department</th>
+                                        <th>Salary Change</th>
+                                        <th>Status</th>
+                                        <th>Approval</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var promotion in Model)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="promotion-icon me-3">
+                                                        <i class="fas fa-arrow-up fa-2x text-success"></i>
+                                                    </div>
+                                                    <div>
+                                                        <strong>@promotion.EffectiveDate.ToString("dd MMM yyyy")</strong>
+                                                        @if (promotion.EffectiveDate <= DateTime.Now)
+                                                        {
+                                                            <div class="mt-1">
+                                                                <small class="badge bg-success">Active</small>
+                                                            </div>
+                                                        }
+                                                        else
+                                                        {
+                                                            <div class="mt-1">
+                                                                <small class="badge bg-warning">Future</small>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="promotion-change">
+                                                    <div class="old-position text-muted small">
+                                                        <s>@promotion.OldDesignation?.Name</s>
+                                                    </div>
+                                                    <div class="new-position fw-bold text-success">
+                                                        <i class="fas fa-arrow-right me-1"></i>@promotion.NewDesignation?.Name
+                                                    </div>
+                                                    @if (promotion.NewCareerLevel != null)
+                                                    {
+                                                        <div class="career-level mt-1">
+                                                            <small class="badge bg-info">@promotion.NewCareerLevel.Name</small>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="department-change">
+                                                    <div class="old-department text-muted small">
+                                                        @promotion.OldDepartment?.Name
+                                                    </div>
+                                                    <div class="new-department fw-medium">
+                                                        @if (promotion.NewDepartment != null && promotion.NewDepartment.Id != promotion.OldDepartment?.Id)
+                                                        {
+                                                            <text>@promotion.NewDepartment.Name</text>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="text-muted">Same Department</span>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                @if (promotion.NewSalaryAmount > 0 && promotion.OldSalaryAmount > 0)
+                                                {
+                                                    var salaryIncrease = promotion.NewSalaryAmount - promotion.OldSalaryAmount;
+                                                    var increasePercentage = (salaryIncrease / promotion.OldSalaryAmount) * 100;
+
+                                                    <div class="salary-change">
+                                                        <div class="old-salary text-muted small">
+                                                            R @promotion.OldSalaryAmount.ToString("N2")
+                                                        </div>
+                                                        <div class="new-salary fw-bold text-success">
+                                                            R @promotion.NewSalaryAmount.ToString("N2")
+                                                        </div>
+                                                        <div class="increase-info">
+                                                            <small class="text-success">
+                                                                <i class="fas fa-arrow-up me-1"></i>+R @salaryIncrease.ToString("N2") (@increasePercentage.ToString("F1")%)
+                                                            </small>
+                                                        </div>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">Not specified</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @GetPromotionStatusBadge(promotion.Status)
+                                            </td>
+                                            <td>
+                                                @if (promotion.ApprovedByEmployee != null)
+                                                {
+                                                    <div class="approval-info">
+                                                        <small class="text-muted">By: @promotion.ApprovedByEmployee.FullName</small>
+                                                        @if (promotion.AnnouncementDate != null)
+                                                        {
+                                                            <br />
+                                                            <small class="text-muted">@promotion.AnnouncementDate.ToString("dd MMM yyyy")</small>
+                                                        }
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">Pending</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#promotionModal@(promotion.Id)">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-info" onclick="viewWorkflow('@promotion.Id')">
+                                                        <i class="fas fa-project-diagram"></i>
+                                                    </button>
+                                                    @if (promotion.Status == WorkflowStatus.Proposed)
+                                                    {
+                                                        <button type="button" class="btn btn-outline-success" onclick="approvePromotion('@promotion.Id')">
+                                                            <i class="fas fa-check"></i>
+                                                        </button>
+                                                        <button type="button" class="btn btn-outline-danger" onclick="rejectPromotion('@promotion.Id')">
+                                                            <i class="fas fa-times"></i>
+                                                        </button>
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+
+                                        <!-- Promotion Details Modal -->
+                                        <div class="modal fade" id="promotionModal@(promotion.Id)" tabindex="-1" aria-hidden="true">
+                                            <div class="modal-dialog modal-lg">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Promotion Details</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="row g-3">
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Effective Date</label>
+                                                                <p>@promotion.EffectiveDate.ToString("dd MMM yyyy")</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Status</label>
+                                                                <p>@GetPromotionStatusBadge(promotion.Status)</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Previous Position</label>
+                                                                <p>@promotion.OldDesignation?.Name</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">New Position</label>
+                                                                <p class="fw-bold text-success">@promotion.NewDesignation?.Name</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Previous Department</label>
+                                                                <p>@promotion.OldDepartment?.Name</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">New Department</label>
+                                                                <p>@promotion.NewDepartment?.Name</p>
+                                                            </div>
+                                                            @if (promotion.NewCareerLevel != null)
+                                                            {
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">Career Level</label>
+                                                                    <p><span class="badge bg-info">@promotion.NewCareerLevel.Name</span></p>
+                                                                </div>
+                                                            }
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Previous Salary</label>
+                                                                <p>R @(promotion.OldSalaryAmount > 0 ? promotion.OldSalaryAmount.ToString("N2") : "Not specified")</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">New Salary</label>
+                                                                <p class="fw-bold text-success">R @(promotion.NewSalaryAmount > 0 ? promotion.NewSalaryAmount.ToString("N2") : "Not specified")</p>
+                                                            </div>
+                                                            @if (promotion.NewSalaryAmount > 0 && promotion.OldSalaryAmount > 0)
+                                                            {
+                                                                var salaryIncrease = promotion.NewSalaryAmount - promotion.OldSalaryAmount;
+                                                                var increasePercentage = (salaryIncrease / promotion.OldSalaryAmount) * 100;
+
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">Salary Increase</label>
+                                                                    <p class="text-success">
+                                                                        +R @salaryIncrease.ToString("N2") (@increasePercentage.ToString("F1")%)
+                                                                    </p>
+                                                                </div>
+                                                            }
+                                                            @if (!string.IsNullOrEmpty(promotion.Justification))
+                                                            {
+                                                                <div class="col-12">
+                                                                    <label class="form-label fw-medium">Reason for Promotion</label>
+                                                                    <p class="border rounded p-2 bg-light">@promotion.Justification</p>
+                                                                </div>
+                                                            }
+                                                            @if (!string.IsNullOrEmpty(promotion.PerformanceRemarks))
+                                                            {
+                                                                <div class="col-12">
+                                                                    <label class="form-label fw-medium">Performance Remarks</label>
+                                                                    <p class="border rounded p-2 bg-light">@promotion.PerformanceRemarks</p>
+                                                                </div>
+                                                            }
+                                                            @if (promotion.ApprovedByEmployee != null)
+                                                            {
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">Approved By</label>
+                                                                    <p>@promotion.ApprovedByEmployee.FullName</p>
+                                                                </div>
+                                                            }
+                                                            @if (promotion.AnnouncementDate != null)
+                                                            {
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">Approval Date</label>
+                                                                    <p>@promotion.AnnouncementDate.ToString("dd MMM yyyy")</p>
+                                                                </div>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+                <div class="card-footer">
+                    <a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Employee
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    private Microsoft.AspNetCore.Html.IHtmlContent GetPromotionStatusBadge(WorkflowStatus status)
+    {
+        var badgeClass = status switch
+        {
+            WorkflowStatus.Proposed => "bg-warning",
+            WorkflowStatus.PendingApproval => "bg-info",
+            WorkflowStatus.Approved => "bg-success",
+            WorkflowStatus.Rejected => "bg-danger",
+            WorkflowStatus.Cancelled => "bg-secondary",
+            _ => "bg-secondary"
+        };
+
+        var badgeText = status.ToString();
+        return new HtmlString($"<span class=\"badge {badgeClass}\">{badgeText}</span>");
+    }
+}
+
+@section Scripts {
+    <script>
+        function viewWorkflow(promotionId) {
+            // In real implementation, this would open workflow visualization
+            console.log(`Viewing workflow for promotion: ${promotionId}`);
+            alert('Workflow visualization would open here');
+        }
+
+        function approvePromotion(promotionId) {
+            if (confirm('Are you sure you want to approve this promotion?')) {
+                // In real implementation, this would call an API endpoint
+                console.log(`Approving promotion: ${promotionId}`);
+                // Reload the page to show updated status
+                location.reload();
+            }
+        }
+
+        function rejectPromotion(promotionId) {
+            if (confirm('Are you sure you want to reject this promotion?')) {
+                // In real implementation, this would call an API endpoint
+                console.log(`Rejecting promotion: ${promotionId}`);
+                // Reload the page to show updated status
+                location.reload();
+            }
+        }
+
+        $(document).ready(function () {
+            // Auto-dismiss alerts after 5 seconds
+            setTimeout(function () {
+                $('.alert').alert('close');
+            }, 5000);
+        });
+    </script>
+
+    <style>
+        .promotion-icon {
+            width: 40px;
+            text-align: center;
+        }
+
+        .promotion-change .old-position,
+        .department-change .old-department,
+        .salary-change .old-salary {
+            font-size: 0.875rem;
+        }
+
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: #495057;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+}

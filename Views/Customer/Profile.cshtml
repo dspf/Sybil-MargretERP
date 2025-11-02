@@ -1,0 +1,422 @@
+﻿@using Sybil_MargretERP.Controllers
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-1">My Profile</h1>
+                    <p class="text-muted">Manage your account settings and personal information</p>
+                </div>
+                <div>
+                    <a asp-controller="Customer" asp-action="Dashboard" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column - Profile Information -->
+        <div class="col-lg-4 col-md-5">
+            <!-- Profile Card -->
+            <div class="card shadow mb-4">
+                <div class="card-body text-center">
+                    <!-- Profile Picture -->
+                    <div class="position-relative d-inline-block mb-3">
+                        <div class="avatar-xxl bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold display-5"
+                             style="width: 120px; height: 120px;">
+                            @GetUserInitials(User.Identity.Name)
+                        </div>
+                        <button class="btn btn-sm btn-light rounded-circle position-absolute bottom-0 end-0 border"
+                                style="width: 36px; height: 36px;">
+                            <i class="fas fa-camera text-muted"></i>
+                        </button>
+                    </div>
+
+                    <!-- User Info -->
+                    <h4 class="fw-bold mb-1">@User.Identity.Name</h4>
+                    <p class="text-muted mb-3">CRM User</p>
+
+                    <!-- Account Stats -->
+                    <div class="row text-center g-3 mb-4">
+                        <div class="col-4">
+                            <div class="border-end">
+                                <div class="h5 mb-0 text-primary">147</div>
+                                <small class="text-muted">Contacts</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border-end">
+                                <div class="h5 mb-0 text-success">23</div>
+                                <small class="text-muted">Active</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="h5 mb-0 text-info">12</div>
+                            <small class="text-muted">Tasks</small>
+                        </div>
+                    </div>
+
+                    <!-- Additional Actions -->
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary">
+                            <i class="fas fa-key me-2"></i>Change Password
+                        </button>
+                        <button class="btn btn-outline-secondary">
+                            <i class="fas fa-download me-2"></i>Export Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Security Card -->
+            <div class="card shadow">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-shield-alt me-2 text-primary"></i>Security</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <small class="fw-bold">Two-Factor Authentication</small>
+                            <div class="text-muted small">Add extra security to your account</div>
+                        </div>
+                        <span class="badge bg-warning">Disabled</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <small class="fw-bold">Last Login</small>
+                            <div class="text-muted small">@DateTime.Now.AddHours(-2).ToString("MMM dd, yyyy 'at' h:mm tt")</div>
+                        </div>
+                        <i class="fas fa-check-circle text-success"></i>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="fw-bold">Account Created</small>
+                            <div class="text-muted small">@DateTime.Now.AddMonths(-6).ToString("MMM dd, yyyy")</div>
+                        </div>
+                        <i class="fas fa-info-circle text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column - Edit Profile Form -->
+        <div class="col-lg-8 col-md-7">
+            <div class="card shadow">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-user-edit me-2 text-primary"></i>Edit Profile Information</h5>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>Please correct the errors below.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <form method="post" id="profileForm">
+                        @Html.AntiForgeryToken()
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="Username" class="form-label fw-semibold">
+                                        <i class="fas fa-user me-2 text-muted"></i>Username
+                                    </label>
+                                    <input asp-for="Username" class="form-control" readonly />
+                                    <div class="form-text">Username cannot be changed</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="Email" class="form-label fw-semibold">
+                                        <i class="fas fa-envelope me-2 text-muted"></i>Email Address
+                                    </label>
+                                    <input asp-for="Email" class="form-control" />
+                                    <span asp-validation-for="Email" class="text-danger small"></span>
+                                    <div class="form-text">We'll never share your email with anyone else</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="PhoneNumber" class="form-label fw-semibold">
+                                        <i class="fas fa-phone me-2 text-muted"></i>Phone Number
+                                    </label>
+                                    <input asp-for="PhoneNumber" class="form-control" placeholder="+1 (555) 123-4567" />
+                                    <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                                    <div class="form-text">Include country code for international numbers</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">
+                                        <i class="fas fa-briefcase me-2 text-muted"></i>Role
+                                    </label>
+                                    <input type="text" class="form-control" value="CRM User" readonly />
+                                    <div class="form-text">Your account role</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Information Section -->
+                        <div class="border-top pt-4 mt-2">
+                            <h6 class="mb-3 text-muted">Additional Information</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">First Name</label>
+                                        <input type="text" class="form-control" value="John" />
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Last Name</label>
+                                        <input type="text" class="form-control" value="Doe" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Company</label>
+                                        <input type="text" class="form-control" value="Your Company Inc." />
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Department</label>
+                                        <input type="text" class="form-control" value="Sales" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Bio</label>
+                                <textarea class="form-control" rows="3" placeholder="Tell us about yourself...">Experienced sales professional with 5+ years in customer relationship management.</textarea>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="border-top pt-4 mt-4">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <button type="button" class="btn btn-outline-danger" id="resetForm">
+                                        <i class="fas fa-undo me-2"></i>Reset Changes
+                                    </button>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a asp-controller="Customer" asp-action="Dashboard" class="btn btn-outline-secondary">
+                                        <i class="fas fa-times me-2"></i>Cancel
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Save Changes
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Notification Settings Card -->
+            <div class="card shadow mt-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-bell me-2 text-primary"></i>Notification Preferences</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="emailNotifications" checked>
+                                <label class="form-check-label fw-semibold" for="emailNotifications">
+                                    Email Notifications
+                                </label>
+                                <div class="form-text">Receive updates via email</div>
+                            </div>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="smsNotifications">
+                                <label class="form-check-label fw-semibold" for="smsNotifications">
+                                    SMS Notifications
+                                </label>
+                                <div class="form-text">Receive text message alerts</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="dealAlerts" checked>
+                                <label class="form-check-label fw-semibold" for="dealAlerts">
+                                    Deal Updates
+                                </label>
+                                <div class="form-text">Get notified about deal progress</div>
+                            </div>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="taskReminders" checked>
+                                <label class="form-check-label fw-semibold" for="taskReminders">
+                                    Task Reminders
+                                </label>
+                                <div class="form-text">Reminders for upcoming tasks</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <button class="btn btn-outline-primary">
+                            <i class="fas fa-save me-2"></i>Save Preferences
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .avatar-xxl {
+            font-size: 2.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-check-input:checked {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+
+        .card {
+            border: none;
+            border-radius: 0.5rem;
+        }
+
+        .card-header {
+            border-bottom: 1px solid #e3e6f0;
+        }
+
+        .form-control:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+        }
+
+        .border-end {
+            border-right: 1px solid #e3e6f0 !important;
+        }
+
+        .alert {
+            border: none;
+            border-radius: 0.5rem;
+        }
+    </style>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // Reset form functionality
+        document.getElementById('resetForm').addEventListener('click', function() {
+            if (confirm('Are you sure you want to reset all changes?')) {
+                document.getElementById('profileForm').reset();
+
+                // Show reset confirmation
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-info alert-dismissible fade show';
+                alertDiv.innerHTML = `
+                    <i class="fas fa-info-circle me-2"></i>Form has been reset to original values.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                `;
+                document.querySelector('.card-body').insertBefore(alertDiv, document.querySelector('form'));
+            }
+        });
+
+        // Form submission feedback
+        document.getElementById('profileForm').addEventListener('submit', function(e) {
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving...';
+            submitBtn.disabled = true;
+
+            // Re-enable after 3 seconds (in case of error)
+            setTimeout(() => {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }, 3000);
+        });
+
+        // Phone number formatting
+        document.getElementById('PhoneNumber').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length > 0) {
+                if (value.length <= 3) {
+                    value = value;
+                } else if (value.length <= 6) {
+                    value = `(${value.slice(0, 3)}) ${value.slice(3)}`;
+                } else {
+                    value = `(${value.slice(0, 3)}) ${value.slice(3, 6)}-${value.slice(6, 10)}`;
+                }
+            }
+            e.target.value = value;
+        });
+
+        // Auto-save notification for demo purposes
+        let autoSaveTimeout;
+        const inputs = document.querySelectorAll('#profileForm input, #profileForm textarea');
+
+        inputs.forEach(input => {
+            input.addEventListener('input', function() {
+                clearTimeout(autoSaveTimeout);
+
+                const saveIndicator = document.getElementById('saveIndicator') || createSaveIndicator();
+                saveIndicator.style.display = 'block';
+
+                autoSaveTimeout = setTimeout(() => {
+                    saveIndicator.style.display = 'none';
+                }, 2000);
+            });
+        });
+
+        function createSaveIndicator() {
+            const indicator = document.createElement('div');
+            indicator.id = 'saveIndicator';
+            indicator.className = 'alert alert-info alert-dismissible fade show mt-3';
+            indicator.style.display = 'none';
+            indicator.innerHTML = `
+                <i class="fas fa-save me-2"></i>Changes detected. Remember to save your profile.
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            `;
+            document.querySelector('.card-body').appendChild(indicator);
+            return indicator;
+        }
+    </script>
+}
+
+@functions {
+    public string GetUserInitials(string username)
+    {
+        if (string.IsNullOrEmpty(username))
+            return "U";
+
+        var names = username.Split(' ');
+        if (names.Length >= 2)
+        {
+            return (names[0][0].ToString() + names[1][0].ToString()).ToUpper();
+        }
+        return username.Length >= 2 ? username.Substring(0, 2).ToUpper() : username.ToUpper();
+    }
+}

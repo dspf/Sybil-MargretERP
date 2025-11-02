@@ -1,0 +1,217 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model IEnumerable<Interview>
+@{
+    ViewData["Title"] = "Interview Management";
+    Layout = "_ATSLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Interview Management</h1>
+    <div>
+        <a href="@Url.Action("ScreeningQueue")" class="btn btn-outline-secondary me-2">
+            <i class="fas fa-search me-2"></i>Screening Queue
+        </a>
+        <a href="@Url.Action("PipelineOverview")" class="btn btn-outline-secondary">
+            <i class="fas fa-stream me-2"></i>Pipeline Overview
+        </a>
+    </div>
+</div>
+
+<!-- Interview Statistics -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Scheduled Today</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(i => i.ScheduledStart?.Date == DateTime.Today && i.Status == "Scheduled")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calendar-day fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Upcoming This Week</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(i => i.ScheduledStart >= DateTime.Today && i.ScheduledStart <= DateTime.Today.AddDays(7) && i.Status == "Scheduled")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calendar-week fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Completed</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(i => i.Status == "Completed")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 text-gray-800">
+            <i class="fas fa-calendar-alt me-2"></i>Interview Schedule
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="border-0">Candidate & Position</th>
+                            <th class="border-0">Interview Round</th>
+                            <th class="border-0">Schedule</th>
+                            <th class="border-0">Platform</th>
+                            <th class="border-0">Status</th>
+                            <th class="border-0 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var interview in Model)
+                        {
+                            var isToday = interview.ScheduledStart?.Date == DateTime.Today;
+                            var isUpcoming = interview.ScheduledStart > DateTime.Now && interview.Status == "Scheduled";
+
+                            <tr class="@(isToday ? "table-warning" : "")">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center me-3"
+                                             style="width: 40px; height: 40px;">
+                                            <span class="text-primary fw-bold small">
+                                                @interview.JobApplicant?.FirstName[0]@interview.JobApplicant?.LastName[0]
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0 text-gray-800">@interview.JobApplicant?.FirstName @interview.JobApplicant?.LastName</h6>
+                                            <small class="text-muted">@interview.JobApplicant?.JobOpening?.JobRequisition?.Title</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="fw-semibold text-gray-800">@interview.InterviewRound?.Name</span>
+                                    <br>
+                                    <small class="text-muted">Round @interview.InterviewRound?.Sequence</small>
+                                </td>
+                                <td>
+                                    <div class="text-gray-800">
+                                        @interview.ScheduledStart?.ToString("MMM dd, yyyy")
+                                    </div>
+                                    <div class="text-muted small">
+                                        @interview.ScheduledStart?.ToString("hh:mm tt") - @interview.ScheduledEnd?.ToString("hh:mm tt")
+                                    </div>
+                                    @if (isToday)
+                                    {
+                                        <span class="badge bg-warning">Today</span>
+                                    }
+                                    else if (isUpcoming)
+                                    {
+                                        <span class="badge bg-success">Upcoming</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">@interview.Platform</span>
+                                    @if (!string.IsNullOrEmpty(interview.MeetingUrl))
+                                    {
+                                        <br>
+                                        <a href="@interview.MeetingUrl" target="_blank" class="small text-decoration-none">
+                                            <i class="fas fa-external-link-alt me-1"></i>Join
+                                        </a>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @(interview.Status == "Scheduled" ? "bg-primary" : "bg-success")">
+                                        @interview.Status
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <!-- Submit Feedback -->
+                                        <a href="@Url.Action("SubmitFeedback", new { interviewId = interview.Id })"
+                                           class="btn btn-sm btn-outline-primary"
+                                           data-bs-toggle="tooltip" title="Submit Feedback">
+                                            <i class="fas fa-comment"></i>
+                                        </a>
+
+                                        <!-- View Details -->
+                                        <a href="#" class="btn btn-sm btn-outline-info"
+                                           data-bs-toggle="tooltip" title="View Details">
+                                            <i class="fas fa-info-circle"></i>
+                                        </a>
+
+                                        <!-- Reschedule -->
+                                        <a href="#" class="btn btn-sm btn-outline-warning"
+                                           data-bs-toggle="tooltip" title="Reschedule">
+                                            <i class="fas fa-calendar-alt"></i>
+                                        </a>
+
+                                        <!-- Cancel Interview -->
+                                        <form asp-action="UpdateInterviewStatus" method="post" class="d-inline">
+                                            <input type="hidden" name="interviewId" value="@interview.Id" />
+                                            <input type="hidden" name="status" value="Cancelled" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                    data-bs-toggle="tooltip" title="Cancel Interview">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-calendar-times fa-3x text-gray-300 mb-3"></i>
+                <h5 class="text-gray-500">No Interviews Scheduled</h5>
+                <p class="text-muted">Schedule interviews from the screening queue.</p>
+                <a href="@Url.Action("ScreeningQueue")" class="btn btn-primary mt-2">
+                    <i class="fas fa-search me-2"></i>Go to Screening Queue
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Initialize tooltips
+        $(function () {
+            $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+
+        // Auto-refresh every 2 minutes for real-time updates
+        setInterval(function() {
+            window.location.reload();
+        }, 120000);
+    </script>
+}

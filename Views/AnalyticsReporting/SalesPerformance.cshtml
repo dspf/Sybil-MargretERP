@@ -1,0 +1,137 @@
+﻿@model Sybil_MargretERP.Controllers.CRMS.Analytics___Reporting.SalesPerformanceViewModel
+@{
+    ViewData["Title"] = "Sales Performance";
+	Layout = "~/Views/Shared/_LayoutCRM.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h3 mb-4">Sales Performance</h1>
+        </div>
+    </div>
+
+    <!-- Date Filter Form -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Filter Report</h6>
+        </div>
+        <div class="card-body">
+            <form method="post" asp-action="SalesPerformance">
+                <div class="form-row">
+                    <div class="form-group col-md-3">
+                        <label asp-for="StartDate" class="control-label"></label>
+                        <input asp-for="StartDate" class="form-control" />
+                        <span asp-validation-for="StartDate" class="text-danger"></span>
+                    </div>
+                    <div class="form-group col-md-3">
+                        <label asp-for="EndDate" class="control-label"></label>
+                        <input asp-for="EndDate" class="form-control" />
+                        <span asp-validation-for="EndDate" class="text-danger"></span>
+                    </div>
+                    <div class="form-group col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary">Generate Report</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sales by Representative -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Sales by Representative</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Representative</th>
+                            <th>Opportunities</th>
+                            <th>Won Deals</th>
+                            <th>Win Rate</th>
+                            <th>Total Value</th>
+                            <th>Won Value</th>
+                            <th>Avg Deal Size</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var rep in Model.SalesByRepresentative)
+                        {
+                            <tr>
+                                <td>@rep.EmployeeName</td>
+                                <td>@rep.Opportunities</td>
+                                <td>@rep.WonDeals</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-success" role="progressbar"
+                                             style="width: @rep.WinRate%;"
+                                             aria-valuenow="@rep.WinRate" aria-valuemin="0" aria-valuemax="100">
+                                            @rep.WinRate.ToString("F1")%
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>@rep.TotalValue.ToString("C")</td>
+                                <td>@rep.WonValue.ToString("C")</td>
+                                <td>@rep.AverageDealSize.ToString("C")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales by Category -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Sales by Category</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Revenue</th>
+                            <th>Average Price</th>
+                            <th>Revenue %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            var totalRevenue = Model.SalesByCategory.Sum(x => x.Revenue);
+                        }
+                        @foreach (var category in Model.SalesByCategory)
+                        {
+                            var revenuePercentage = totalRevenue > 0 ? (category.Revenue / totalRevenue * 100) : 0;
+                            <tr>
+                                <td>@category.Category</td>
+                                <td>@category.Quantity.ToString("N0")</td>
+                                <td>@category.Revenue.ToString("C")</td>
+                                <td>@category.AveragePrice.ToString("C")</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-info" role="progressbar"
+                                             style="width: @revenuePercentage%;"
+                                             aria-valuenow="@revenuePercentage" aria-valuemin="0" aria-valuemax="100">
+                                            @revenuePercentage.ToString("F1")%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

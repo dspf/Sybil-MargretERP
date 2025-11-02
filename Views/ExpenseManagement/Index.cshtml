@@ -1,0 +1,113 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.ExpenseClaim>
+
+@{
+    ViewData["Title"] = "Expense Claims";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Expense Claims</h3>
+                <div class="card-tools">
+                    <a asp-action="Create" class="btn btn-primary btn-sm">
+                        <i class="fas fa-plus"></i> Create New Claim
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible">
+                        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                        @TempData["SuccessMessage"]
+                    </div>
+                }
+
+                <table id="expenseClaimsTable" class="table table-bordered table-striped">
+                    <thead>
+                        <tr>
+                            <th>Claim Number</th>
+                            <th>Employee</th>
+                            <th>Company</th>
+                            <th>Purpose</th>
+                            <th>Total Amount</th>
+                            <th>Status</th>
+                            <th>Submitted Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.ClaimNumber</td>
+                                <td>@item.Employee?.FullName</td>
+                                <td>@item.Company?.LegalName</td>
+                                <td>@item.Purpose</td>
+                                <td>R @item.TotalAmount.ToString("N2")</td>
+                                <td>
+                                    <span class="badge badge-@GetStatusBadgeClass(item.Status)">@item.Status</span>
+                                </td>
+                                <td>@item.SubmissionDate?.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-info" title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        @if (item.Status == ClaimStatus.Draft)
+                                        {
+                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <form asp-action="Submit" asp-route-id="@item.Id" method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-success" title="Submit for Approval"
+                                                        onclick="return confirm('Are you sure you want to submit this claim for approval?')">
+                                                    <i class="fas fa-paper-plane"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $('#expenseClaimsTable').DataTable({
+                "paging": true,
+                "lengthChange": true,
+                "searching": true,
+                "ordering": true,
+                "info": true,
+                "autoWidth": false,
+                "responsive": true,
+                "order": [[6, 'desc']]
+            });
+        });
+    </script>
+}
+
+@functions {
+    public string GetStatusBadgeClass(ClaimStatus status)
+    {
+        return status switch
+        {
+            ClaimStatus.Draft => "secondary",
+            ClaimStatus.Submitted => "info",
+            ClaimStatus.Approved => "success",
+            ClaimStatus.Rejected => "danger",
+            ClaimStatus.Paid => "primary",
+            ClaimStatus.Settled => "dark",
+            _ => "secondary"
+        };
+    }
+}

@@ -1,0 +1,228 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model IEnumerable<JobOffer>
+@{
+    ViewData["Title"] = "Offer Management";
+    Layout = "_ATSLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Job Offer Management</h1>
+    <div>
+        <a href="@Url.Action("AssessmentDashboard")" class="btn btn-outline-secondary">
+            <i class="fas fa-clipboard-list me-2"></i>Assessment Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Offer Statistics -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Draft Offers</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(o => o.Status == "Draft")</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-edit fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Sent Offers</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(o => o.Status == "Sent")</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-paper-plane fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Accepted Offers</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(o => o.Status == "Accepted")</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 text-gray-800">
+            <i class="fas fa-file-contract me-2"></i>Active Job Offers
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="border-0">Candidate & Position</th>
+                            <th class="border-0">Offer Details</th>
+                            <th class="border-0">Status</th>
+                            <th class="border-0">Created</th>
+                            <th class="border-0">Last Updated</th>
+                            <th class="border-0 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var offer in Model)
+                        {
+                            var offerData = !string.IsNullOrEmpty(offer.OfferDetails) ?
+                            System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(offer.OfferDetails) :
+                            new Dictionary<string, object>();
+
+                            var statusColor = offer.Status == "Draft" ? "bg-secondary" :
+                            offer.Status == "Sent" ? "bg-warning" :
+                            offer.Status == "Accepted" ? "bg-success" :
+                            offer.Status == "Declined" ? "bg-danger" : "bg-info";
+
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center me-3"
+                                             style="width: 40px; height: 40px;">
+                                            <span class="text-primary fw-bold small">
+                                                @offer.JobApplicant?.FirstName[0]@offer.JobApplicant?.LastName[0]
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0 text-gray-800">@offer.JobApplicant?.FirstName @offer.JobApplicant?.LastName</h6>
+                                            <small class="text-muted">@offer.JobApplicant?.JobOpening?.JobRequisition?.Title</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (offerData.ContainsKey("salary"))
+                                    {
+                                        <div class="text-gray-800">
+                                            <strong>R @Convert.ToDecimal(offerData["salary"]).ToString("N0")</strong>
+                                        </div>
+                                    }
+                                    @if (offerData.ContainsKey("employment_type"))
+                                    {
+                                        <small class="text-muted">@offerData["employment_type"]</small>
+                                    }
+                                    @if (offerData.ContainsKey("start_date"))
+                                    {
+                                        <div class="text-muted small">
+                                            Start: @DateTime.Parse(offerData["start_date"].ToString()).ToString("MMM dd, yyyy")
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @statusColor">@offer.Status</span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">@offer.CreatedAt.ToString("MMM dd, yyyy")</small>
+                                </td>
+                                <td>
+                                    <small class="text-muted">@offer.UpdatedAt.ToString("MMM dd, yyyy")</small>
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <!-- View Offer -->
+                                        <a href="#" class="btn btn-sm btn-outline-primary"
+                                           data-bs-toggle="tooltip" title="View Offer Details">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+
+                                        <!-- Status Management -->
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                    type="button" data-bs-toggle="dropdown">
+                                                <i class="fas fa-cog"></i>
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                @if (offer.Status == "Draft")
+                                                {
+                                                    <li>
+                                                        <form asp-action="UpdateOfferStatus" method="post" class="d-inline">
+                                                            <input type="hidden" name="offerId" value="@offer.Id" />
+                                                            <input type="hidden" name="status" value="Sent" />
+                                                            <button type="submit" class="dropdown-item">
+                                                                <i class="fas fa-paper-plane me-2"></i>Send to Candidate
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                }
+                                                @if (offer.Status == "Sent")
+                                                {
+                                                    <li>
+                                                        <form asp-action="UpdateOfferStatus" method="post" class="d-inline">
+                                                            <input type="hidden" name="offerId" value="@offer.Id" />
+                                                            <input type="hidden" name="status" value="Accepted" />
+                                                            <button type="submit" class="dropdown-item text-success">
+                                                                <i class="fas fa-check me-2"></i>Mark as Accepted
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                    <li>
+                                                        <form asp-action="UpdateOfferStatus" method="post" class="d-inline">
+                                                            <input type="hidden" name="offerId" value="@offer.Id" />
+                                                            <input type="hidden" name="status" value="Declined" />
+                                                            <button type="submit" class="dropdown-item text-danger">
+                                                                <i class="fas fa-times me-2"></i>Mark as Declined
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                }
+                                                @if (offer.Status == "Accepted")
+                                                {
+                                                    <li>
+                                                        <a href="@Url.Action("EmployeeConversions")" class="dropdown-item">
+                                                            <i class="fas fa-user-check me-2"></i>View Onboarding
+                                                        </a>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-file-contract fa-3x text-gray-300 mb-3"></i>
+                <h5 class="text-gray-500">No Active Job Offers</h5>
+                <p class="text-muted">Create job offers from the assessment dashboard.</p>
+                <a href="@Url.Action("AssessmentDashboard")" class="btn btn-primary mt-2">
+                    <i class="fas fa-clipboard-list me-2"></i>Go to Assessments
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Initialize tooltips
+        $(function () {
+            $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+    </script>
+}

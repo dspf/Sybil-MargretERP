@@ -1,0 +1,553 @@
+﻿@using Sybil_MargretERP.Controllers.HRMS
+@model HRMSDashboardViewModel
+
+@{
+    ViewData["Title"] = "HRMS Dashboard";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-tachometer-alt me-2"></i>HRMS Dashboard
+            </h1>
+            <p class="text-muted">Overview of your human resource management system</p>
+        </div>
+        <div class="d-flex gap-2">
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="fas fa-calendar me-1"></i>Last 30 Days
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item timeframe-filter" href="#" data-timeframe="7">Last 7 Days</a></li>
+                    <li><a class="dropdown-item timeframe-filter active" href="#" data-timeframe="30">Last 30 Days</a></li>
+                    <li><a class="dropdown-item timeframe-filter" href="#" data-timeframe="90">Last 90 Days</a></li>
+                    <li><a class="dropdown-item timeframe-filter" href="#" data-timeframe="365">Last Year</a></li>
+                </ul>
+            </div>
+            <button id="refreshStats" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-sync-alt me-1"></i>Refresh
+            </button>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="fas fa-download me-1"></i>Export
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item export-report" href="#" data-type="pdf"><i class="fas fa-file-pdf me-2"></i>PDF Report</a></li>
+                    <li><a class="dropdown-item export-report" href="#" data-type="excel"><i class="fas fa-file-excel me-2"></i>Excel Report</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row" id="statsCards">
+        <!-- Employees Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2 stats-card" data-metric="employees">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Employees
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalEmployees</div>
+                            <div class="text-xs text-muted mt-1">
+                                <i class="fas fa-user-plus me-1 text-success"></i>
+                                <span class="metric-value">@Model.NewEmployeesThisMonth</span> new this month
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0 py-2">
+                    <small class="text-muted">
+                        <i class="fas fa-arrow-up text-success me-1"></i>
+                        <span class="trend-value">5.2%</span> from last month
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leave Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2 stats-card" data-metric="leave">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                On Leave Today
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.OnLeaveToday</div>
+                            <div class="text-xs text-muted mt-1">
+                                <i class="fas fa-clock me-1 text-warning"></i>
+                                <span class="metric-value">@Model.PendingLeaveApprovals</span> pending approvals
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar-alt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0 py-2">
+                    <small class="text-muted">
+                        <i class="fas fa-arrow-down text-danger me-1"></i>
+                        <span class="trend-value">2.1%</span> from last week
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expenses Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2 stats-card" data-metric="expenses">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Expense Claims
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.PendingExpenseClaims</div>
+                            <div class="text-xs text-muted mt-1">
+                                <i class="fas fa-money-bill-wave me-1 text-success"></i>
+                                R <span class="metric-value">@Model.TotalExpenseAmount.ToString("N2")</span> this month
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-receipt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0 py-2">
+                    <small class="text-muted">
+                        <i class="fas fa-arrow-up text-success me-1"></i>
+                        <span class="trend-value">12.5%</span> from last month
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payroll Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2 stats-card" data-metric="payroll">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Final Settlements
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.FinalSettlementsPending</div>
+                            <div class="text-xs text-muted mt-1">
+                                <i class="fas fa-file-invoice-dollar me-1 text-info"></i>
+                                <span class="metric-value">@Model.ReimbursementsPending</span> reimbursements pending
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-file-invoice-dollar fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0 py-2">
+                    <small class="text-muted">
+                        <i class="fas fa-minus text-secondary me-1"></i>
+                        <span class="trend-value">0%</span> change
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts and Additional Content -->
+    <div class="row">
+        <!-- Department Distribution -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-sitemap me-2"></i>Department Distribution
+                    </h6>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-filter"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item chart-filter" href="#" data-chart="department" data-type="employees">By Employee Count</a></li>
+                            <li><a class="dropdown-item chart-filter active" href="#" data-chart="department" data-type="budget">By Budget</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4 pb-2">
+                        <canvas id="departmentChart" width="400" height="200"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small" id="departmentLegend">
+                        @foreach (var dept in Model.DepartmentStats.Take(4))
+                        {
+                            <span class="me-3">
+                                <i class="fas fa-circle text-primary"></i> @dept.DepartmentName
+                            </span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leave Trends -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-chart-line me-2"></i>Leave Trends
+                    </h6>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-calendar"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item chart-filter" href="#" data-chart="leave" data-period="7d">Last 7 Days</a></li>
+                            <li><a class="dropdown-item chart-filter active" href="#" data-chart="leave" data-period="30d">Last 30 Days</a></li>
+                            <li><a class="dropdown-item chart-filter" href="#" data-chart="leave" data-period="90d">Last 90 Days</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-area">
+                        <canvas id="leaveTrendChart" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Recent Activities -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-history me-2"></i>Recent Activities
+                    </h6>
+                    <a asp-controller="EmployeeLifecycle" asp-action="Index" class="btn btn-sm btn-outline-primary">
+                        View All
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="activity-feed">
+                        @foreach (var activity in Model.RecentActivities.Take(6))
+                        {
+                            <div class="activity-item mb-3">
+                                <div class="d-flex align-items-start">
+                                    <div class="activity-icon me-3">
+                                        <i class="@activity.Icon text-@activity.Color"></i>
+                                    </div>
+                                    <div class="activity-content flex-grow-1">
+                                        <div class="activity-text">@activity.Description</div>
+                                        <div class="activity-meta text-muted small">
+                                            <i class="fas fa-clock me-1"></i>
+                                            @activity.Timestamp.ToString("MMM dd, yyyy HH:mm")
+                                        </div>
+                                    </div>
+                                    <div class="activity-badge">
+                                        <span class="badge bg-@activity.Color">@activity.Type</span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Events -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-calendar-check me-2"></i>Upcoming Events
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="upcoming-events">
+                        <div class="event-item mb-3 p-3 border rounded">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">Payroll Processing</h6>
+                                    <p class="text-muted mb-0 small">Monthly payroll cycle</p>
+                                </div>
+                                <div class="text-end">
+                                    <div class="text-warning fw-bold">Due in 2 days</div>
+                                    <small class="text-muted">Dec 25, 2023</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="event-item mb-3 p-3 border rounded">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">Performance Reviews</h6>
+                                    <p class="text-muted mb-0 small">Q4 Performance assessments</p>
+                                </div>
+                                <div class="text-end">
+                                    <div class="text-info fw-bold">Starts next week</div>
+                                    <small class="text-muted">Jan 01, 2024</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="event-item mb-3 p-3 border rounded">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">Tax Filing Deadline</h6>
+                                    <p class="text-muted mb-0 small">Annual tax documentation</p>
+                                </div>
+                                <div class="text-end">
+                                    <div class="text-success fw-bold">Due in 30 days</div>
+                                    <small class="text-muted">Jan 31, 2024</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-bolt me-2"></i>Quick Actions
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 col-6 mb-3">
+                            <a asp-controller="EmployeeLifecycle" asp-action="Create" class="btn btn-outline-primary w-100 quick-action-btn">
+                                <i class="fas fa-user-plus me-2"></i>Add Employee
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <a asp-controller="ExpenseManagement" asp-action="Create" class="btn btn-outline-success w-100 quick-action-btn">
+                                <i class="fas fa-plus-circle me-2"></i>New Expense
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <a asp-controller="LeaveManagement" asp-action="CreateLeaveApplication" class="btn btn-outline-info w-100 quick-action-btn">
+                                <i class="fas fa-calendar-plus me-2"></i>Apply Leave
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <a asp-controller="Payroll" asp-action="FinalSettlements" class="btn btn-outline-warning w-100 quick-action-btn">
+                                <i class="fas fa-file-invoice-dollar me-2"></i>Final Settlements
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        $(document).ready(function() {
+            // Initialize charts
+            var departmentData = @Html.Raw(Json.Serialize(Model.DepartmentStats));
+            initializeDepartmentChart(departmentData);
+            initializeLeaveTrendChart();
+
+            // Refresh stats button
+            $('#refreshStats').click(function() {
+                refreshDashboardData();
+            });
+
+            // Timeframe filter
+            $('.timeframe-filter').click(function(e) {
+                e.preventDefault();
+                $('.timeframe-filter').removeClass('active');
+                $(this).addClass('active');
+                refreshDashboardData();
+            });
+
+            // Chart filters
+            $('.chart-filter').click(function(e) {
+                e.preventDefault();
+                var chartType = $(this).data('chart');
+                var filterType = $(this).data('type') || $(this).data('period');
+
+                $('.chart-filter[data-chart="' + chartType + '"]').removeClass('active');
+                $(this).addClass('active');
+
+                updateChart(chartType, filterType);
+            });
+
+            // Export reports
+            $('.export-report').click(function(e) {
+                e.preventDefault();
+                var exportType = $(this).data('type');
+                exportDashboardReport(exportType);
+            });
+
+            // Quick action buttons animation
+            $('.quick-action-btn').hover(
+                function() {
+                    $(this).addClass('shadow-sm');
+                },
+                function() {
+                    $(this).removeClass('shadow-sm');
+                }
+            );
+
+            function refreshDashboardData() {
+                var btn = $('#refreshStats');
+                var originalHtml = btn.html();
+                var timeframe = $('.timeframe-filter.active').data('timeframe');
+
+                btn.html('<i class="fas fa-spinner fa-spin me-1"></i>Refreshing...').prop('disabled', true);
+
+                // Simulate API call
+                setTimeout(function() {
+                    // Update stats with animation
+                    $('.stats-card').each(function() {
+                        var card = $(this);
+                        var metric = card.data('metric');
+                        var currentValue = parseInt(card.find('.h5').text());
+                        var newValue = currentValue + Math.floor(Math.random() * 5) - 2;
+
+                        // Animate value change
+                        animateValue(card.find('.h5')[0], currentValue, newValue, 1000);
+                        card.find('.h5').text(newValue);
+                    });
+
+                    btn.html(originalHtml).prop('disabled', false);
+                    showToast('Dashboard updated successfully!', 'success');
+                }, 1500);
+            }
+
+            function animateValue(element, start, end, duration) {
+                var range = end - start;
+                var current = start;
+                var increment = end > start ? 1 : -1;
+                var stepTime = Math.abs(Math.floor(duration / range));
+                var timer = setInterval(function() {
+                    current += increment;
+                    element.innerHTML = current;
+                    if (current == end) {
+                        clearInterval(timer);
+                    }
+                }, stepTime);
+            }
+
+            function initializeDepartmentChart(data) {
+                var ctx = document.getElementById('departmentChart').getContext('2d');
+                window.departmentChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.map(d => d.departmentName),
+                        datasets: [{
+                            data: data.map(d => d.employeeCount),
+                            backgroundColor: [
+                                '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e',
+                                '#e74a3b', '#858796', '#5a5c69', '#2e59d9'
+                            ],
+                            hoverBackgroundColor: [
+                                '#2e59d9', '#17a673', '#2c9faf', '#f4b619',
+                                '#e02d1b', '#707384', '#4a4c5a', '#2541b8'
+                            ],
+                            hoverBorderColor: "rgba(234, 236, 244, 1)",
+                        }]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        tooltips: {
+                            backgroundColor: "rgb(255,255,255)",
+                            bodyFontColor: "#858796",
+                            borderColor: '#dddfeb',
+                            borderWidth: 1,
+                            xPadding: 15,
+                            yPadding: 15,
+                            displayColors: false,
+                            caretPadding: 10,
+                        },
+                        legend: {
+                            display: false
+                        },
+                        cutoutPercentage: 70,
+                    }
+                });
+            }
+
+            function initializeLeaveTrendChart() {
+                var ctx = document.getElementById('leaveTrendChart').getContext('2d');
+                window.leaveTrendChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                        datasets: [{
+                            label: 'Leave Applications',
+                            data: [12, 19, 15, 22, 18, 25, 30, 28, 22, 19, 25, 30],
+                            borderColor: '#4e73df',
+                            backgroundColor: 'rgba(78, 115, 223, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }, {
+                            label: 'Approved Leave',
+                            data: [10, 15, 12, 18, 16, 22, 25, 24, 20, 16, 21, 26],
+                            borderColor: '#1cc88a',
+                            backgroundColor: 'rgba(28, 200, 138, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    precision: 0
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function updateChart(chartType, filterType) {
+                // In a real application, this would fetch new data from the server
+                showToast('Chart updated: ' + chartType + ' - ' + filterType, 'info');
+            }
+
+            function exportDashboardReport(type) {
+                // In a real application, this would generate and download the report
+                showToast('Exporting ' + type.toUpperCase() + ' report...', 'info');
+                setTimeout(() => {
+                    showToast(type.toUpperCase() + ' report downloaded successfully!', 'success');
+                }, 2000);
+            }
+
+            function showToast(message, type) {
+                var toast = $('<div class="alert alert-' + type + ' alert-dismissible fade show position-fixed" style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">' +
+                    '<i class="fas ' + (type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle') + ' me-2"></i>' + message +
+                    '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                    '</div>');
+                $('body').append(toast);
+                setTimeout(function() {
+                    toast.alert('close');
+                }, 4000);
+            }
+
+            // Auto-refresh every 5 minutes
+            setInterval(function() {
+                if (!$('#refreshStats').prop('disabled')) {
+                    refreshDashboardData();
+                }
+            }, 300000); // 5 minutes
+        });
+    </script>
+}

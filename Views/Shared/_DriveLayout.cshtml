@@ -1,0 +1,1299 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Sybil Drive</title>
+
+    <!-- Frappe Drive Style CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Frappe Drive Style CSS */
+        :root {
+            --primary-color: #2490ef;
+            --primary-dark: #1a73e8;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --info-color: #17a2b8;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+            --sidebar-width: 280px;
+            --sidebar-collapsed-width: 70px;
+            --header-height: 64px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f5f7fa;
+            color: #2e384d;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .drive-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Styles */
+        .drive-sidebar {
+            width: var(--sidebar-width);
+            background: white;
+            border-right: 1px solid #e5e9f2;
+            display: flex;
+            flex-direction: column;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.08);
+            z-index: 1000;
+        }
+
+            .drive-sidebar.collapsed {
+                width: var(--sidebar-collapsed-width);
+            }
+
+                .drive-sidebar.collapsed .logo span,
+                .drive-sidebar.collapsed .nav-item span,
+                .drive-sidebar.collapsed .nav-section-header,
+                .drive-sidebar.collapsed .user-info,
+                .drive-sidebar.collapsed .storage-text {
+                    display: none;
+                }
+
+        .sidebar-header {
+            padding: 1.5rem 1.25rem;
+            border-bottom: 1px solid #e5e9f2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--primary-color);
+        }
+
+            .logo i {
+                font-size: 1.5rem;
+            }
+
+        .sidebar-toggle {
+            background: none;
+            border: none;
+            color: var(--secondary-color);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+            .sidebar-toggle:hover {
+                background-color: #f8f9fa;
+            }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 1rem 0;
+            overflow-y: auto;
+        }
+
+        .nav-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .nav-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1.25rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--secondary-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-action {
+            background: none;
+            border: none;
+            color: var(--secondary-color);
+            cursor: pointer;
+            padding: 0.25rem;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+            .nav-action:hover {
+                background-color: #f8f9fa;
+                color: var(--primary-color);
+            }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1.25rem;
+            color: var(--secondary-color);
+            text-decoration: none;
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+        }
+
+            .nav-item:hover {
+                background-color: #f8f9fa;
+                color: var(--primary-color);
+            }
+
+            .nav-item.active {
+                background-color: #e3f2fd;
+                color: var(--primary-color);
+                border-left-color: var(--primary-color);
+                font-weight: 500;
+            }
+
+            .nav-item i {
+                width: 20px;
+                text-align: center;
+            }
+
+        .sidebar-footer {
+            border-top: 1px solid #e5e9f2;
+            padding: 1.25rem;
+        }
+
+        .storage-info {
+            margin-bottom: 1rem;
+        }
+
+        .storage-progress {
+            font-size: 0.875rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background-color: #e9ecef;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+
+            .progress-bar.large {
+                height: 8px;
+            }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--primary-dark));
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .storage-text {
+            color: var(--secondary-color);
+            font-size: 0.75rem;
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            overflow: hidden;
+            background-color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+            .user-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        .user-info {
+            flex: 1;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .user-email {
+            font-size: 0.75rem;
+            color: var(--secondary-color);
+        }
+
+        .user-actions {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        /* Main Content Styles */
+        .drive-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .drive-header {
+            height: var(--header-height);
+            background: white;
+            border-bottom: 1px solid #e5e9f2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-left {
+            flex: 1;
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .breadcrumb-item {
+            color: var(--secondary-color);
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+            .breadcrumb-item:hover {
+                color: var(--primary-color);
+            }
+
+        .breadcrumb-separator {
+            color: var(--secondary-color);
+        }
+
+        .header-center {
+            flex: 2;
+            display: flex;
+            justify-content: center;
+        }
+
+        .search-box {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+        }
+
+            .search-box i {
+                position: absolute;
+                left: 1rem;
+                top: 50%;
+                transform: translateY(-50%);
+                color: var(--secondary-color);
+            }
+
+            .search-box input {
+                width: 100%;
+                padding: 0.75rem 1rem 0.75rem 2.5rem;
+                border: 1px solid #e5e9f2;
+                border-radius: 8px;
+                background-color: #f8f9fa;
+                transition: all 0.2s ease;
+                font-size: 0.875rem;
+            }
+
+                .search-box input:focus {
+                    outline: none;
+                    border-color: var(--primary-color);
+                    background-color: white;
+                    box-shadow: 0 0 0 3px rgba(36, 144, 239, 0.1);
+                }
+
+        .search-clear {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--secondary-color);
+            cursor: pointer;
+            display: none;
+        }
+
+        .header-right {
+            flex: 1;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .btn-icon {
+            background: none;
+            border: none;
+            color: var(--secondary-color);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+            .btn-icon:hover {
+                background-color: #f8f9fa;
+                color: var(--primary-color);
+            }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+            .btn-primary:hover {
+                background-color: var(--primary-dark);
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(36, 144, 239, 0.3);
+            }
+
+        .btn-secondary {
+            background-color: white;
+            color: var(--secondary-color);
+            border: 1px solid #e5e9f2;
+        }
+
+            .btn-secondary:hover {
+                background-color: #f8f9fa;
+                border-color: var(--primary-color);
+                color: var(--primary-color);
+            }
+
+        /* Dropdown Styles */
+        .dropdown {
+            position: relative;
+        }
+
+        .dropdown-toggle::after {
+            margin-left: 0.5rem;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border: 1px solid #e5e9f2;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            padding: 0.5rem;
+            min-width: 200px;
+            z-index: 1000;
+            display: none;
+        }
+
+            .dropdown-menu.show {
+                display: block;
+            }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            color: var(--secondary-color);
+            text-decoration: none;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+        }
+
+            .dropdown-item:hover {
+                background-color: #f8f9fa;
+                color: var(--primary-color);
+            }
+
+        /* Main Content */
+        .drive-content {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        /* Alert Styles */
+        .alert {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem 1.25rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            font-size: 0.875rem;
+        }
+
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        /* Dashboard Styles */
+        .dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .welcome-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .welcome-content h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--dark-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .welcome-content p {
+            color: var(--secondary-color);
+            font-size: 1.1rem;
+        }
+
+        .storage-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            min-width: 250px;
+        }
+
+        .storage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+            .storage-header h3 {
+                font-size: 1rem;
+                font-weight: 600;
+            }
+
+        .storage-percentage {
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+
+        .storage-details {
+            font-size: 0.875rem;
+            opacity: 0.9;
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+
+            .quick-actions h2 {
+                margin-bottom: 1.5rem;
+                font-size: 1.5rem;
+                font-weight: 600;
+            }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        .action-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1.5rem 1rem;
+            background: #f8f9fa;
+            border: 2px dashed #e5e9f2;
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--secondary-color);
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+            .action-item:hover {
+                border-color: var(--primary-color);
+                color: var(--primary-color);
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            }
+
+        .action-icon {
+            width: 60px;
+            height: 60px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        /* Section Styles */
+        .section {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+            .section-header h2 {
+                font-size: 1.5rem;
+                font-weight: 600;
+            }
+
+        .section-action {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+
+            .section-action:hover {
+                text-decoration: underline;
+            }
+
+        /* File Grid View */
+        .file-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 1rem;
+        }
+
+        .file-item {
+            background: white;
+            border: 1px solid #e5e9f2;
+            border-radius: 12px;
+            padding: 1.25rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+            .file-item:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+                border-color: var(--primary-color);
+            }
+
+        .file-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.75rem;
+            color: var(--primary-color);
+        }
+
+            .file-icon.folder {
+                color: #ffb300;
+            }
+
+        .file-name {
+            font-weight: 500;
+            font-size: 0.875rem;
+            margin-bottom: 0.25rem;
+            word-break: break-word;
+        }
+
+        .file-meta {
+            font-size: 0.75rem;
+            color: var(--secondary-color);
+        }
+
+        .file-actions {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .file-item:hover .file-actions {
+            opacity: 1;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 2rem;
+            color: var(--secondary-color);
+        }
+
+            .empty-state i {
+                font-size: 4rem;
+                margin-bottom: 1rem;
+                opacity: 0.5;
+            }
+
+            .empty-state h3 {
+                font-size: 1.25rem;
+                margin-bottom: 0.5rem;
+                color: var(--dark-color);
+            }
+
+        /* Upload Styles */
+        .upload-area {
+            border: 2px dashed #e5e9f2;
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: #fafbfc;
+        }
+
+            .upload-area:hover,
+            .upload-area.dragover {
+                border-color: var(--primary-color);
+                background-color: #f0f7ff;
+            }
+
+            .upload-area i {
+                font-size: 3rem;
+                color: var(--primary-color);
+                margin-bottom: 1rem;
+            }
+
+        .upload-files {
+            margin-top: 1rem;
+        }
+
+        .upload-file-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: white;
+            border: 1px solid #e5e9f2;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+
+            .upload-file-item i {
+                color: var(--primary-color);
+            }
+
+        /* Modal Styles */
+        .modal-content {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            border-bottom: 1px solid #e5e9f2;
+            padding: 1.5rem;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            border-top: 1px solid #e5e9f2;
+            padding: 1rem 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+            .form-group label {
+                display: block;
+                margin-bottom: 0.5rem;
+                font-weight: 500;
+                color: var(--dark-color);
+            }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #e5e9f2;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+        }
+
+            .form-control:focus {
+                outline: none;
+                border-color: var(--primary-color);
+                box-shadow: 0 0 0 3px rgba(36, 144, 239, 0.1);
+            }
+
+        /* Responsive Design */
+        @@media (max-width: 768px) {
+            .drive-sidebar {
+                position: fixed;
+                left: -100%;
+                top: 0;
+                bottom: 0;
+                z-index: 1000;
+            }
+
+                .drive-sidebar.show {
+                    left: 0;
+                }
+
+            .drive-main {
+                margin-left: 0;
+            }
+
+            .file-grid {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            }
+
+            .header-center {
+                display: none;
+            }
+
+            .welcome-section {
+                flex-direction: column;
+                gap: 1.5rem;
+                text-align: center;
+            }
+
+            .action-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* Context Menu */
+        .context-menu {
+            position: fixed;
+            background: white;
+            border: 1px solid #e5e9f2;
+            border-radius: 8px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            padding: 0.5rem;
+            min-width: 180px;
+            z-index: 1001;
+            display: none;
+        }
+
+        .context-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            color: var(--secondary-color);
+            text-decoration: none;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+        }
+
+            .context-menu-item:hover {
+                background-color: #f8f9fa;
+                color: var(--primary-color);
+            }
+
+            .context-menu-item.danger {
+                color: var(--danger-color);
+            }
+
+                .context-menu-item.danger:hover {
+                    background-color: #f8d7da;
+                }
+    </style>
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <div class="drive-container">
+        <!-- Sidebar -->
+        <div class="drive-sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-cloud"></i>
+                    <span>Sybil Drive</span>
+                </div>
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <a href="@Url.Action("Index", "Dashboard")" class="nav-item @(ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")">
+                        <i class="fas fa-home"></i>
+                        <span>Home</span>
+                    </a>
+                    <a href="@Url.Action("Recent", "Drive")" class="nav-item @(ViewContext.RouteData.Values["action"]?.ToString() == "Recent" ? "active" : "")">
+                        <i class="fas fa-clock"></i>
+                        <span>Recent</span>
+                    </a>
+                    <a href="@Url.Action("Favourites", "Drive")" class="nav-item @(ViewContext.RouteData.Values["action"]?.ToString() == "Favourites" ? "active" : "")">
+                        <i class="fas fa-star"></i>
+                        <span>Favorites</span>
+                    </a>
+                    <a href="@Url.Action("Public", "Share")" class="nav-item @(ViewContext.RouteData.Values["action"]?.ToString() == "SharedWithMe" ? "active" : "")">
+                        <i class="fas fa-share-alt"></i>
+                        <span>Shared with me</span>
+                    </a>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-header">
+                        <span>Workspaces</span>
+                        <button class="nav-action" title="New Workspace">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <!-- Workspace items would be dynamically loaded -->
+                </div>
+
+                <div class="nav-section">
+                    <a href="@Url.Action("Trash", "Drive")" class="nav-item @(ViewContext.RouteData.Values["action"]?.ToString() == "Trash" ? "active" : "")">
+                        <i class="fas fa-trash"></i>
+                        <span>Trash</span>
+                    </a>
+                </div>
+            </nav>
+
+           
+        </div>
+
+        <!-- Main Content -->
+        <div class="drive-main">
+            <!-- Top Header -->
+            <header class="drive-header">
+                <div class="header-left">
+                    <div class="breadcrumb">
+                        @await RenderSectionAsync("Breadcrumb", required: false)
+                    </div>
+                </div>
+
+                <div class="header-center">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="globalSearch" placeholder="Search files and folders..." />
+                        <button class="search-clear" id="searchClear">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="header-right">
+                    <div class="header-actions">
+                        <button class="btn-icon" id="viewToggle" title="Toggle View">
+                            <i class="fas fa-th"></i>
+                        </button>
+                        <button class="btn-icon" id="sortToggle" title="Sort Options">
+                            <i class="fas fa-sort-amount-down"></i>
+                        </button>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary" id="uploadTrigger">
+                                <i class="fas fa-upload"></i>
+                                <span>Upload</span>
+                            </button>
+                            <div class="dropdown">
+                                <button class="btn btn-secondary dropdown-toggle" id="newItemDropdown">
+                                    <i class="fas fa-plus"></i>
+                                    <span>New</span>
+                                </button>
+                                <div class="dropdown-menu">
+                                    <a href="#" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#createFolderModal">
+                                        <i class="fas fa-folder"></i>
+                                        New Folder
+                                    </a>
+                                    <a href="#" class="dropdown-item">
+                                        <i class="fas fa-file"></i>
+                                        New Document
+                                    </a>
+                                    <a href="#" class="dropdown-item">
+                                        <i class="fas fa-file-spreadsheet"></i>
+                                        New Spreadsheet
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content Area -->
+            <main class="drive-content">
+                <!-- Alert Messages -->
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i>
+                        @TempData["SuccessMessage"]
+                    </div>
+                }
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-error">
+                        <i class="fas fa-exclamation-circle"></i>
+                        @TempData["ErrorMessage"]
+                    </div>
+                }
+
+                <!-- Create Folder Modal -->
+                <div class="modal fade" id="createFolderModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Create New Folder</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form id="createFolderForm" asp-action="CreateFolder" asp-controller="Drive" method="post">
+                                <div class="modal-body">
+                                    <div class="form-group">
+                                        <label for="folderName">Folder Name</label>
+                                        <input type="text" class="form-control" id="folderName" name="FolderName" required>
+                                        <input type="hidden" name="ParentFolderId" value="@(Model?.CurrentFolderId ?? null)">
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary">Create Folder</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Upload Files Modal -->
+                <div class="modal fade" id="uploadModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Upload Files</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form id="uploadForm" asp-action="UploadFile" asp-controller="Drive" method="post" enctype="multipart/form-data">
+                                <div class="modal-body">
+                                    <div class="upload-area" id="uploadArea">
+                                        <i class="fas fa-cloud-upload-alt"></i>
+                                        <h4>Drop files here or click to upload</h4>
+                                        <p>Maximum file size: 100MB</p>
+                                        <input type="file" id="fileInput" name="File" multiple style="display: none;">
+                                        <input type="hidden" name="ParentFolderId" value="@(Model?.CurrentFolderId ?? null)">
+                                    </div>
+                                    <div id="uploadFiles" class="upload-files"></div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary" id="uploadButton" disabled>Upload Files</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- File Actions Context Menu -->
+                <div class="context-menu" id="contextMenu">
+                    <button class="context-menu-item" onclick="downloadFile()">
+                        <i class="fas fa-download"></i>
+                        Download
+                    </button>
+                    <button class="context-menu-item" onclick="shareFile()">
+                        <i class="fas fa-share"></i>
+                        Share
+                    </button>
+                    <button class="context-menu-item" onclick="renameFile()">
+                        <i class="fas fa-edit"></i>
+                        Rename
+                    </button>
+                    <button class="context-menu-item" onclick="toggleFavorite()">
+                        <i class="fas fa-star"></i>
+                        Toggle Favorite
+                    </button>
+                    <hr style="margin: 0.25rem 0;">
+                    <button class="context-menu-item danger" onclick="deleteFile()">
+                        <i class="fas fa-trash"></i>
+                        Move to Trash
+                    </button>
+                </div>
+
+                <!-- Render Body -->
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+  
+
+    <!-- Scripts -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+    <script>
+              // Initialize Drive functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize sidebar toggle
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const sidebar = document.querySelector('.drive-sidebar');
+
+            if (sidebarToggle && sidebar) {
+                sidebarToggle.addEventListener('click', function() {
+                    sidebar.classList.toggle('collapsed');
+                });
+            }
+
+            // Initialize search functionality
+            const globalSearch = document.getElementById('globalSearch');
+            const searchClear = document.getElementById('searchClear');
+
+            if (globalSearch && searchClear) {
+                globalSearch.addEventListener('input', function() {
+                    searchClear.style.display = this.value ? 'block' : 'none';
+                });
+
+                searchClear.addEventListener('click', function() {
+                    globalSearch.value = '';
+                    searchClear.style.display = 'none';
+                    globalSearch.dispatchEvent(new Event('input'));
+                });
+            }
+
+            // Upload functionality
+            const uploadTrigger = document.getElementById('uploadTrigger');
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+
+            if (uploadTrigger) {
+                uploadTrigger.addEventListener('click', function() {
+                    const uploadModal = new bootstrap.Modal(document.getElementById('uploadModal'));
+                    uploadModal.show();
+                });
+            }
+
+            if (uploadArea && fileInput) {
+                uploadArea.addEventListener('click', function() {
+                    fileInput.click();
+                });
+
+                uploadArea.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    uploadArea.classList.add('dragover');
+                });
+
+                uploadArea.addEventListener('dragleave', function() {
+                    uploadArea.classList.remove('dragover');
+                });
+
+                uploadArea.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    uploadArea.classList.remove('dragover');
+                    fileInput.files = e.dataTransfer.files;
+                    updateFileList();
+                });
+
+                fileInput.addEventListener('change', updateFileList);
+            }
+
+            function updateFileList() {
+                const files = fileInput?.files;
+                const uploadFiles = document.getElementById('uploadFiles');
+                const uploadButton = document.getElementById('uploadButton');
+
+                if (!uploadFiles || !uploadButton) return;
+
+                uploadFiles.innerHTML = '';
+
+                if (files && files.length > 0) {
+                    uploadButton.disabled = false;
+                    for (let file of files) {
+                        const fileElement = document.createElement('div');
+                        fileElement.className = 'upload-file-item';
+                        fileElement.innerHTML = `
+                            <i class="fas fa-file"></i>
+                            <span>${file.name}</span>
+                            <small>(${(file.size / 1024 / 1024).toFixed(2)} MB)</small>
+                        `;
+                        uploadFiles.appendChild(fileElement);
+                    }
+                } else {
+                    uploadButton.disabled = true;
+                }
+            }
+
+            // Dropdown functionality
+            const newItemDropdown = document.getElementById('newItemDropdown');
+            const dropdownMenu = document.querySelector('.dropdown-menu');
+
+            if (newItemDropdown && dropdownMenu) {
+                newItemDropdown.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropdownMenu.classList.toggle('show');
+                });
+
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function(e) {
+                    if (!newItemDropdown.contains(e.target) && !dropdownMenu.contains(e.target)) {
+                        dropdownMenu.classList.remove('show');
+                    }
+                });
+            }
+
+            // Create folder modal trigger
+            const createFolderLinks = document.querySelectorAll('[data-bs-target="#createFolderModal"]');
+            createFolderLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const modal = new bootstrap.Modal(document.getElementById('createFolderModal'));
+                    modal.show();
+                });
+            });
+        });
+
+        // File actions functions
+        function showFileActions(fileId) {
+            const contextMenu = document.getElementById('contextMenu');
+            if (contextMenu) {
+                contextMenu.style.display = 'block';
+                contextMenu.dataset.fileId = fileId;
+
+                // Position near the clicked element
+                const rect = event.target.getBoundingClientRect();
+                contextMenu.style.left = rect.right + 'px';
+                contextMenu.style.top = rect.top + 'px';
+            }
+        }
+
+        function downloadFile() {
+            const fileId = document.getElementById('contextMenu').dataset.fileId;
+            window.location.href = `/Drive/Download/${fileId}`;
+            hideContextMenu();
+        }
+
+        function shareFile() {
+            const fileId = document.getElementById('contextMenu').dataset.fileId;
+            window.location.href = `/Share/Index/${fileId}`;
+            hideContextMenu();
+        }
+
+        function renameFile() {
+            const fileId = document.getElementById('contextMenu').dataset.fileId;
+            const newName = prompt('Enter new name:');
+            if (newName) {
+                // Call your rename API
+                fetch(`/Drive/Rename/${fileId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ newName: newName })
+                }).then(response => response.json())
+                  .then(data => {
+                      if (data.success) {
+                          location.reload();
+                      } else {
+                          alert('Error: ' + data.error);
+                      }
+                  });
+            }
+            hideContextMenu();
+        }
+
+        function hideContextMenu() {
+            const contextMenu = document.getElementById('contextMenu');
+            if (contextMenu) {
+                contextMenu.style.display = 'none';
+            }
+        }
+
+        // Hide context menu when clicking elsewhere
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.file-actions') && !e.target.closest('#contextMenu')) {
+                hideContextMenu();
+            }
+        });
+    </script>
+</body>
+</html>

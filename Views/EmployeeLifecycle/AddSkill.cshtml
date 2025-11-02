@@ -1,0 +1,250 @@
+﻿@model Sybil_MargretERP.Models.HRMS.EmployeeSkill
+@{
+    ViewData["Title"] = "Add Skill";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var employeeId = ViewBag.EmployeeId;
+    var skills = ViewBag.Skills as SelectList;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })">Employee Details</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Skills", new { id = employeeId })">Skills</a></li>
+                    <li class="breadcrumb-item active">Add Skill</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>Add Skill
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="AddSkill" method="post">
+                        <input type="hidden" asp-for="EmployeeId" value="@employeeId" />
+
+                        <div class="row g-3">
+                            <!-- Skill Selection -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-tools me-2"></i>Skill Information
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-12">
+                                                <label asp-for="SkillId" class="form-label required">Select Skill</label>
+                                                <select asp-for="SkillId" asp-items="skills" class="form-select">
+                                                    <option value="">Select a Skill</option>
+                                                </select>
+                                                <span asp-validation-for="SkillId" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Proficiency & Experience -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-chart-line me-2"></i>Proficiency & Experience
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label asp-for="ProficiencyLevels" class="form-label required">Proficiency Level</label>
+                                                <input asp-for="ProficiencyLevels" type="range" class="form-range" min="1" max="10" step="1"
+                                                       oninput="updateProficiencyValue(this.value)" />
+                                                <div class="d-flex justify-content-between">
+                                                    <small class="text-muted">Beginner</small>
+                                                    <small class="text-muted">Expert</small>
+                                                </div>
+                                                <div class="text-center mt-2">
+                                                    <span id="proficiencyValue" class="fw-bold text-primary">5</span>
+                                                    <span class="text-muted">/10 - </span>
+                                                    <span id="proficiencyText" class="fw-medium">Developing</span>
+                                                </div>
+                                                <span asp-validation-for="ProficiencyLevels" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="YearsOfExperience" class="form-label required">Years of Experience</label>
+                                                <input asp-for="YearsOfExperience" type="number" class="form-control" min="0" max="50" step="0.5" />
+                                                <span asp-validation-for="YearsOfExperience" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="LastUsedDate" class="form-label">Last Used Date</label>
+                                                <input asp-for="LastUsedDate" type="date" class="form-control" />
+                                                <span asp-validation-for="LastUsedDate" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Certification Details -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-certificate me-2"></i>Certification Details
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-12">
+                                                <div class="form-check">
+                                                    <input asp-for="IsCertified" class="form-check-input" type="checkbox" id="isCertifiedCheck" />
+                                                    <label asp-for="IsCertified" class="form-check-label fw-medium">
+                                                        This skill is certified
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6" id="certificationAuthorityField" style="display: none;">
+                                                <label asp-for="CertificationAuthoritys" class="form-label">Certification Authority</label>
+                                                <input asp-for="CertificationAuthoritys" class="form-control" placeholder="e.g., Microsoft, AWS, PMI" />
+                                                <span asp-validation-for="CertificationAuthoritys" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6" id="certificationDateField" style="display: none;">
+                                                <label asp-for="CertificationDate" class="form-label">Certification Date</label>
+                                                <input asp-for="CertificationDate" type="date" class="form-control" />
+                                                <span asp-validation-for="CertificationDate" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Additional Information -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-comment me-2"></i>Additional Information
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-12">
+                                                <label asp-for="Comments" class="form-label">Comments</label>
+                                                <textarea asp-for="Comments" class="form-control" rows="3" placeholder="Additional notes about this skill, projects used in, etc."></textarea>
+                                                <span asp-validation-for="Comments" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <a href="@Url.Action("Skills", new { id = employeeId })" class="btn btn-outline-secondary">
+                                        <i class="fas fa-arrow-left me-2"></i>Back to Skills
+                                    </a>
+                                    <div>
+                                        <button type="reset" class="btn btn-outline-danger me-2">
+                                            <i class="fas fa-undo me-2"></i>Reset
+                                        </button>
+                                        <button type="submit" class="btn btn-primary" id="submitButton">
+                                            <i class="fas fa-save me-2"></i>Save Skill
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function updateProficiencyValue(value) {
+            document.getElementById('proficiencyValue').textContent = value;
+
+            const proficiencyText = document.getElementById('proficiencyText');
+            switch(parseInt(value)) {
+                case 10: proficiencyText.textContent = 'Expert'; break;
+                case 9: proficiencyText.textContent = 'Advanced'; break;
+                case 8: proficiencyText.textContent = 'Proficient'; break;
+                case 7: proficiencyText.textContent = 'Competent'; break;
+                case 6: proficiencyText.textContent = 'Intermediate'; break;
+                case 5: proficiencyText.textContent = 'Developing'; break;
+                default: proficiencyText.textContent = 'Beginner'; break;
+            }
+        }
+
+        $(document).ready(function () {
+            // Initialize proficiency slider
+            updateProficiencyValue(5);
+
+            // Toggle certification fields
+            $('#isCertifiedCheck').change(function() {
+                if (this.checked) {
+                    $('#certificationAuthorityField').show();
+                    $('#certificationDateField').show();
+                } else {
+                    $('#certificationAuthorityField').hide();
+                    $('#certificationDateField').hide();
+                }
+            });
+
+            // Form submission
+            $('form').on('submit', function () {
+                if ($(this).valid()) {
+                    $('#submitButton').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Saving...');
+                }
+            });
+        });
+    </script>
+
+    <style>
+        .required::after {
+            content: " *";
+            color: #dc3545;
+        }
+
+        .skill-icon {
+            width: 50px;
+            text-align: center;
+        }
+
+        .form-range {
+            height: 40px;
+        }
+
+            .form-range::-webkit-slider-thumb {
+                background: #3a7bd5;
+            }
+
+            .form-range::-moz-range-thumb {
+                background: #3a7bd5;
+            }
+
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: #495057;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+}

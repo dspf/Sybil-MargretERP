@@ -1,0 +1,307 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model List<JobOffer>
+@{
+    ViewData["Title"] = "Offer Approval Queue";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-6">
+    <div>
+        <h1 class="h3 mb-2 text-gray-800">Offer Approval Queue</h1>
+        <p class="text-muted">Review and approve pending job offers</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="OfferManagement" class="btn btn-outline-secondary">
+            <i class="fas fa-list me-2"></i>All Offers
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-tasks me-2"></i>Pending Approval (@Model.Count)
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th class="border-0">Candidate</th>
+                            <th class="border-0">Position</th>
+                            <th class="border-0">Compensation</th>
+                            <th class="border-0">Status</th>
+                            <th class="border-0">Created</th>
+                            <th class="border-0 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var offer in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="user-avatar me-3">
+                                            @offer.JobApplicant?.FullName?.Substring(0, 1).ToUpper()
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold">@offer.JobApplicant?.FullName</div>
+                                            <small class="text-muted">@offer.JobApplicant?.Email</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="fw-medium">@offer.JobApplicant?.JobOpening?.JobRequisition?.Title</div>
+                                    <small class="text-muted">@offer.JobApplicant?.JobOpening?.JobRequisition?.Department</small>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">
+                                        @if (offer.SalaryAmount.HasValue)
+                                        {
+                                            if (offer.CurrencyCode == "ZAR")
+                                            {
+                                                <text>R @offer.SalaryAmount.Value.ToString("N0")</text>
+                                            }
+                                            else
+                                            {
+                                                <text>@offer.SalaryAmount.Value.ToString("N0") @offer.CurrencyCode</text>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Not set</span>
+                                        }
+                                    </div>
+                                    <small class="text-muted">
+                                        @if (offer.AnnualCTC.HasValue)
+                                        {
+                                            if (offer.CurrencyCode == "ZAR")
+                                            {
+                                                <text>CTC: R @offer.AnnualCTC.Value.ToString("N0")</text>
+                                            }
+                                            else
+                                            {
+                                                <text>CTC: @offer.AnnualCTC.Value.ToString("N0") @offer.CurrencyCode</text>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <text>CTC: Not set</text>
+                                        }
+                                    </small>
+                                </td>
+                                <td>
+                                    @if (offer.Status == "Draft")
+                                    {
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary">Draft</span>
+                                    }
+                                    else if (offer.Status == "PendingApproval")
+                                    {
+                                        <span class="badge bg-warning bg-opacity-10 text-warning">Pending Approval</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="text-sm">@offer.CreatedAt.ToString("dd MMM yyyy")</div>
+                                    <small class="text-muted">by @offer.PreparedBy</small>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-2">
+                                        @if (offer.Status == "Draft")
+                                        {
+                                            <form asp-action="SubmitForApproval" method="post" class="d-inline">
+                                                <input type="hidden" name="offerId" value="@offer.Id" />
+                                                <button type="submit" class="btn btn-primary btn-sm">
+                                                    <i class="fas fa-paper-plane me-1"></i>Submit
+                                                </button>
+                                            </form>
+                                        }
+                                        else if (offer.Status == "PendingApproval")
+                                        {
+                                            <button type="button" class="btn btn-success btn-sm"
+                                                    data-bs-toggle="modal" data-bs-target="#approveModal-@offer.Id">
+                                                <i class="fas fa-check me-1"></i>Approve
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                                    data-bs-toggle="modal" data-bs-target="#rejectModal-@offer.Id">
+                                                <i class="fas fa-times me-1"></i>Reject
+                                            </button>
+                                        }
+
+                                        <a asp-action="OfferTracking" asp-route-offerId="@offer.Id"
+                                           class="btn btn-outline-secondary btn-sm">
+                                            <i class="fas fa-eye me-1"></i>View
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- Approve Modal -->
+                            <div class="modal fade" id="approveModal-@offer.Id" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <form asp-action="ApproveOffer" method="post">
+                                            <input type="hidden" name="offerId" value="@offer.Id" />
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">Approve Offer</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p>Approve job offer for <strong>@offer.JobApplicant?.FullName</strong>?</p>
+                                                <div class="form-group">
+                                                    <label for="approvalNotes-@offer.Id" class="form-label small">Approval Notes (Optional)</label>
+                                                    <textarea class="form-control" id="approvalNotes-@offer.Id" name="approvalNotes"
+                                                      rows="3" placeholder="Add any notes or comments..."></textarea>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-success">Approve Offer</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Reject Modal -->
+                            <div class="modal fade" id="rejectModal-@offer.Id" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <form asp-action="RejectOffer" method="post">
+                                            <input type="hidden" name="offerId" value="@offer.Id" />
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">Reject Offer</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p>Reject job offer for <strong>@offer.JobApplicant?.FullName</strong>?</p>
+                                                <div class="form-group">
+                                                    <label for="rejectionReason-@offer.Id" class="form-label small">Rejection Reason</label>
+                                                    <textarea class="form-control" id="rejectionReason-@offer.Id" name="rejectionReason"
+                                                      rows="3" placeholder="Please provide reason for rejection..." required></textarea>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-danger">Reject Offer</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-8">
+                <div class="text-muted mb-3">
+                    <i class="fas fa-inbox fa-3x opacity-25"></i>
+                </div>
+                <h5 class="text-gray-500 mb-2">No Pending Approvals</h5>
+                <p class="text-muted mb-4">There are no offers awaiting approval at this time.</p>
+                <a asp-action="DecisionIntake" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>Create New Offer
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mt-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Draft Offers
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(o => o.Status == "Draft")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-edit fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Pending Approval
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(o => o.Status == "PendingApproval")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clock fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Avg. Salary
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @{
+                                var validSalaries = Model.Where(o => o.SalaryAmount.HasValue).Select(o => o.SalaryAmount.Value);
+                                if (validSalaries.Any())
+                                {
+                                    var avgSalary = validSalaries.Average();
+                                    <text>R @avgSalary.ToString("N0")</text>
+                                }
+                                else
+                                {
+                                    <text>R 0</text>
+                                }
+                            }
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-money-bill-wave fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Ready to Send
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(o => o.Status == "Approved")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-paper-plane fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

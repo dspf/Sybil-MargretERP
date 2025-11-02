@@ -1,0 +1,258 @@
+﻿@using Sybil_MargretERP.Controllers
+@model ATSDashboardViewModel
+@{
+    ViewData["Title"] = "ATS Dashboard";
+    Layout = "_ATSLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Candidate Pipeline Overview</h1>
+    <div>
+        <a href="@Url.Action("Create", "JobOpening")" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>New Job Opening
+        </a>
+    </div>
+</div>
+
+<!-- Statistics Cards - Professional Style -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Open Positions</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalOpenJobs</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-briefcase fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Candidates</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalApplicants</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Interviews Scheduled</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalInterviews</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calendar-alt fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Active Offers</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalOffers</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-file-contract fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Pipeline Overview -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">Candidate Pipeline Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center mb-4">
+                    <div class="col">
+                        <div class="p-3 border rounded">
+                            <div class="h4 text-primary mb-1">@Model.PipelineStats.Applied</div>
+                            <div class="text-muted small text-uppercase">Applied</div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="p-3 border rounded">
+                            <div class="h4 text-info mb-1">@Model.PipelineStats.Screening</div>
+                            <div class="text-muted small text-uppercase">Screening</div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="p-3 border rounded">
+                            <div class="h4 text-warning mb-1">@Model.PipelineStats.Interview</div>
+                            <div class="text-muted small text-uppercase">Interview</div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="p-3 border rounded">
+                            <div class="h4 text-orange mb-1">@Model.PipelineStats.Offer</div>
+                            <div class="text-muted small text-uppercase">Offer</div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="p-3 border rounded">
+                            <div class="h4 text-success mb-1">@Model.PipelineStats.Hired</div>
+                            <div class="text-muted small text-uppercase">Hired</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="mt-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Overall Conversion Rate</span>
+                        <span class="text-muted small">
+                            @{
+                                var hireRate = Model.PipelineStats.Total > 0 ? (Model.PipelineStats.Hired * 100.0 / Model.PipelineStats.Total) : 0;
+                                var hireRateFormatted = hireRate.ToString("0.0");
+                            }
+                            @hireRateFormatted%
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: @hireRate%"
+                             aria-valuenow="@hireRate" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="@Url.Action("Create", "JobApplicant")" class="btn btn-outline-secondary text-start py-2">
+                        <i class="fas fa-user-plus me-2 text-primary"></i>Add New Candidate
+                    </a>
+                    <a href="@Url.Action("Create", "Interview")" class="btn btn-outline-secondary text-start py-2">
+                        <i class="fas fa-calendar-plus me-2 text-info"></i>Schedule Interview
+                    </a>
+                    <a href="@Url.Action("Create", "JobOffer")" class="btn btn-outline-secondary text-start py-2">
+                        <i class="fas fa-file-signature me-2 text-warning"></i>Create Job Offer
+                    </a>
+                    <a href="@Url.Action("Index", "Reports")" class="btn btn-outline-secondary text-start py-2">
+                        <i class="fas fa-chart-bar me-2 text-success"></i>View Reports
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Recent Applicants -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0 text-gray-800">Recent Applicants</h5>
+                <a href="@Url.Action("Index", "JobApplicant")" class="btn btn-sm btn-outline-secondary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.RecentApplicants.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var applicant in Model.RecentApplicants)
+                        {
+                            <div class="list-group-item border-0">
+                                <div class="d-flex align-items-center">
+                                    <div class="rounded-circle bg-light d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                                        <span class="text-dark small fw-bold">@applicant.FirstName[0]@applicant.LastName[0]</span>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1 text-gray-800">@applicant.FirstName @applicant.LastName</h6>
+                                        <p class="text-muted small mb-0">@applicant.JobOpening?.JobRequisition?.Title</p>
+                                        <small class="text-muted">@applicant.AppliedAt.ToString("MMM dd, yyyy")</small>
+                                    </div>
+                                    <span class="badge bg-light text-dark border">@applicant.Status</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-users fa-2x mb-3 text-gray-300"></i>
+                        <p class="small">No recent applicants</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Upcoming Interviews -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0 text-gray-800">Upcoming Interviews</h5>
+                <a href="@Url.Action("Index", "Interview")" class="btn btn-sm btn-outline-secondary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.UpcomingInterviews.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var interview in Model.UpcomingInterviews)
+                        {
+                            <div class="list-group-item border-0">
+                                <div class="d-flex align-items-center">
+                                    <div class="rounded-circle bg-light d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                                        <i class="fas fa-calendar text-info"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1 text-gray-800">@interview.JobApplicant?.FirstName @interview.JobApplicant?.LastName</h6>
+                                        <p class="text-muted small mb-0">@interview.InterviewRound?.Name</p>
+                                        <small class="text-muted">@interview.ScheduledStart?.ToString("MMM dd, yyyy • hh:mm tt")</small>
+                                    </div>
+                                    <span class="badge bg-light text-dark border small">@interview.Platform</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-calendar-alt fa-2x mb-3 text-gray-300"></i>
+                        <p class="small">No upcoming interviews</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Refresh dashboard every 5 minutes for professional use
+        setInterval(function() {
+            window.location.reload();
+        }, 300000);
+    </script>
+}

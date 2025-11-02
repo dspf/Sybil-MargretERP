@@ -1,0 +1,499 @@
+﻿@model Sybil_MargretERP.Controllers.HRMS.Shift_and_Attendance.ShiftCalendarViewModel
+
+@{
+    ViewData["Title"] = "Shift Calendar";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title mb-0">
+                            <i class="fas fa-calendar-week text-primary me-2"></i>
+                            @ViewData["Title"]
+                        </h4>
+                        <div>
+                            <div class="btn-group me-2">
+                                <button class="btn btn-outline-secondary" id="prevWeek">
+                                    <i class="fas fa-chevron-left"></i>
+                                </button>
+                                <button class="btn btn-outline-secondary" id="nextWeek">
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                            </div>
+                            <button class="btn btn-primary" id="currentWeek">
+                                <i class="fas fa-calendar-day me-1"></i>Today
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Calendar Controls -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label">Department</label>
+                            <select class="form-select" id="calendarDepartment">
+                                <option value="">All Departments</option>
+                                @foreach (var dept in Model.Departments)
+                                {
+                                    <option value="@dept.Id">@dept.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Location</label>
+                            <select class="form-select" id="calendarLocation">
+                                <option value="">All Locations</option>
+                                @foreach (var location in Model.Locations)
+                                {
+                                    <option value="@location.Id">@location.Longitude+@location.Latitude</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">View Type</label>
+                            <select class="form-select" id="viewType">
+                                <option value="weekly">Weekly View</option>
+                                <option value="daily">Daily View</option>
+                                <option value="monthly">Monthly Summary</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Week Starting</label>
+                            <input type="week" class="form-control" id="weekSelector"
+                                   value="@DateTime.Now.ToString("yyyy-MM-dd")">
+                        </div>
+                    </div>
+
+                    <!-- Calendar Navigation -->
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 id="currentWeekRange" class="mb-0 fw-semibold">
+                                    Loading...
+                                </h5>
+                                <div class="btn-group">
+                                    <button class="btn btn-sm btn-outline-primary" onclick="printCalendar()">
+                                        <i class="fas fa-print me-1"></i>Print
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-success" onclick="exportCalendar()">
+                                        <i class="fas fa-download me-1"></i>Export
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Weekly Calendar -->
+                    <div class="table-responsive" id="weeklyView">
+                        <table class="table table-bordered calendar-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="15%">Employee</th>
+                                    <th width="12%">Monday<br><span class="date-display" id="monDate"></span></th>
+                                    <th width="12%">Tuesday<br><span class="date-display" id="tueDate"></span></th>
+                                    <th width="12%">Wednesday<br><span class="date-display" id="wedDate"></span></th>
+                                    <th width="12%">Thursday<br><span class="date-display" id="thuDate"></span></th>
+                                    <th width="12%">Friday<br><span class="date-display" id="friDate"></span></th>
+                                    <th width="12%">Saturday<br><span class="date-display" id="satDate"></span></th>
+                                    <th width="12%">Sunday<br><span class="date-display" id="sunDate"></span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="calendarBody">
+                                <!-- Calendar data will be populated by JavaScript -->
+                                <tr>
+                                    <td colspan="8" class="text-center py-4">
+                                        <div class="spinner-border text-primary" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                        <p class="mt-2 mb-0">Loading shift data...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Statistics Summary -->
+                    <div class="row mt-4">
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h3 class="text-primary mb-1" id="totalScheduled">0</h3>
+                                    <small class="text-muted">Total Scheduled</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h3 class="text-success mb-1" id="activeEmployees">0</h3>
+                                    <small class="text-muted">Active Employees</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h3 class="text-warning mb-1" id="shiftExceptions">0</h3>
+                                    <small class="text-muted">Shift Exceptions</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h3 class="text-info mb-1" id="overtimeHours">0</h3>
+                                    <small class="text-muted">Overtime Hours</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Shift Detail Modal -->
+<div class="modal fade" id="shiftDetailModal" tabindex="-1" aria-labelledby="shiftDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="shiftDetailModalLabel">Shift Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="shiftDetailContent">
+                <!-- Shift details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-warning">
+                    <i class="fas fa-edit me-1"></i>Edit Shift
+                </button>
+                <button type="button" class="btn btn-danger">
+                    <i class="fas fa-times me-1"></i>Cancel Shift
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentDate = new Date();
+
+        $(document).ready(function () {
+            initializeCalendar();
+            loadCalendarData();
+
+            // Event listeners
+            $('#prevWeek').on('click', previousWeek);
+            $('#nextWeek').on('click', nextWeek);
+            $('#currentWeek').on('click', goToCurrentWeek);
+            $('#weekSelector').on('change', function() {
+                currentDate = new Date(this.value);
+                loadCalendarData();
+            });
+            $('#calendarDepartment, #calendarLocation, #viewType').on('change', loadCalendarData);
+        });
+
+        function initializeCalendar() {
+            // Set current week in selector
+            const startOfWeek = getStartOfWeek(currentDate);
+            $('#weekSelector').val(getWeekInputValue(startOfWeek));
+            updateWeekDisplay(startOfWeek);
+        }
+
+        function loadCalendarData() {
+            const departmentId = $('#calendarDepartment').val();
+            const locationId = $('#calendarLocation').val();
+            const viewType = $('#viewType').val();
+            const startOfWeek = getStartOfWeek(currentDate);
+
+            // Show loading state
+            $('#calendarBody').html(`
+                <tr>
+                    <td colspan="8" class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2 mb-0">Loading shift data...</p>
+                    </td>
+                </tr>
+            `);
+
+            // Simulate API call - in real app, this would be an AJAX call
+            setTimeout(() => {
+                populateCalendarWithSampleData();
+                updateStatistics();
+            }, 1000);
+        }
+
+        function populateCalendarWithSampleData() {
+            const employees = [
+                { id: 1, name: 'John Smith', number: 'EMP001', department: 'IT' },
+                { id: 2, name: 'Sarah Johnson', number: 'EMP002', department: 'HR' },
+                { id: 3, name: 'Mike Wilson', number: 'EMP003', department: 'Finance' },
+                { id: 4, name: 'Emily Davis', number: 'EMP004', department: 'IT' },
+                { id: 5, name: 'David Brown', number: 'EMP005', department: 'Operations' }
+            ];
+
+            const shifts = {
+                'Standard': { class: 'bg-primary', text: '9:00-17:00' },
+                'Morning': { class: 'bg-success', text: '6:00-14:00' },
+                'Evening': { class: 'bg-warning', text: '14:00-22:00' },
+                'Night': { class: 'bg-dark', text: '22:00-6:00' },
+                'Off': { class: 'bg-secondary', text: 'Off' }
+            };
+
+            let calendarHtml = '';
+
+            employees.forEach(employee => {
+                calendarHtml += `
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm bg-light rounded me-2">
+                                    <div class="avatar-title bg-primary text-white rounded">
+                                        ${employee.name.split(' ').map(n => n[0]).join('')}
+                                    </div>
+                                </div>
+                                <div>
+                                    <h6 class="mb-0">${employee.name}</h6>
+                                    <small class="text-muted">${employee.number} • ${employee.department}</small>
+                                </div>
+                            </div>
+                        </td>
+                `;
+
+                // Add shifts for each day
+                for (let i = 0; i < 7; i++) {
+                    const shiftTypes = Object.keys(shifts);
+                    const randomShift = shiftTypes[Math.floor(Math.random() * shiftTypes.length)];
+                    const shift = shifts[randomShift];
+
+                    calendarHtml += `
+                        <td class="calendar-day" onclick="showShiftDetails(${employee.id}, ${i})">
+                            <div class="shift-block ${shift.class}">
+                                <small class="text-white">${shift.text}</small>
+                            </div>
+                        </td>
+                    `;
+                }
+
+                calendarHtml += '</tr>';
+            });
+
+            $('#calendarBody').html(calendarHtml);
+        }
+
+        function updateStatistics() {
+            // Update statistics with sample data
+            $('#totalScheduled').text('45');
+            $('#activeEmployees').text('5');
+            $('#shiftExceptions').text('2');
+            $('#overtimeHours').text('12.5');
+        }
+
+        function previousWeek() {
+            currentDate.setDate(currentDate.getDate() - 7);
+            initializeCalendar();
+            loadCalendarData();
+        }
+
+        function nextWeek() {
+            currentDate.setDate(currentDate.getDate() + 7);
+            initializeCalendar();
+            loadCalendarData();
+        }
+
+        function goToCurrentWeek() {
+            currentDate = new Date();
+            initializeCalendar();
+            loadCalendarData();
+        }
+
+        function getStartOfWeek(date) {
+            const start = new Date(date);
+            const day = start.getDay();
+            const diff = start.getDate() - day + (day === 0 ? -6 : 1);
+            start.setDate(diff);
+            return start;
+        }
+
+        function getWeekInputValue(date) {
+            const startOfWeek = getStartOfWeek(date);
+            return startOfWeek.toISOString().split('T')[0];
+        }
+
+        function updateWeekDisplay(startDate) {
+            const endDate = new Date(startDate);
+            endDate.setDate(endDate.getDate() + 6);
+
+            $('#currentWeekRange').text(
+                `${formatDate(startDate)} - ${formatDate(endDate)}`
+            );
+
+            // Update day headers
+            for (let i = 0; i < 7; i++) {
+                const dayDate = new Date(startDate);
+                dayDate.setDate(dayDate.getDate() + i);
+                $(`#${getDayName(i)}Date`).text(formatDate(dayDate, 'short'));
+            }
+        }
+
+        function formatDate(date, format = 'medium') {
+            return date.toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: format === 'medium' ? 'numeric' : undefined
+            });
+        }
+
+        function getDayName(dayIndex) {
+            const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+            return days[dayIndex];
+        }
+
+        function showShiftDetails(employeeId, dayIndex) {
+            // In real application, this would fetch shift details from API
+            const shiftDetails = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Shift Information</h6>
+                        <dl class="row">
+                            <dt class="col-sm-4">Employee:</dt>
+                            <dd class="col-sm-8">John Smith (EMP001)</dd>
+
+                            <dt class="col-sm-4">Date:</dt>
+                            <dd class="col-sm-8">${formatDate(new Date())}</dd>
+
+                            <dt class="col-sm-4">Shift:</dt>
+                            <dd class="col-sm-8">Standard (9:00 AM - 5:00 PM)</dd>
+
+                            <dt class="col-sm-4">Duration:</dt>
+                            <dd class="col-sm-8">8 hours</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Additional Information</h6>
+                        <dl class="row">
+                            <dt class="col-sm-4">Department:</dt>
+                            <dd class="col-sm-8">Information Technology</dd>
+
+                            <dt class="col-sm-4">Location:</dt>
+                            <dd class="col-sm-8">Main Office</dd>
+
+                            <dt class="col-sm-4">Status:</dt>
+                            <dd class="col-sm-8"><span class="badge bg-success">Scheduled</span></dd>
+                        </dl>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <h6>Notes</h6>
+                        <p class="text-muted">No special notes for this shift.</p>
+                    </div>
+                </div>
+            `;
+
+            $('#shiftDetailContent').html(shiftDetails);
+            $('#shiftDetailModal').modal('show');
+        }
+
+        function printCalendar() {
+            window.print();
+        }
+
+        function exportCalendar() {
+            alert('Export functionality would be implemented here');
+            // In real application, this would trigger file download
+        }
+    </script>
+
+    <style>
+        .calendar-table {
+            font-size: 0.875rem;
+        }
+
+            .calendar-table th {
+                text-align: center;
+                vertical-align: middle;
+                font-weight: 600;
+            }
+
+            .calendar-table td {
+                vertical-align: middle;
+                padding: 0.5rem;
+            }
+
+        .date-display {
+            font-weight: normal;
+            color: #6c757d;
+            font-size: 0.75rem;
+        }
+
+        .calendar-day {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+            .calendar-day:hover {
+                background-color: rgba(0, 123, 255, 0.1) !important;
+            }
+
+        .shift-block {
+            padding: 0.5rem;
+            border-radius: 0.375rem;
+            text-align: center;
+            margin: 0.125rem;
+            font-weight: 500;
+        }
+
+            .shift-block small {
+                font-weight: 500;
+            }
+
+        .avatar-sm {
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+
+        .avatar-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        @@media print {
+            .card-header, .btn-group, .row.mb-4, .row.mt-4 {
+                display: none !important;
+            }
+
+            .calendar-table {
+                font-size: 0.75rem;
+            }
+        }
+
+        @@media (max-width: 768px) {
+            .calendar-table {
+                font-size: 0.75rem;
+            }
+
+            .shift-block {
+                padding: 0.25rem;
+            }
+
+                .shift-block small {
+                    font-size: 0.625rem;
+                }
+        }
+    </style>
+}

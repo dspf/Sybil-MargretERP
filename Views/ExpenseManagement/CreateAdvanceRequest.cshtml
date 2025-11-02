@@ -1,0 +1,258 @@
+﻿@model Sybil_MargretERP.Models.HRMS.AdvanceRequest
+
+@{
+    ViewData["Title"] = "Create Advance Request";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Create Advance Request</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="CreateAdvanceRequest" id="advanceRequestForm">
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="EmployeeId" class="control-label required-field">Employee</label>
+                                <select asp-for="EmployeeId" class="form-control" asp-items="ViewBag.Employees" required>
+                                    <option value="">-- Select Employee --</option>
+                                </select>
+                                <span asp-validation-for="EmployeeId" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="CompanyId" class="control-label required-field">Company</label>
+                                <select asp-for="CompanyId" class="form-control" asp-items="ViewBag.Companies" required>
+                                    <option value="">-- Select Company --</option>
+                                </select>
+                                <span asp-validation-for="CompanyId" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="RequestAmount" class="control-label required-field">Requested Amount (R)</label>
+                                <input asp-for="RequestAmount" type="number" step="0.01" class="form-control" placeholder="0.00" required />
+                                <span asp-validation-for="RequestAmount" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="RequestDate" class="control-label required-field">Request Date</label>
+                                <input asp-for="RequestDate" type="date" class="form-control" required />
+                                <span asp-validation-for="RequestDate" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Purpose" class="control-label required-field">Purpose</label>
+                        <textarea asp-for="Purpose" class="form-control" rows="3" placeholder="Describe the purpose of this advance..." required></textarea>
+                        <span asp-validation-for="Purpose" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="RequestDate" class="control-label">Expected Settlement Date</label>
+                                <input asp-for="RequestDate" type="date" class="form-control" />
+                                <span asp-validation-for="RequestDate" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="AdvanceTypes" class="control-label">Advance Type</label>
+                                <select asp-for="AdvanceTypes" class="form-control">
+                                    <option value="Travel">Travel Advance</option>
+                                    <option value="Project">Project Advance</option>
+                                    <option value="Emergency">Emergency Advance</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <span asp-validation-for="AdvanceTypes" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="RepaymentTerms" class="control-label">Repayment Terms</label>
+                                <select asp-for="RepaymentTerms" class="form-control">
+                                    <option value="OneTime">One-time Settlement</option>
+                                    <option value="Monthly">Monthly Installments</option>
+                                    <option value="Quarterly">Quarterly Installments</option>
+                                    <option value="Custom">Custom Schedule</option>
+                                </select>
+                                <span asp-validation-for="RepaymentTerms" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="NumberOfInstallments" class="control-label">Number of Installments</label>
+                                <input asp-for="NumberOfInstallments" type="number" class="form-control" min="1" max="24" value="1" />
+                                <span asp-validation-for="NumberOfInstallments" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Repayment Schedule Preview -->
+                    <div class="row mt-3" id="repaymentPreview" style="display: none;">
+                        <div class="col-12">
+                            <div class="card bg-light">
+                                <div class="card-header">
+                                    <h5 class="card-title mb-0">Repayment Schedule Preview</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>Installment #</th>
+                                                    <th>Due Date</th>
+                                                    <th>Amount</th>
+                                                    <th>Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="repaymentScheduleBody">
+                                                <!-- Dynamically populated -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Notes" class="control-label">Additional Notes</label>
+                        <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Any additional information..."></textarea>
+                        <span asp-validation-for="Notes" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i> Submit Advance Request
+                        </button>
+                        <a asp-action="AdvanceRequests" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            // Set default request date to today
+            if (!$('#RequestDate').val()) {
+                const today = new Date().toISOString().split('T')[0];
+                $('#RequestDate').val(today);
+            }
+
+            // Calculate expected settlement date (30 days from request date)
+            $('#RequestDate').change(function() {
+                if (!$('#ExpectedSettlementDate').val()) {
+                    const requestDate = new Date($(this).val());
+                    const settlementDate = new Date(requestDate);
+                    settlementDate.setDate(settlementDate.getDate() + 30);
+                    $('#ExpectedSettlementDate').val(settlementDate.toISOString().split('T')[0]);
+                }
+            });
+
+            // Repayment schedule preview
+            function updateRepaymentPreview() {
+                const amount = parseFloat($('#RequestedAmount').val()) || 0;
+                const installments = parseInt($('#NumberOfInstallments').val()) || 1;
+                const repaymentTerms = $('#RepaymentTerms').val();
+
+                if (amount > 0 && installments > 0) {
+                    const installmentAmount = (amount / installments).toFixed(2);
+                    const today = new Date();
+
+                    let scheduleHtml = '';
+                    for (let i = 1; i <= installments; i++) {
+                        const dueDate = new Date(today);
+                        if (repaymentTerms === 'Monthly') {
+                            dueDate.setMonth(dueDate.getMonth() + i);
+                        } else if (repaymentTerms === 'Quarterly') {
+                            dueDate.setMonth(dueDate.getMonth() + (i * 3));
+                        } else {
+                            dueDate.setDate(dueDate.getDate() + (i * 30));
+                        }
+
+                        scheduleHtml += `
+                            <tr>
+                                <td>${i}</td>
+                                <td>${dueDate.toLocaleDateString()}</td>
+                                <td>R ${installmentAmount}</td>
+                                <td><span class="badge badge-secondary">Pending</span></td>
+                            </tr>
+                        `;
+                    }
+
+                    $('#repaymentScheduleBody').html(scheduleHtml);
+                    $('#repaymentPreview').show();
+                } else {
+                    $('#repaymentPreview').hide();
+                }
+            }
+
+            // Bind events for repayment preview
+            $('#RequestedAmount, #NumberOfInstallments, #RepaymentTerms').on('input change', updateRepaymentPreview);
+
+            // Initial preview update
+            updateRepaymentPreview();
+
+            // Form validation
+            $('#advanceRequestForm').submit(function(e) {
+                const amount = parseFloat($('#RequestedAmount').val());
+                if (!amount || amount <= 0) {
+                    e.preventDefault();
+                    alert('Please enter a valid amount greater than 0.');
+                    return false;
+                }
+
+                const employee = $('#EmployeeId').val();
+                if (!employee) {
+                    e.preventDefault();
+                    alert('Please select an employee.');
+                    return false;
+                }
+
+                const company = $('#CompanyId').val();
+                if (!company) {
+                    e.preventDefault();
+                    alert('Please select a company.');
+                    return false;
+                }
+
+                const purpose = $('#Purpose').val().trim();
+                if (!purpose) {
+                    e.preventDefault();
+                    alert('Please enter the purpose of the advance.');
+                    return false;
+                }
+            });
+        });
+    </script>
+
+    <style>
+        .required-field::after {
+            content: " *";
+            color: #dc3545;
+        }
+    </style>
+}

@@ -1,0 +1,1123 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CRM System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --header-height: 64px;
+            --primary-color: #059669;
+            --secondary-color: #dc2626;
+            --border-color: #e5e7eb;
+            --sidebar-bg: #0f172a;
+            --sidebar-hover: #1e293b;
+            --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f8fafc;
+            color: #374151;
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .crm-header {
+            height: var(--header-height);
+            background: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            position: fixed;
+            top: 0;
+            right: 0;
+            left: var(--sidebar-width);
+            z-index: 1000;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--sidebar-bg);
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 1001;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-brand {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            padding: 0 1.5rem;
+            border-bottom: 1px solid #1e293b;
+            color: #f9fafb;
+            font-weight: 600;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, var(--primary-color), #047857);
+        }
+
+        .sidebar-nav {
+            padding: 1rem 0;
+        }
+
+        .nav-section {
+            padding: 0.5rem 1.5rem;
+            color: #94a3b8;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: 1rem;
+        }
+
+        .nav-link {
+            color: #cbd5e1;
+            padding: 0.75rem 1.5rem;
+            margin: 0.25rem 0.75rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+        }
+
+            .nav-link:hover {
+                color: #ffffff;
+                background: var(--sidebar-hover);
+                transform: translateX(4px);
+            }
+
+            .nav-link.active {
+                color: #ffffff;
+                background: var(--primary-color);
+                box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+            }
+
+            .nav-link i {
+                width: 20px;
+                margin-right: 0.75rem;
+                font-size: 0.9rem;
+            }
+
+        .nav-badge {
+            margin-left: auto;
+            background: var(--secondary-color);
+            color: white;
+            border-radius: 12px;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            margin-top: var(--header-height);
+            padding: 2rem;
+            min-height: calc(100vh - var(--header-height));
+        }
+
+        /* Cards */
+        .card {
+            border: 1px solid var(--border-color);
+            box-shadow: var(--card-shadow);
+            border-radius: 12px;
+            background: #ffffff;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+            .card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            }
+
+        .card-header {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.25rem 1.5rem;
+            font-weight: 600;
+        }
+
+        /* Tables */
+        .table {
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+            .table thead th {
+                background: #f8fafc;
+                border-bottom: 1px solid var(--border-color);
+                font-weight: 600;
+                color: #374151;
+                padding: 1rem 1.25rem;
+                font-size: 0.875rem;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+            }
+
+            .table tbody td {
+                padding: 1rem 1.25rem;
+                vertical-align: middle;
+                border-color: var(--border-color);
+            }
+
+        .table-hover tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        /* Buttons */
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+            padding: 0.625rem 1.25rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+            .btn-primary:hover {
+                background: #047857;
+                border-color: #047857;
+                transform: translateY(-1px);
+            }
+
+        .btn-outline-primary {
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+            .btn-outline-primary:hover {
+                background: var(--primary-color);
+                border-color: var(--primary-color);
+            }
+
+        /* Badges */
+        .badge {
+            font-weight: 500;
+            padding: 0.35em 0.65em;
+            font-size: 0.75em;
+            border-radius: 6px;
+        }
+
+        .badge-success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        /* User Avatar */
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary-color), #047857);
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        /* Quick Stats */
+        .quick-stat {
+            background: linear-gradient(135deg, #ffffff, #f8fafc);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+            .quick-stat:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            }
+
+            .quick-stat .stat-value {
+                font-size: 2rem;
+                font-weight: 700;
+                color: var(--primary-color);
+                margin-bottom: 0.5rem;
+            }
+
+            .quick-stat .stat-label {
+                color: #6b7280;
+                font-weight: 500;
+                font-size: 0.875rem;
+            }
+
+        /* Form Controls */
+        .form-control, .form-select {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            transition: all 0.2s ease;
+        }
+
+            .form-control:focus, .form-select:focus {
+                border-color: var(--primary-color);
+                box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+            }
+
+        /* Modal */
+        .modal-content {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .modal-header {
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            border-top: 1px solid var(--border-color);
+            padding: 1.5rem;
+        }
+
+        /* Alerts */
+        .alert {
+            border: none;
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+        }
+        /* Navigation dropdown styles */
+        .nav-link[data-bs-toggle="collapse"] {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+            .nav-link[data-bs-toggle="collapse"]:not(.collapsed) .fa-chevron-down {
+                transform: rotate(180deg);
+            }
+
+            .nav-link[data-bs-toggle="collapse"] .fa-chevron-down {
+                transition: transform 0.3s ease;
+            }
+
+        .nav-section {
+            padding: 0.5rem 1rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #b7b9cc;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Active state styling */
+        .nav-link.active {
+            background-color: #4e73df;
+            color: white !important;
+            border-radius: 0.35rem;
+        }
+
+            .nav-link.active:hover {
+                background-color: #3a5ccc;
+            }
+
+        /* Nested navigation items */
+        .nav .nav .nav-item .nav-link {
+            padding-left: 2rem;
+            font-size: 0.9rem;
+            border-left: 2px solid transparent;
+        }
+
+            .nav .nav .nav-item .nav-link:hover {
+                border-left-color: #4e73df;
+                background-color: rgba(78, 115, 223, 0.1);
+            }
+
+            .nav .nav .nav-item .nav-link.active {
+                border-left-color: #4e73df;
+                background-color: rgba(78, 115, 223, 0.15);
+            }
+        /* Toggle Switch */
+        .form-check-input:checked {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .form-switch .form-check-input {
+            width: 3em;
+        }
+        /* Analytics Section Styles */
+        .nav-section {
+            position: relative;
+            padding: 0.75rem 1rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #b7b9cc;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+            .nav-section:hover {
+                color: #fff;
+                background-color: rgba(255, 255, 255, 0.1);
+                border-left-color: #4e73df;
+            }
+
+        /* Regions Container - Hidden by default */
+        .nav-regions {
+            position: absolute;
+            left: 100%;
+            top: 0;
+            min-width: 250px;
+            background: #fff;
+            border: 1px solid #e3e6f0;
+            border-radius: 0.35rem;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(-10px);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .nav-section:hover .nav-regions {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(0);
+        }
+
+        /* Individual Region */
+        .nav-region {
+            position: relative;
+            border-bottom: 1px solid #eaecf4;
+        }
+
+        /* Sidebar dropdown styles */
+.navbar-nav .dropdown-menu {
+    position: absolute !important;
+    top: 0;
+    left: 100%;
+    margin-top: -0.5rem;
+    background-color: #2c3e50;
+    border: none;
+    border-radius: 0.375rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+.navbar-nav .dropdown-item {
+    color: #b8c7ce;
+    padding: 0.5rem 1rem;
+    border-left: 3px solid transparent;
+}
+
+.navbar-nav .dropdown-item:hover,
+.navbar-nav .dropdown-item:focus {
+    background-color: #1e282c;
+    color: #fff;
+    border-left-color: #3c8dbc;
+}
+
+.navbar-nav .dropdown-item.active {
+    background-color: #1e282c;
+    color: #fff;
+    border-left-color: #3c8dbc;
+}
+
+.navbar-nav .dropdown-toggle::after {
+    float: right;
+    margin-top: 0.5rem;
+}
+
+/* Ensure dropdowns work on hover */
+@@media (min-width: 992px) {
+    .navbar-nav .dropdown:hover .dropdown-menu {
+        display: block;
+    }
+    
+    .navbar-nav .dropdown-menu {
+        margin-top: 0;
+    }
+}
+
+/* Mobile responsiveness */
+@@media (max-width: 991.98px) {
+    .navbar-nav .dropdown-menu {
+        position: static !important;
+        float: none;
+        width: auto;
+        margin-top: 0;
+        background-color: transparent;
+        border: 0;
+        box-shadow: none;
+    }
+    
+    .navbar-nav .dropdown-item {
+        padding-left: 2rem;
+    }
+}
+            .nav-region:last-child {
+                border-bottom: none;
+            }
+
+        /* Region Header */
+        .region-header {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            font-weight: 600;
+            color: #6e707e;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+            .region-header:hover {
+                background-color: #f8f9fc;
+                color: #4e73df;
+            }
+
+            .region-header i {
+                width: 20px;
+                margin-right: 0.5rem;
+                font-size: 0.875rem;
+            }
+
+        /* Region Actions - Hidden by default */
+        .region-actions {
+            position: absolute;
+            left: 100%;
+            top: 0;
+            min-width: 200px;
+            background: #fff;
+            border: 1px solid #e3e6f0;
+            border-radius: 0.35rem;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(-10px);
+            transition: all 0.3s ease;
+            z-index: 1001;
+        }
+
+        .nav-region:hover .region-actions {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(0);
+        }
+
+        /* Action Links */
+        .region-actions .nav-link {
+            display: block;
+            padding: 0.5rem 1rem;
+            color: #6e707e;
+            text-decoration: none;
+            font-size: 0.875rem;
+            border-left: 3px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+            .region-actions .nav-link:hover {
+                background-color: #f8f9fc;
+                color: #4e73df;
+                border-left-color: #4e73df;
+            }
+
+            .region-actions .nav-link.active {
+                background-color: rgba(78, 115, 223, 0.1);
+                color: #4e73df;
+                border-left-color: #4e73df;
+                font-weight: 600;
+            }
+
+        /* Mobile Responsive */
+        @@media (max-width: 768px) {
+            .nav-regions {
+                position: static;
+                opacity: 1;
+                visibility: visible;
+                transform: none;
+                box-shadow: none;
+                border: none;
+                background: transparent;
+            }
+
+            .region-actions {
+                position: static;
+                opacity: 1;
+                visibility: visible;
+                transform: none;
+                box-shadow: none;
+                border: none;
+                background: transparent;
+                padding-left: 1.5rem;
+            }
+
+                .region-actions .nav-link {
+                    padding: 0.375rem 0;
+                    border-left: none;
+                    border-bottom: 1px solid #eaecf4;
+                }
+        }
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+                .sidebar.mobile-open {
+                    transform: translateX(0);
+                }
+
+            .crm-header {
+                left: 0;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+        }
+        /* Active region styling */
+        .nav-region.active-region .region-header {
+            background-color: #4e73df;
+            color: #fff;
+        }
+
+            .nav-region.active-region .region-header i {
+                color: #fff;
+            }
+
+        /* Ensure proper z-index stacking */
+        .nav-regions {
+            z-index: 1000;
+        }
+
+        .region-actions {
+            z-index: 1001;
+        }
+
+            /* Smooth transitions */
+            .nav-region,
+            .region-header,
+            .region-actions .nav-link {
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-handshake me-3"></i>
+            CRM System
+        </div>
+        <div class="sidebar-nav">
+            <!-- Dashboard -->
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "CRMDashboard" ? "active" : "")"
+                       asp-controller="CRMDashboard" asp-action="Index">
+                        <i class="fas fa-chart-line"></i>Dashboard
+                    </a>
+                </li>
+            </ul>
+
+         @*    <!-- Customer Management -->
+            <div class="nav-section">CUSTOMER MANAGEMENT</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "CustomerManagement" ? "active" : "")"
+                       asp-controller="CustomerManagement" asp-action="Customers">
+                        <i class="fas fa-users"></i>Customers
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "CustomerManagement" && ViewContext.RouteData.Values["action"].ToString() == "CustomerContacts" ? "active" : "")"
+                       asp-controller="CustomerManagement" asp-action="CustomerContacts">
+                        <i class="fas fa-address-book"></i>Contacts
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Sales Pipeline -->
+            <div class="nav-section">SALES PIPELINE</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "SalesPipeline" && ViewContext.RouteData.Values["action"].ToString() == "Opportunities" ? "active" : "")"
+                       asp-controller="SalesPipeline" asp-action="Opportunities">
+                        <i class="fas fa-bullseye"></i>Opportunities
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "SalesPipeline" && ViewContext.RouteData.Values["action"].ToString() == "Quotations" ? "active" : "")"
+                       asp-controller="SalesPipeline" asp-action="Quotations">
+                        <i class="fas fa-file-invoice-dollar"></i>Quotations
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "SalesPipeline" && ViewContext.RouteData.Values["action"].ToString() == "SalesAnalytics" ? "active" : "")"
+                       asp-controller="SalesPipeline" asp-action="SalesAnalytics">
+                        <i class="fas fa-chart-bar"></i>Sales Analytics
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Customer Service -->
+<div class="nav-section">CUSTOMER SERVICE</div>
+<ul class="nav flex-column">
+    <li class="nav-item">
+        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CustomerService" && ViewContext.RouteData.Values["action"]?.ToString() == "SupportTickets" ? "active" : "")"
+           asp-controller="CustomerService" asp-action="SupportTickets">
+            <i class="fas fa-ticket-alt"></i>Support Tickets
+            <span class="nav-badge" id="pendingTicketsBadge">0</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CustomerService" && ViewContext.RouteData.Values["action"]?.ToString() == "KnowledgeBase" ? "active" : "")"
+           asp-controller="CustomerService" asp-action="KnowledgeBase">
+            <i class="fas fa-book"></i>Knowledge Base
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CustomerService" && ViewContext.RouteData.Values["action"]?.ToString() == "SLAMetrics" ? "active" : "")"
+           asp-controller="CustomerService" asp-action="SLAMetrics">
+            <i class="fas fa-clock"></i>SLA Metrics
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CustomerService" && ViewContext.RouteData.Values["action"]?.ToString() == "CreateTicket" ? "active" : "")"
+           asp-controller="CustomerService" asp-action="CreateTicket">
+            <i class="fas fa-plus-circle"></i>Create Ticket
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CustomerService" && ViewContext.RouteData.Values["action"]?.ToString() == "CreateArticle" ? "active" : "")"
+           asp-controller="CustomerService" asp-action="CreateArticle">
+            <i class="fas fa-file-alt"></i>Create Article
+        </a>
+    </li>
+</ul>
+
+            <!-- Marketing -->
+            <div class="nav-section">MARKETING</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "MarketingAutomation" && ViewContext.RouteData.Values["action"].ToString() == "Campaigns" ? "active" : "")"
+                       asp-controller="MarketingAutomation" asp-action="Campaigns">
+                        <i class="fas fa-bullhorn"></i>Campaigns
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "MarketingAutomation" && ViewContext.RouteData.Values["action"].ToString() == "Leads" ? "active" : "")"
+                       asp-controller="MarketingAutomation" asp-action="Leads">
+                        <i class="fas fa-filter"></i>Leads
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "MarketingAutomation" && ViewContext.RouteData.Values["action"].ToString() == "MarketingAnalytics" ? "active" : "")"
+                       asp-controller="MarketingAutomation" asp-action="MarketingAnalytics">
+                        <i class="fas fa-chart-pie"></i>Marketing Analytics
+                    </a>
+                </li>
+            </ul>
+           *@
+            <!-- Analytics & Reports -->
+            <div class="nav-section" id="analyticsSection">
+                ANALYTICS & REPORTS
+                <!-- Regions that appear on hover -->
+                <div class="nav-regions">
+                    <!-- Dashboards Region -->
+                    <div class="nav-region" data-region="dashboards">
+                        <div class="region-header">
+                            <i class="fas fa-tachometer-alt"></i>
+                            <span>Dashboards</span>
+                        </div>
+                        <div class="region-actions">
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "AnalyticsReporting" && ViewContext.RouteData.Values["action"].ToString() == "ExecutiveDashboard" ? "active" : "")"
+                               asp-controller="AnalyticsReporting" asp-action="ExecutiveDashboard">
+                                Executive Dashboard
+                            </a>
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "AnalyticsReporting" && ViewContext.RouteData.Values["action"].ToString() == "DepartmentDashboard" ? "active" : "")"
+                               asp-controller="AnalyticsReporting" asp-action="DepartmentDashboard">
+                                Department Dashboard
+                            </a>
+                        </div>
+                    </div>
+
+
+               @*      <!-- Performance Region -->
+                    <div class="nav-region" data-region="performance">
+                        <div class="region-header">
+                            <i class="fas fa-chart-line"></i>
+                            <span>Performance Reports</span>
+                        </div>
+                        <div class="region-actions">
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "AnalyticsReporting" && ViewContext.RouteData.Values["action"].ToString() == "SalesPerformance" ? "active" : "")"
+                               asp-controller="AnalyticsReporting" asp-action="SalesPerformance">
+                                Sales Performance
+                            </a>
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "AnalyticsReporting" && ViewContext.RouteData.Values["action"].ToString() == "CustomerServiceMetrics" ? "active" : "")"
+                               asp-controller="AnalyticsReporting" asp-action="CustomerServiceMetrics">
+                                Service Metrics
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Analytics Region -->
+                    <div class="nav-region" data-region="advanced">
+                        <div class="region-header">
+                            <i class="fas fa-brain"></i>
+                            <span>Advanced Analytics</span>
+                        </div>
+                        <div class="region-actions">
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "AnalyticsReporting" && ViewContext.RouteData.Values["action"].ToString() == "PredictiveAnalytics" ? "active" : "")"
+                               asp-controller="AnalyticsReporting" asp-action="PredictiveAnalytics">
+                                Predictive Analytics
+                            </a>
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "AnalyticsReporting" && ViewContext.RouteData.Values["action"].ToString() == "CustomerBehavior" ? "active" : "")"
+                               asp-controller="AnalyticsReporting" asp-action="CustomerBehavior">
+                                Customer Behavior
+                            </a>
+                        </div>
+                    </div>
+ *@
+                    <!-- Tax & Compliance Region -->
+                    <div class="nav-region" data-region="tax">
+                        <div class="region-header">
+                            <i class="fas fa-file-contract"></i>
+                            <span>Tax & Compliance</span>
+                        </div>
+                        <div class="region-actions">
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "AnalyticsReporting" && ViewContext.RouteData.Values["action"].ToString() == "TaxReports" ? "active" : "")"
+                               asp-controller="AnalyticsReporting" asp-action="TaxReports">
+                                Tax Reports
+                            </a>
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "AnalyticsReporting" && ViewContext.RouteData.Values["action"].ToString() == "GenerateVATReport" ? "active" : "")"
+                               asp-controller="AnalyticsReporting" asp-action="GenerateVATReport">
+                                Generate VAT Report
+                            </a>
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "AnalyticsReporting" && ViewContext.RouteData.Values["action"].ToString() == "TaxCertificates" ? "active" : "")"
+                               asp-controller="AnalyticsReporting" asp-action="TaxCertificates">
+                                Tax Certificates
+                            </a>
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "AnalyticsReporting" && ViewContext.RouteData.Values["action"].ToString() == "TaxReportDetails" ? "active" : "")"
+                               asp-controller="AnalyticsReporting" asp-action="TaxReportDetails">
+                                Report Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Customer Service -->
+            <div class="nav-section">CUSTOMER SERVICE</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CustomerService" && ViewContext.RouteData.Values["action"]?.ToString() == "SupportTickets" ? "active" : "")"
+                       asp-controller="SalesPipeline" asp-action="SupportTickets">
+                        <i class="fas fa-ticket-alt"></i>Support Tickets
+                        <span class="nav-badge" id="pendingTicketsBadge">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CustomerService" && ViewContext.RouteData.Values["action"]?.ToString() == "KnowledgeBase" ? "active" : "")"
+                       asp-controller="CustomerService" asp-action="KnowledgeBase">
+                        <i class="fas fa-book"></i>Knowledge Base
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CustomerService" && ViewContext.RouteData.Values["action"]?.ToString() == "SLAMetrics" ? "active" : "")"
+                       asp-controller="CustomerService" asp-action="SLAMetrics">
+                        <i class="fas fa-clock"></i>SLA Metrics
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CustomerService" && ViewContext.RouteData.Values["action"]?.ToString() == "CreateTicket" ? "active" : "")"
+                       asp-controller="CustomerService" asp-action="CreateTicket">
+                        <i class="fas fa-plus-circle"></i>Create Ticket
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CustomerService" && ViewContext.RouteData.Values["action"]?.ToString() == "CreateArticle" ? "active" : "")"
+                       asp-controller="CustomerService" asp-action="CreateArticle">
+                        <i class="fas fa-file-alt"></i>Create Article
+                    </a>
+                </li>
+            </ul>
+ 
+            <!-- Sales Pipeline -->
+            <div class="nav-section">SALES PIPELINE</div>
+            <ul class="nav flex-column">
+                <!-- Opportunities Dropdown -->
+                
+
+                <!-- Quotations Dropdown -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle @(ViewContext.RouteData.Values["controller"]?.ToString() == "SalesPipeline" && (ViewContext.RouteData.Values["action"]?.ToString() == "Quotations" || ViewContext.RouteData.Values["action"]?.ToString() == "CreateQuotation" || ViewContext.RouteData.Values["action"]?.ToString() == "QuotationDetails") ? "active" : "")"
+                       href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-file-invoice"></i>Quotations
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "SalesPipeline" && ViewContext.RouteData.Values["action"]?.ToString() == "Quotations" ? "active" : "")"
+                               asp-controller="SalesPipeline" asp-action="Quotations">
+                                <i class="fas fa-list"></i>All Quotations
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "SalesPipeline" && ViewContext.RouteData.Values["action"]?.ToString() == "CreateQuotation" ? "active" : "")"
+                               asp-controller="SalesPipeline" asp-action="CreateQuotation">
+                                <i class="fas fa-plus"></i>Create Quotation
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+                <!-- Analytics Dropdown -->
+@*                 <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle @(ViewContext.RouteData.Values["controller"]?.ToString() == "SalesPipeline" && (ViewContext.RouteData.Values["action"]?.ToString() == "SalesAnalytics" || ViewContext.RouteData.Values["action"]?.ToString() == "SalesForecast") ? "active" : "")"
+                       href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-chart-line"></i>Analytics
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "SalesPipeline" && ViewContext.RouteData.Values["action"]?.ToString() == "SalesAnalytics" ? "active" : "")"
+                               asp-controller="SalesPipeline" asp-action="SalesAnalytics">
+                                <i class="fas fa-chart-bar"></i>Sales Analytics
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "SalesPipeline" && ViewContext.RouteData.Values["action"]?.ToString() == "SalesForecast" ? "active" : "")"
+                               asp-controller="SalesPipeline" asp-action="SalesForecast">
+                                <i class="fas fa-chart-area"></i>Sales Forecast
+                            </a>
+                        </li>
+                    </ul>
+                </li> *@
+            </ul>
+
+
+
+
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <nav class="crm-header">
+        <div class="container-fluid h-100">
+            <div class="d-flex align-items-center justify-content-between h-100">
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-sm btn-outline-secondary d-md-none me-3" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h5 class="mb-0 text-gray-800">@ViewData["Title"]</h5>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="user-avatar me-3">
+                        @User.Identity.Name.Substring(0, 1).ToUpper()
+                    </div>
+                    <span class="text-muted me-3 d-none d-sm-block">@User.Identity.Name</span>
+                    <a href="/CRMDashboard" class="btn btn-outline-primary btn-sm me-2">
+                        <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                    </a>
+                    <form asp-area="Identity" asp-page="/Account/Logout" method="post">
+                        <button type="submit" class="btn-icon" title="Logout">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Alert Messages -->
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+
+    <script>
+
+                // Enhanced dropdown behavior for sidebar
+        document.addEventListener('DOMContentLoaded', function() {
+            const dropdowns = document.querySelectorAll('.nav-item.dropdown');
+
+            // Enable hover on desktop
+            if (window.innerWidth >= 992) {
+                dropdowns.forEach(dropdown => {
+                    dropdown.addEventListener('mouseenter', function() {
+                        this.classList.add('show');
+                        this.querySelector('.dropdown-menu').classList.add('show');
+                    });
+
+                    dropdown.addEventListener('mouseleave', function() {
+                        this.classList.remove('show');
+                        this.querySelector('.dropdown-menu').classList.remove('show');
+                    });
+                });
+            }
+
+            // Close other dropdowns when one is opened (mobile)
+            dropdowns.forEach(dropdown => {
+                dropdown.addEventListener('show.bs.dropdown', function() {
+                    dropdowns.forEach(otherDropdown => {
+                        if (otherDropdown !== dropdown) {
+                            otherDropdown.classList.remove('show');
+                            const otherMenu = otherDropdown.querySelector('.dropdown-menu');
+                            if (otherMenu) otherMenu.classList.remove('show');
+                        }
+                    });
+                });
+            });
+
+            // Update active states for dropdown items
+            function updateActiveStates() {
+                const currentController = '@ViewContext.RouteData.Values["controller"]';
+                const currentAction = '@ViewContext.RouteData.Values["action"]';
+
+                dropdowns.forEach(dropdown => {
+                    const dropdownItems = dropdown.querySelectorAll('.dropdown-item');
+                    let hasActiveChild = false;
+
+                    dropdownItems.forEach(item => {
+                        if (item.classList.contains('active')) {
+                            hasActiveChild = true;
+                        }
+                    });
+
+                    if (hasActiveChild) {
+                        dropdown.querySelector('.nav-link').classList.add('active');
+                    }
+                });
+            }
+
+            updateActiveStates();
+        });
+
+                // Enhanced hover functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const analyticsSection = document.getElementById('analyticsSection');
+            const regions = analyticsSection.querySelectorAll('.nav-region');
+
+            // Close other regions when one is hovered
+            regions.forEach(region => {
+                region.addEventListener('mouseenter', function() {
+                    // Close other region actions
+                    regions.forEach(otherRegion => {
+                        if (otherRegion !== region) {
+                            otherRegion.classList.remove('active-region');
+                        }
+                    });
+                    this.classList.add('active-region');
+                });
+
+                region.addEventListener('mouseleave', function(e) {
+                    // Check if mouse is moving to actions
+                    if (!e.relatedTarget || !e.relatedTarget.closest('.region-actions')) {
+                        this.classList.remove('active-region');
+                    }
+                });
+            });
+
+            // Keep actions open when hovering over them
+            const allActions = analyticsSection.querySelectorAll('.region-actions');
+            allActions.forEach(actions => {
+                actions.addEventListener('mouseleave', function(e) {
+                    const parentRegion = this.closest('.nav-region');
+                    if (parentRegion && !parentRegion.contains(e.relatedTarget)) {
+                        parentRegion.classList.remove('active-region');
+                    }
+                });
+            });
+        });
+        // Mobile sidebar toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.toggle('mobile-open');
+        });
+
+        // Auto-dismiss alerts after 5 seconds
+        $(document).ready(function() {
+            setTimeout(function() {
+                $('.alert').alert('close');
+            }, 5000);
+        });
+
+        // Active state management for nav links
+        $(document).ready(function() {
+            $('.nav-link').each(function() {
+                if (this.href === window.location.href) {
+                    $(this).addClass('active');
+                }
+            });
+        });
+
+        // Load pending tickets count for badge
+        $(document).ready(function() {
+            $.get('/CustomerService/QuickStats', function(data) {
+                if (data && data.openTickets) {
+                    $('#pendingTicketsBadge').text(data.openTickets);
+                }
+            }).fail(function() {
+                $('#pendingTicketsBadge').text('0');
+            });
+        });
+
+        // Add smooth scrolling
+        $(document).ready(function() {
+            $('a[href^="#"]').on('click', function(event) {
+                var target = $(this.getAttribute('href'));
+                if (target.length) {
+                    event.preventDefault();
+                    $('html, body').stop().animate({
+                        scrollTop: target.offset().top - 100
+                    }, 1000);
+                }
+            });
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

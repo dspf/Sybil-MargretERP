@@ -1,0 +1,242 @@
+﻿@model List<Sybil_MargretERP.Models.HRMS.EmergencyContact>
+@{
+    ViewData["Title"] = "Emergency Contacts";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var employeeId = ViewBag.EmployeeId;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })">Employee Details</a></li>
+                    <li class="breadcrumb-item active">Emergency Contacts</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-address-book me-2"></i>Emergency Contacts
+                    </h5>
+                    <a href="@Url.Action("AddEmergencyContact", new { employeeId = employeeId })" class="btn btn-primary btn-sm">
+                        <i class="fas fa-plus me-1"></i>Add Contact
+                    </a>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (!Model.Any())
+                    {
+                        <div class="text-center py-4">
+                            <i class="fas fa-address-book fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Emergency Contacts</h5>
+                            <p class="text-muted">No emergency contacts have been added for this employee.</p>
+                            <a href="@Url.Action("AddEmergencyContact", new { employeeId = employeeId })" class="btn btn-primary">
+                                <i class="fas fa-plus me-1"></i>Add First Contact
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Full Name</th>
+                                        <th>Relationship</th>
+                                        <th>Primary Contact</th>
+                                        <th>Secondary Contact</th>
+                                        <th>Priority</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var contact in Model)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                        <i class="fas fa-user"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h6 class="mb-0">@contact.FullName</h6>
+                                                        <small class="text-muted">@contact.Email</small>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-secondary">@contact.Relationship</span>
+                                            </td>
+                                            <td>
+                                                <div>
+                                                    <div class="fw-medium">@contact.PhoneNumber</div>
+                                                    <small class="text-muted">Primary</small>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(contact.AlternatePhone))
+                                                {
+                                                    <div>
+                                                        <div class="fw-medium">@contact.AlternatePhone</div>
+                                                        <small class="text-muted">Secondary</small>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (contact.IsPrimary)
+                                                {
+                                                    <span class="badge bg-success">Primary</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-light text-dark">Secondary</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#contactModal@(contact.Id)">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <a href="#" class="btn btn-outline-secondary">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                    <button type="button" class="btn btn-outline-danger" onclick="confirmDelete('@contact.Id', '@contact.FullName')">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+
+                                        <!-- Contact Details Modal -->
+                                        <div class="modal fade" id="contactModal@(contact.Id)" tabindex="-1" aria-hidden="true">
+                                            <div class="modal-dialog modal-dialog-centered">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Contact Details</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="row g-3">
+                                                            <div class="col-12">
+                                                                <label class="form-label fw-medium">Full Name</label>
+                                                                <p>@contact.FullName</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Relationship</label>
+                                                                <p>@contact.Relationship</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Priority</label>
+                                                                <p>
+                                                                    @if (contact.IsPrimary)
+                                                                    {
+                                                                        <span class="badge bg-success">Primary Contact</span>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <span class="badge bg-light text-dark">Secondary Contact</span>
+                                                                    }
+                                                                </p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Primary Contact</label>
+                                                                <p>@contact.PhoneNumber</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Secondary Contact</label>
+                                                                <p>@(string.IsNullOrEmpty(contact.AlternatePhone) ? "-" : contact.AlternatePhone)</p>
+                                                            </div>
+                                                            <div class="col-12">
+                                                                <label class="form-label fw-medium">Email</label>
+                                                                <p>@(string.IsNullOrEmpty(contact.Email) ? "-" : contact.Email)</p>
+                                                            </div>
+                                                            <div class="col-12">
+                                                                <label class="form-label fw-medium">Residential Address</label>
+                                                                <p>@(string.IsNullOrEmpty(contact.AddressLine1) ? "-" : contact.AddressLine1)</p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+                <div class="card-footer">
+                    <a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Employee
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete emergency contact for <strong id="deleteContactName"></strong>?</p>
+                <p class="text-muted small">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="post" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Delete Contact</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function confirmDelete(contactId, contactName) {
+            document.getElementById('deleteContactName').textContent = contactName;
+            document.getElementById('deleteForm').action = '@Url.Action("DeleteEmergencyContact", "EmployeeLifecycle")/' + contactId;
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        }
+
+        $(document).ready(function () {
+            // Auto-dismiss alerts after 5 seconds
+            setTimeout(function () {
+                $('.alert').alert('close');
+            }, 5000);
+
+            // Initialize tooltips
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+        });
+    </script>
+}
