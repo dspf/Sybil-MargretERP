@@ -1,0 +1,386 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.ApprovalInstance>
+@{
+    ViewData["Title"] = "Tax Approvals";
+    Layout = "_LayoutHRMS";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="page-title-box">
+                <div class="page-title-right">
+                    <ol class="breadcrumb m-0">
+                        <li class="breadcrumb-item"><a href="javascript: void(0);">HRMS</a></li>
+                        <li class="breadcrumb-item"><a href="javascript: void(0);">Payroll Tax</a></li>
+                        <li class="breadcrumb-item active">Tax Approvals</li>
+                    </ol>
+                </div>
+                <h4 class="page-title">
+                    <i class="fas fa-clipboard-check me-1"></i>
+                    Tax Approvals
+                </h4>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row mb-2">
+                        <div class="col-sm-8">
+                            <h5 class="header-title mb-3">Pending Tax Approvals</h5>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="text-sm-end">
+                                <div class="btn-group">
+                                    <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fas fa-filter me-1"></i> Filter
+                                    </button>
+                                    <div class="dropdown-menu">
+                                        <a class="dropdown-item" href="#" data-filter="all">All Items</a>
+                                        <a class="dropdown-item" href="#" data-filter="FnfCalculation">Final Settlements</a>
+                                        <a class="dropdown-item" href="#" data-filter="TaxCalculation">VAT Transactions</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible bg-success text-white border-0 fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible bg-danger text-white border-0 fade show" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <div class="table-responsive">
+                        <table class="table table-centered table-striped dt-responsive nowrap w-100" id="approvals-datatable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Entity Type</th>
+                                    <th>Reference</th>
+                                    <th>Workflow</th>
+                                    <th>Approval Level</th>
+                                    <th>Submitted By</th>
+                                    <th>Submitted Date</th>
+                                    <th>Due Date</th>
+                                    <th>Priority</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var approval in Model)
+                                {
+                                    <tr data-entity-type="@approval.EntityType">
+                                        <td>
+                                            <span class="badge @GetEntityTypeBadge(approval.EntityType)">
+                                                @approval.EntityType
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div>
+                                                <h6 class="m-0 font-14">@GetEntityReference(approval)</h6>
+                                                <small class="text-muted">ID: @approval.EntityId.ToString().Substring(0, 8)...</small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="fw-semibold">@approval.Workflow?.Name</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-info">Level @approval.ApprovalLevel?.SequenceNumber</span>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img src="assets/images/users/avatar-2.jpg" alt="contact-img" title="contact-img" class="rounded-circle avatar-xs me-2">
+                                                <div>
+                                                    <h6 class="m-0 font-14">@approval.Approver?.FullName</h6>
+                                                    <span class="text-muted font-13">@approval.Approver?.WorkEmail</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>@approval.CreatedAt.ToString("yyyy-MM-dd")</td>
+                                        <td>
+                                            @{
+                                                var dueDate = approval.CreatedAt.AddDays(3);
+                                                var isOverdue = DateTime.Now > dueDate;
+                                            }
+                                            <span class="@(isOverdue ? "text-danger" : "text-success")">
+                                                @dueDate.ToString("yyyy-MM-dd")
+                                                @if (isOverdue)
+                                                {
+                                                    <i class="fas fa-exclamation-triangle ms-1" title="Overdue"></i>
+                                                }
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if (approval.Workflow != null)
+                                            {
+                                                <span class="badge @GetPriorityBadge(approval.Workflow.priority)">
+                                                    @GetPriorityText(approval.Workflow.priority)
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">Normal</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <button type="button" class="btn btn-sm btn-success"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#approveModal"
+                                                        data-approval-id="@approval.Id"
+                                                        data-entity-type="@approval.EntityType">
+                                                    <i class="fas fa-check"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-light"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#detailsModal"
+                                                        data-approval-id="@approval.Id">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-warning"
+                                                        onclick="escalateApproval('@approval.Id')"
+                                                        title="Escalate">
+                                                    <i class="fas fa-bell"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (!Model.Any())
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-clipboard-check fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Pending Approvals</h5>
+                            <p class="text-muted">You're all caught up! There are no pending tax approvals at the moment.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Approve Modal -->
+<div class="modal fade" id="approveModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Approve Tax Transaction</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="approveForm" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                        <h5>Confirm Approval</h5>
+                        <p class="text-muted" id="approvalDescription">Are you sure you want to approve this tax transaction?</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Comments (Optional)</label>
+                        <textarea class="form-control" name="comments" rows="3" placeholder="Add any comments or notes..."></textarea>
+                    </div>
+                    <input type="hidden" name="approvalInstanceId" id="approvalInstanceId">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-check me-1"></i> Approve
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Details Modal -->
+<div class="modal fade" id="detailsModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Approval Details</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="detailsModalBody">
+                <!-- Details will be loaded via AJAX -->
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Loading approval details...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Initialize DataTable
+            var table = $('#approvals-datatable').DataTable({
+                order: [[5, 'asc']],
+                language: {
+                    paginate: {
+                        previous: "<i class='fas fa-chevron-left'></i>",
+                        next: "<i class='fas fa-chevron-right'></i>"
+                    }
+                },
+                drawCallback: function () {
+                    $('.dataTables_paginate > .pagination').addClass('pagination-rounded');
+                }
+            });
+
+            // Filter functionality
+            $('[data-filter]').on('click', function (e) {
+                e.preventDefault();
+                var filter = $(this).data('filter');
+
+                if (filter === 'all') {
+                    table.column(0).search('').draw();
+                } else {
+                    table.column(0).search(filter).draw();
+                }
+
+                // Update active state
+                $('[data-filter]').removeClass('active');
+                $(this).addClass('active');
+            });
+
+            // Approve modal setup
+            $('#approveModal').on('show.bs.modal', function (event) {
+                var button = $(event.relatedTarget);
+                var approvalId = button.data('approval-id');
+                var entityType = button.data('entity-type');
+
+                $('#approvalInstanceId').val(approvalId);
+                $('#approvalDescription').text(`Are you sure you want to approve this ${entityType}?`);
+
+                // Set form action
+                $('#approveForm').attr('action', '@Url.Action("ApproveTaxTransaction", "PayrollTax")');
+            });
+
+            // Details modal setup
+            $('#detailsModal').on('show.bs.modal', function (event) {
+                var button = $(event.relatedTarget);
+                var approvalId = button.data('approval-id');
+
+                // Load details via AJAX
+                $.get('@Url.Action("GetApprovalDetails", "PayrollTax")', { id: approvalId })
+                    .done(function (data) {
+                        $('#detailsModalBody').html(data);
+                    })
+                    .fail(function () {
+                        $('#detailsModalBody').html(`
+                            <div class="alert alert-danger">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Failed to load approval details.
+                            </div>
+                        `);
+                    });
+            });
+
+            // Form validation
+            $('#approveForm').validate({
+                rules: {
+                    comments: {
+                        maxlength: 500
+                    }
+                },
+                errorElement: 'span',
+                errorPlacement: function (error, element) {
+                    error.addClass('invalid-feedback');
+                    element.closest('.mb-3').append(error);
+                },
+                highlight: function (element, errorClass, validClass) {
+                    $(element).addClass('is-invalid');
+                },
+                unhighlight: function (element, errorClass, validClass) {
+                    $(element).removeClass('is-invalid');
+                }
+            });
+        });
+
+        function escalateApproval(approvalId) {
+            if (confirm('Are you sure you want to escalate this approval?')) {
+                $.post('@Url.Action("EscalateApproval", "PayrollTax")', {
+                    approvalInstanceId: approvalId,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                })
+                .done(function (response) {
+                    location.reload();
+                })
+                .fail(function () {
+                    alert('Failed to escalate approval. Please try again.');
+                });
+            }
+        }
+    </script>
+}
+
+@functions {
+    public string GetEntityTypeBadge(string entityType)
+    {
+        return entityType?.ToLower() switch
+        {
+            "fnfcalculation" => "bg-primary",
+            "taxcalculation" => "bg-success",
+            "expenseclaim" => "bg-info",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetEntityReference(ApprovalInstance approval)
+    {
+        return approval.EntityType switch
+        {
+            "FnfCalculation" => "Final Settlement",
+            "TaxCalculation" => "VAT Transaction",
+            "ExpenseClaim" => "Expense Claim",
+            _ => approval.EntityType
+        };
+    }
+
+    public string GetPriorityBadge(Sybil_MargretERP.Models.HRMS.Prioritys priority)
+    {
+        return priority switch
+        {
+            Sybil_MargretERP.Models.HRMS.Prioritys.High => "bg-danger",
+            Sybil_MargretERP.Models.HRMS.Prioritys.Medium => "bg-warning",
+            Sybil_MargretERP.Models.HRMS.Prioritys.Low => "bg-info",
+            Sybil_MargretERP.Models.HRMS.Prioritys.Normal => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetPriorityText(Sybil_MargretERP.Models.HRMS.Prioritys priority)
+    {
+        return priority switch
+        {
+            Sybil_MargretERP.Models.HRMS.Prioritys.High => "High",
+            Sybil_MargretERP.Models.HRMS.Prioritys.Medium => "Medium",
+            Sybil_MargretERP.Models.HRMS.Prioritys.Low => "Low",
+            Sybil_MargretERP.Models.HRMS.Prioritys.Normal => "Normal",
+            _ => "Normal"
+        };
+    }
+}

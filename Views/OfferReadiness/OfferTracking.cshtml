@@ -1,0 +1,337 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model JobOffer
+@{
+    ViewData["Title"] = "Offer Tracking";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-6">
+    <div>
+        <h1 class="h3 mb-2 text-gray-800">Offer Tracking</h1>
+        <p class="text-muted">Complete timeline and details for offer: @Model.JobApplicant?.FullName</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="OfferManagement" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Offers
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Offer Timeline -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-road me-2"></i>Offer Timeline
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    <!-- Draft Created -->
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-primary"></div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">Offer Draft Created</h6>
+                                    <p class="text-muted mb-1">Initial offer draft prepared</p>
+                                </div>
+                                <small class="text-muted">@Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</small>
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge bg-primary bg-opacity-10 text-primary">Prepared by @Model.PreparedBy</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Approval Steps -->
+                    @if (Model.OfferApprovals?.Any() == true)
+                    {
+                        foreach (var approval in Model.OfferApprovals.OrderBy(a => a.CreatedAt))
+                        {
+                            <div class="timeline-item">
+                                <div class="timeline-marker bg-@(approval.Status == "Approved" ? "success" : approval.Status == "Rejected" ? "danger" : "warning")"></div>
+                                <div class="timeline-content">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-1">Offer @approval.Status</h6>
+                                            <p class="text-muted mb-1">@approval.ApprovalNotes</p>
+                                        </div>
+                                        <small class="text-muted">@approval.CreatedAt.ToString("dd MMM yyyy HH:mm")</small>
+                                    </div>
+                                    <div class="mt-2">
+                                        @if (approval.Status == "Approved")
+                                        {
+                                            <span class="badge bg-success bg-opacity-10 text-success">
+                                                <i class="fas fa-check me-1"></i>Approved by @approval.ApprovedBy
+                                            </span>
+                                        }
+                                        else if (approval.Status == "Rejected")
+                                        {
+                                            <span class="badge bg-danger bg-opacity-10 text-danger">
+                                                <i class="fas fa-times me-1"></i>Rejected by @approval.ApprovedBy
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning bg-opacity-10 text-warning">
+                                                <i class="fas fa-clock me-1"></i>Pending approval
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+
+                    <!-- Distribution Steps -->
+                    @if (Model.OfferDistributions?.Any() == true)
+                    {
+                        foreach (var distribution in Model.OfferDistributions.OrderBy(d => d.SentAt))
+                        {
+                            <div class="timeline-item">
+                                <div class="timeline-marker bg-info"></div>
+                                <div class="timeline-content">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-1">Offer Sent to Candidate</h6>
+                                            <p class="text-muted mb-1">Via @distribution.DeliveryMethod to @distribution.SentTo</p>
+                                        </div>
+                                        <small class="text-muted">@distribution.SentAt.ToString("dd MMM yyyy HH:mm")</small>
+                                    </div>
+                                    <div class="mt-2">
+                                        <span class="badge bg-info bg-opacity-10 text-info">@distribution.Status</span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+
+                    <!-- Response Steps -->
+                    @if (Model.OfferResponses?.Any() == true)
+                    {
+                        foreach (var response in Model.OfferResponses.OrderBy(r => r.RespondedAt))
+                        {
+                            <div class="timeline-item">
+                                <div class="timeline-marker bg-@(response.Response == "Accepted" ? "success" : "danger")"></div>
+                                <div class="timeline-content">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-1">Offer @response.Response</h6>
+                                            <p class="text-muted mb-1">@response.ResponseNotes</p>
+                                        </div>
+                                        <small class="text-muted">@response.RespondedAt.ToString("dd MMM yyyy HH:mm")</small>
+                                    </div>
+                                    <div class="mt-2">
+                                        <span class="badge bg-@(response.Response == "Accepted" ? "success" : "danger")-opacity-10 text-@(response.Response == "Accepted" ? "success" : "danger")">
+                                            @response.Response by Candidate
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+
+                    <!-- Current Status -->
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-@(Model.Status == "Accepted" ? "success" : Model.Status == "Declined" ? "danger" : Model.Status == "Sent" ? "info" : "primary")"></div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">Current Status: @Model.Status</h6>
+                                    <p class="text-muted mb-1">Last updated @Model.UpdatedAt.ToString("dd MMM yyyy HH:mm")</p>
+                                </div>
+                                <div>
+                                    @switch (Model.Status)
+                                    {
+                                        case "Accepted":
+                                            <span class="badge bg-success">Accepted</span>
+                                            break;
+                                        case "Declined":
+                                            <span class="badge bg-danger">Declined</span>
+                                            break;
+                                        case "Sent":
+                                            <span class="badge bg-info">Sent to Candidate</span>
+                                            break;
+                                        case "Approved":
+                                            <span class="badge bg-primary">Ready to Send</span>
+                                            break;
+                                        default:
+                                            <span class="badge bg-secondary">@Model.Status</span>
+                                            break;
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Offer Summary -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Offer Summary
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="space-y-3">
+                    <div>
+                        <label class="form-label text-muted small mb-1">Candidate</label>
+                        <div class="fw-semibold">@Model.JobApplicant?.FullName</div>
+                    </div>
+                    <div>
+                        <label class="form-label text-muted small mb-1">Position</label>
+                        <div class="fw-semibold">@Model.JobApplicant?.JobOpening?.JobRequisition?.Title</div>
+                    </div>
+                    <div>
+                        <label class="form-label text-muted small mb-1">Compensation</label>
+                        <div class="fw-semibold">
+                            @if (Model.SalaryAmount.HasValue)
+                            {
+                                if (Model.CurrencyCode == "ZAR")
+                                {
+                                    <text>R @Model.SalaryAmount.Value.ToString("N0")</text>
+                                }
+                                else
+                                {
+                                    <text>@Model.SalaryAmount.Value.ToString("N0") @Model.CurrencyCode</text>
+                                }
+                            }
+                        </div>
+                        <small class="text-muted">@Model.EmploymentType • @Model.WorkArrangement</small>
+                    </div>
+                    <div>
+                        <label class="form-label text-muted small mb-1">Offer Prepared</label>
+                        <div class="fw-semibold">@Model.CreatedAt.ToString("dd MMM yyyy")</div>
+                        <small class="text-muted">by @Model.PreparedBy</small>
+                    </div>
+                    @if (Model.OfferSentAt.HasValue)
+                    {
+                        <div>
+                            <label class="form-label text-muted small mb-1">Offer Sent</label>
+                            <div class="fw-semibold">@Model.OfferSentAt.Value.ToString("dd MMM yyyy")</div>
+                            <small class="text-muted">@Model.OfferSentAt.Value.ToString("HH:mm")</small>
+                        </div>
+                    }
+                    @if (Model.AcceptanceTimestamp.HasValue)
+                    {
+                        <div>
+                            <label class="form-label text-muted small mb-1">Accepted On</label>
+                            <div class="fw-semibold text-success">@Model.AcceptanceTimestamp.Value.ToString("dd MMM yyyy")</div>
+                            <small class="text-muted">@Model.AcceptanceTimestamp.Value.ToString("HH:mm")</small>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-bolt me-2"></i>Quick Actions
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    @if (Model.Status == "Approved")
+                    {
+                        <form asp-action="SendOffer" method="post">
+                            <input type="hidden" name="offerId" value="@Model.Id" />
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-paper-plane me-2"></i>Send Offer to Candidate
+                            </button>
+                        </form>
+                    }
+                    else if (Model.Status == "Sent")
+                    {
+                        <button type="button" class="btn btn-success w-100 record-response"
+                                data-offer-id="@Model.Id" data-response="Accepted">
+                            <i class="fas fa-check me-2"></i>Record Acceptance
+                        </button>
+                        <button type="button" class="btn btn-outline-danger w-100 record-response"
+                                data-offer-id="@Model.Id" data-response="Declined">
+                            <i class="fas fa-times me-2"></i>Record Decline
+                        </button>
+                    }
+
+                    <a href="mailto:@Model.JobApplicant?.Email?subject=Follow-up: Job Offer for @Model.JobApplicant?.JobOpening?.JobRequisition?.Title"
+                       class="btn btn-outline-secondary w-100">
+                        <i class="fas fa-envelope me-2"></i>Send Follow-up Email
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .timeline {
+        position: relative;
+        padding-left: 2rem;
+    }
+
+    .timeline-item {
+        position: relative;
+        padding-bottom: 2rem;
+    }
+
+    .timeline-marker {
+        position: absolute;
+        left: -2rem;
+        top: 0.25rem;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        border: 3px solid white;
+    }
+
+    .timeline-content {
+        padding-left: 1rem;
+        border-left: 2px solid #e5e7eb;
+    }
+
+    .timeline-item:last-child .timeline-content {
+        border-left: 2px solid transparent;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('.record-response').click(function() {
+                var offerId = $(this).data('offer-id');
+                var response = $(this).data('response');
+                var candidateName = '@Model.JobApplicant?.FullName';
+
+                if (response === 'Accepted') {
+                    if (confirm('Record acceptance for ' + candidateName + '?')) {
+                        $.post('@Url.Action("RecordOfferResponse")', {
+                            offerId: offerId,
+                            response: response,
+                            responseNotes: 'Offer accepted by candidate'
+                        }).done(function() {
+                            location.reload();
+                        });
+                    }
+                } else {
+                    var notes = prompt('Please provide reason for decline:');
+                    if (notes !== null) {
+                        $.post('@Url.Action("RecordOfferResponse")', {
+                            offerId: offerId,
+                            response: response,
+                            responseNotes: notes
+                        }).done(function() {
+                            location.reload();
+                        });
+                    }
+                }
+            });
+        });
+    </script>
+}

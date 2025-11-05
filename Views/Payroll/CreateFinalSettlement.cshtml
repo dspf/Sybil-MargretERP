@@ -1,0 +1,222 @@
+﻿@model FnfCalculation
+
+@{
+    ViewData["Title"] = "Create Final Settlement";
+    Layout = "_LayoutHRMS";
+}
+
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Create Final Settlement</h1>
+        <a asp-action="FinalSettlements" class="btn btn-secondary btn-icon-split">
+            <span class="icon text-white-50">
+                <i class="fas fa-arrow-left"></i>
+            </span>
+            <span class="text">Back to List</span>
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Settlement Information</h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="CreateFinalSettlement" method="post" id="settlementForm">
+                        @Html.AntiForgeryToken()
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="ResignationId" class="form-label">Resignation *</label>
+                                    <select asp-for="ResignationId" asp-items="ViewBag.Resignations" class="form-select">
+                                        <option value="">Select Resignation</option>
+                                    </select>
+                                    <span asp-validation-for="ResignationId" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="BankDetailsId" class="form-label">Bank Details</label>
+                                    <select asp-for="BankDetailsId" asp-items="ViewBag.BankDetails" class="form-select">
+                                        <option value="">Select Bank Details</option>
+                                    </select>
+                                    <span asp-validation-for="BankDetailsId" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Calculation Components -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary mb-3">Settlement Components</h6>
+                            </div>
+
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="form-label">Notice Pay</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">R</span>
+                                        <input type="number" class="form-control" readonly value="0" id="noticePay">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="form-label">Leave Encashment</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">R</span>
+                                        <input type="number" class="form-control" readonly value="0" id="leaveEncashment">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="form-label">Gratuity</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">R</span>
+                                        <input type="number" class="form-control" readonly value="0" id="gratuity">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="form-label">Other Dues</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">R</span>
+                                        <input type="number" class="form-control" readonly value="0" id="otherDues">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Deductions -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-danger mb-3">Deductions</h6>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label">Loan Recovery</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">R</span>
+                                        <input type="number" class="form-control" readonly value="0" id="loanRecovery">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label">Other Deductions</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">R</span>
+                                        <input type="number" class="form-control" readonly value="0" id="otherDeductions">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label">Tax Deducted</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">R</span>
+                                        <input type="number" class="form-control" readonly value="0" id="taxDeducted">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Summary -->
+                        <div class="row">
+                            <div class="col-md-6 offset-md-3">
+                                <div class="card border-primary">
+                                    <div class="card-header bg-primary text-white">
+                                        <h6 class="mb-0">Settlement Summary</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span>Total Earnings:</span>
+                                            <strong class="text-success" id="totalEarnings">R 0.00</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span>Total Deductions:</span>
+                                            <strong class="text-danger" id="totalDeductions">R 0.00</strong>
+                                        </div>
+                                        <hr>
+                                        <div class="d-flex justify-content-between mb-0">
+                                            <span class="fw-bold">Net Payable:</span>
+                                            <strong class="fs-5 text-primary" id="netPayable">R 0.00</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @* <div class="form-group mb-3">
+                            <label asp-for="Remarks" class="form-label">Remarks</label>
+                            <textarea asp-for="Remarks" class="form-control" rows="3" placeholder="Enter any additional remarks..."></textarea>
+                            <span asp-validation-for="Remarks" class="text-danger"></span>
+                        </div> *@
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a asp-action="FinalSettlements" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-calculator me-2"></i>Calculate & Create Settlement
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Auto-calculate when resignation is selected
+            $('#ResignationId').change(function () {
+                const resignationId = $(this).val();
+                if (resignationId) {
+                    calculateSettlement(resignationId);
+                }
+            });
+
+            function calculateSettlement(resignationId) {
+                // Simulate calculation - in real app, this would be an AJAX call
+                $('#noticePay').val(10000);
+                $('#leaveEncashment').val(7500);
+                $('#gratuity').val(5000);
+                $('#otherDues').val(2000);
+                $('#loanRecovery').val(3000);
+                $('#otherDeductions').val(1000);
+                $('#taxDeducted').val(3600);
+
+                updateSummary();
+            }
+
+            function updateSummary() {
+                const noticePay = parseFloat($('#noticePay').val()) || 0;
+                const leaveEncashment = parseFloat($('#leaveEncashment').val()) || 0;
+                const gratuity = parseFloat($('#gratuity').val()) || 0;
+                const otherDues = parseFloat($('#otherDues').val()) || 0;
+                const loanRecovery = parseFloat($('#loanRecovery').val()) || 0;
+                const otherDeductions = parseFloat($('#otherDeductions').val()) || 0;
+                const taxDeducted = parseFloat($('#taxDeducted').val()) || 0;
+
+                const totalEarnings = noticePay + leaveEncashment + gratuity + otherDues;
+                const totalDeductions = loanRecovery + otherDeductions + taxDeducted;
+                const netPayable = totalEarnings - totalDeductions;
+
+                $('#totalEarnings').text('R ' + totalEarnings.toFixed(2));
+                $('#totalDeductions').text('R ' + totalDeductions.toFixed(2));
+                $('#netPayable').text('R ' + netPayable.toFixed(2));
+            }
+        });
+    </script>
+}

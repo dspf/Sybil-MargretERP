@@ -1,0 +1,656 @@
+﻿@using Sybil_MargretERP.Controllers.ATS.Candidate_Pipeline
+@model PipelineOverviewViewModel
+@{
+    ViewData["Title"] = "Candidate Pipeline Overview";
+    Layout = "_ATSLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Candidate Pipeline Overview</h1>
+    <div>
+        <a href="@Url.Action("JobOpenings")" class="btn btn-outline-secondary me-2">
+            <i class="fas fa-briefcase me-2"></i>Job Openings
+        </a>
+        <a href="@Url.Action("ScreeningQueue")" class="btn btn-outline-secondary">
+            <i class="fas fa-search me-2"></i>Screening Queue
+        </a>
+    </div>
+</div>
+
+<!-- Pipeline Statistics -->
+<div class="row mb-4">
+    <div class="col-xl-2 col-md-4 col-6 mb-3">
+        <div class="card border-left-primary shadow-sm h-100">
+            <div class="card-body text-center">
+                <div class="text-primary font-weight-bold h3 mb-1">@Model.Applied.Count</div>
+                <div class="text-muted text-uppercase small">Applied</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-6 mb-3">
+        <div class="card border-left-info shadow-sm h-100">
+            <div class="card-body text-center">
+                <div class="text-info font-weight-bold h3 mb-1">@Model.Screening.Count</div>
+                <div class="text-muted text-uppercase small">Screening</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-6 mb-3">
+        <div class="card border-left-warning shadow-sm h-100">
+            <div class="card-body text-center">
+                <div class="text-warning font-weight-bold h3 mb-1">@Model.Interview.Count</div>
+                <div class="text-muted text-uppercase small">Interview</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-6 mb-3">
+        <div class="card border-left-orange shadow-sm h-100">
+            <div class="card-body text-center">
+                <div class="text-orange font-weight-bold h3 mb-1">@Model.Offer.Count</div>
+                <div class="text-muted text-uppercase small">Offer</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-6 mb-3">
+        <div class="card border-left-success shadow-sm h-100">
+            <div class="card-body text-center">
+                <div class="text-success font-weight-bold h3 mb-1">@Model.Hired.Count</div>
+                <div class="text-muted text-uppercase small">Hired</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-6 mb-3">
+        <div class="card border-left-secondary shadow-sm h-100">
+            <div class="card-body text-center">
+                @{
+                        var totalCandidates = Model.Applied.Count + Model.Screening.Count + Model.Interview.Count + Model.Offer.Count + Model.Hired.Count;
+                        var conversionRate = totalCandidates > 0 ? (Model.Hired.Count * 100.0 / totalCandidates) : 0;
+                }
+                <div class="text-secondary font-weight-bold h3 mb-1">@conversionRate.ToString("0.0")%</div>
+                <div class="text-muted text-uppercase small">Conversion Rate</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pipeline Kanban Board -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 text-gray-800">
+            <i class="fas fa-stream me-2"></i>Candidate Pipeline Board
+        </h5>
+        <p class="text-muted small mb-0 mt-1">Drag and drop candidates between stages to update their status</p>
+    </div>
+    <div class="card-body p-0">
+        <div class="pipeline-board">
+            <div class="row g-0">
+                <!-- Applied Column -->
+                <div class="col pipeline-column">
+                    <div class="pipeline-column-header bg-primary text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">Applied</h6>
+                            <span class="badge bg-light text-primary">@Model.Applied.Count</span>
+                        </div>
+                    </div>
+                    <div class="pipeline-column-body" data-status="Applied">
+                        @foreach (var applicant in Model.Applied)
+                        {
+                                <div class="candidate-card" data-applicant-id="@applicant.Id">
+                                    <div class="candidate-card-header">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div class="candidate-avatar">
+                                                @applicant.FirstName[0]@applicant.LastName[0]
+                                            </div>
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-link text-muted p-0" data-bs-toggle="dropdown">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                </button>
+                                                <ul class="dropdown-menu">
+                                                    <li>
+                                                        <a class="dropdown-item" href="@Url.Action("ScheduleInterview", new { applicantId = applicant.Id })">
+                                                            <i class="fas fa-calendar-plus me-2"></i>Schedule Interview
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <form asp-action="UpdateApplicantStatus" method="post" class="d-inline">
+                                                            <input type="hidden" name="applicantId" value="@applicant.Id" />
+                                                            <input type="hidden" name="status" value="Screening" />
+                                                            <button type="submit" class="dropdown-item">
+                                                                <i class="fas fa-search me-2"></i>Move to Screening
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="candidate-card-body">
+                                        <h6 class="candidate-name">@applicant.FirstName @applicant.LastName</h6>
+                                        <p class="candidate-position small text-muted mb-1">@applicant.JobOpening?.JobRequisition?.Title</p>
+                                        <div class="candidate-meta">
+                                            <small class="text-muted">
+                                                <i class="fas fa-calendar me-1"></i>
+                                                @applicant.AppliedAt.ToString("MMM dd")
+                                            </small>
+                                            <small class="text-muted ms-2">
+                                                <i class="fas fa-clock me-1"></i>
+                                                @applicant.AppliedAt.ToString("hh:mm tt")
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                        }
+                        @if (!Model.Applied.Any())
+                        {
+                                <div class="pipeline-empty-state">
+                                    <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                                    <p class="small text-muted mb-0">No candidates</p>
+                                </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Screening Column -->
+                <div class="col pipeline-column">
+                    <div class="pipeline-column-header bg-info text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">Screening</h6>
+                            <span class="badge bg-light text-info">@Model.Screening.Count</span>
+                        </div>
+                    </div>
+                    <div class="pipeline-column-body" data-status="Screening">
+                        @foreach (var applicant in Model.Screening)
+                        {
+                                <div class="candidate-card" data-applicant-id="@applicant.Id">
+                                    <div class="candidate-card-header">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div class="candidate-avatar">
+                                                @applicant.FirstName[0]@applicant.LastName[0]
+                                            </div>
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-link text-muted p-0" data-bs-toggle="dropdown">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                </button>
+                                                <ul class="dropdown-menu">
+                                                    <li>
+                                                        <a class="dropdown-item" href="@Url.Action("ScheduleInterview", new { applicantId = applicant.Id })">
+                                                            <i class="fas fa-calendar-plus me-2"></i>Schedule Interview
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <form asp-action="UpdateApplicantStatus" method="post" class="d-inline">
+                                                            <input type="hidden" name="applicantId" value="@applicant.Id" />
+                                                            <input type="hidden" name="status" value="Interview" />
+                                                            <button type="submit" class="dropdown-item">
+                                                                <i class="fas fa-users me-2"></i>Move to Interview
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="candidate-card-body">
+                                        <h6 class="candidate-name">@applicant.FirstName @applicant.LastName</h6>
+                                        <p class="candidate-position small text-muted mb-1">@applicant.JobOpening?.JobRequisition?.Title</p>
+                                        <div class="candidate-meta">
+                                            <small class="text-muted">
+                                                <i class="fas fa-calendar me-1"></i>
+                                                @applicant.AppliedAt.ToString("MMM dd")
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                        }
+                        @if (!Model.Screening.Any())
+                        {
+                                <div class="pipeline-empty-state">
+                                    <i class="fas fa-search fa-2x text-muted mb-2"></i>
+                                    <p class="small text-muted mb-0">No candidates</p>
+                                </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Interview Column -->
+                <div class="col pipeline-column">
+                    <div class="pipeline-column-header bg-warning text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">Interview</h6>
+                            <span class="badge bg-light text-warning">@Model.Interview.Count</span>
+                        </div>
+                    </div>
+                    <div class="pipeline-column-body" data-status="Interview">
+                        @foreach (var applicant in Model.Interview)
+                        {
+                                var nextInterview = applicant.Interviews?.OrderBy(i => i.ScheduledStart).FirstOrDefault(i => i.Status == "Scheduled");
+                            
+                                <div class="candidate-card" data-applicant-id="@applicant.Id">
+                                    <div class="candidate-card-header">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div class="candidate-avatar">
+                                                @applicant.FirstName[0]@applicant.LastName[0]
+                                            </div>
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-link text-muted p-0" data-bs-toggle="dropdown">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                </button>
+                                                <ul class="dropdown-menu">
+                                                    <li>
+                                                        <a class="dropdown-item" href="@Url.Action("SubmitFeedback", new { interviewId = nextInterview?.Id })">
+                                                            <i class="fas fa-comment me-2"></i>Submit Feedback
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="dropdown-item" href="@Url.Action("ScheduleInterview", new { applicantId = applicant.Id })">
+                                                            <i class="fas fa-calendar-plus me-2"></i>Schedule Next Round
+                                                        </a>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="candidate-card-body">
+                                        <h6 class="candidate-name">@applicant.FirstName @applicant.LastName</h6>
+                                        <p class="candidate-position small text-muted mb-1">@applicant.JobOpening?.JobRequisition?.Title</p>
+                                        @if (nextInterview != null)
+                                        {
+                                                <div class="interview-schedule">
+                                                    <small class="text-warning">
+                                                        <i class="fas fa-calendar-alt me-1"></i>
+                                                        @nextInterview.ScheduledStart?.ToString("MMM dd")
+                                                    </small>
+                                                    <br>
+                                                    <small class="text-muted">
+                                                        @nextInterview.ScheduledStart?.ToString("hh:mm tt") - @nextInterview.InterviewRound?.Name
+                                                    </small>
+                                                </div>
+                                        }
+                                    </div>
+                                </div>
+                        }
+                        @if (!Model.Interview.Any())
+                        {
+                                <div class="pipeline-empty-state">
+                                    <i class="fas fa-users fa-2x text-muted mb-2"></i>
+                                    <p class="small text-muted mb-0">No candidates</p>
+                                </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Offer Column -->
+                <div class="col pipeline-column">
+                    <div class="pipeline-column-header bg-orange text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">Offer</h6>
+                            <span class="badge bg-light text-orange">@Model.Offer.Count</span>
+                        </div>
+                    </div>
+                    <div class="pipeline-column-body" data-status="Offer">
+                        @foreach (var applicant in Model.Offer)
+                        {
+                                var activeOffer = applicant.JobOffers?.FirstOrDefault(o => o.Status == "Sent" || o.Status == "Draft");
+                            
+                                <div class="candidate-card" data-applicant-id="@applicant.Id">
+                                    <div class="candidate-card-header">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div class="candidate-avatar">
+                                                @applicant.FirstName[0]@applicant.LastName[0]
+                                            </div>
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-link text-muted p-0" data-bs-toggle="dropdown">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                </button>
+                                                <ul class="dropdown-menu">
+                                                    <li>
+                                                        <a class="dropdown-item" href="@Url.Action("CreateJobOffer", new { applicantId = applicant.Id })">
+                                                            <i class="fas fa-file-contract me-2"></i>Manage Offer
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <form asp-action="UpdateApplicantStatus" method="post" class="d-inline">
+                                                            <input type="hidden" name="applicantId" value="@applicant.Id" />
+                                                            <input type="hidden" name="status" value="Hired" />
+                                                            <button type="submit" class="dropdown-item text-success">
+                                                                <i class="fas fa-check me-2"></i>Mark as Hired
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="candidate-card-body">
+                                        <h6 class="candidate-name">@applicant.FirstName @applicant.LastName</h6>
+                                        <p class="candidate-position small text-muted mb-1">@applicant.JobOpening?.JobRequisition?.Title</p>
+                                        @if (activeOffer != null)
+                                        {
+                                                <div class="offer-status">
+                                                    <span class="badge @(activeOffer.Status == "Sent" ? "bg-warning" : "bg-secondary") small">
+                                                        @activeOffer.Status
+                                                    </span>
+                                                    <small class="text-muted d-block mt-1">
+                                                        <i class="fas fa-clock me-1"></i>
+                                                        @activeOffer.UpdatedAt.ToString("MMM dd")
+                                                    </small>
+                                                </div>
+                                        }
+                                    </div>
+                                </div>
+                        }
+                        @if (!Model.Offer.Any())
+                        {
+                                <div class="pipeline-empty-state">
+                                    <i class="fas fa-file-contract fa-2x text-muted mb-2"></i>
+                                    <p class="small text-muted mb-0">No candidates</p>
+                                </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Hired Column -->
+                <div class="col pipeline-column">
+                    <div class="pipeline-column-header bg-success text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">Hired</h6>
+                            <span class="badge bg-light text-success">@Model.Hired.Count</span>
+                        </div>
+                    </div>
+                    <div class="pipeline-column-body" data-status="Hired">
+                        @foreach (var applicant in Model.Hired)
+                        {
+                                var conversion = applicant.JobOffers?.FirstOrDefault()?.EmployeeConversion;
+                            
+                                <div class="candidate-card" data-applicant-id="@applicant.Id">
+                                    <div class="candidate-card-header">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div class="candidate-avatar bg-success">
+                                                @applicant.FirstName[0]@applicant.LastName[0]
+                                            </div>
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-link text-muted p-0" data-bs-toggle="dropdown">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                </button>
+                                                <ul class="dropdown-menu">
+                                                    <li>
+                                                        <a class="dropdown-item" href="@Url.Action("EmployeeConversions")">
+                                                            <i class="fas fa-user-check me-2"></i>View Onboarding
+                                                        </a>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="candidate-card-body">
+                                        <h6 class="candidate-name">@applicant.FirstName @applicant.LastName</h6>
+                                        <p class="candidate-position small text-muted mb-1">@applicant.JobOpening?.JobRequisition?.Title</p>
+                                        @if (conversion != null)
+                                        {
+                                                <div class="conversion-status">
+                                                    <span class="badge @(conversion.ConversionStatus == "Complete" ? "bg-success" : "bg-warning") small">
+                                                        @conversion.ConversionStatus
+                                                    </span>
+                                                    @if (conversion.ConvertedAt.HasValue)
+                                                    {
+                                                            <small class="text-muted d-block mt-1">
+                                                                <i class="fas fa-calendar-check me-1"></i>
+                                                                @conversion.ConvertedAt.Value.ToString("MMM dd")
+                                                            </small>
+                                                    }
+                                                </div>
+                                        }
+                                    </div>
+                                </div>
+                        }
+                        @if (!Model.Hired.Any())
+                        {
+                                <div class="pipeline-empty-state">
+                                    <i class="fas fa-user-check fa-2x text-muted mb-2"></i>
+                                    <p class="small text-muted mb-0">No candidates</p>
+                                </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pipeline Analytics -->
+<div class="row mt-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-chart-line me-2"></i>Pipeline Performance
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="border-end">
+                            <div class="h4 text-primary mb-1">@totalCandidates</div>
+                            <small class="text-muted">Total Candidates</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="border-end">
+                            <div class="h4 text-success mb-1">@conversionRate.ToString("0.0")%</div>
+                            <small class="text-muted">Conversion Rate</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h4 text-info mb-1">@Model.Interview.Count</div>
+                        <small class="text-muted">Active Interviews</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-clock me-2"></i>Pipeline Velocity
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border-end">
+                            <div class="h4 text-warning mb-1">
+                                @{
+                                        var avgScreeningTime = Model.Screening.Any() ?
+                                                Model.Screening.Average(a => (DateTime.UtcNow - a.AppliedAt).TotalDays).ToString("0.0") : "0.0";
+                                }
+                                @avgScreeningTime
+                            </div>
+                            <small class="text-muted">Avg. Screening Days</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="h4 text-orange mb-1">
+                            @{
+                                    var avgTimeToHire = Model.Hired.Any() ?
+                                            Model.Hired.Average(a => (DateTime.UtcNow - a.AppliedAt).TotalDays).ToString("0.0") : "0.0";
+                            }
+                            @avgTimeToHire
+                        </div>
+                        <small class="text-muted">Avg. Time to Hire (Days)</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .pipeline-board {
+        overflow-x: auto;
+    }
+
+    .pipeline-column {
+        min-width: 280px;
+        border-right: 1px solid #e3e6f0;
+    }
+
+    .pipeline-column:last-child {
+        border-right: none;
+    }
+
+    .pipeline-column-header {
+        padding: 1rem;
+        text-align: center;
+    }
+
+    .pipeline-column-body {
+        min-height: 600px;
+        padding: 1rem;
+        background-color: #f8f9fc;
+    }
+
+    .candidate-card {
+        background: white;
+        border: 1px solid #e3e6f0;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        cursor: grab;
+        transition: all 0.2s ease;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .candidate-card:hover {
+        box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        transform: translateY(-1px);
+    }
+
+    .candidate-card-header {
+        margin-bottom: 0.75rem;
+    }
+
+    .candidate-avatar {
+        width: 40px;
+        height: 40px;
+        background: #3b82f6;
+        color: white;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .candidate-avatar.bg-success {
+        background: #10b981 !important;
+    }
+
+    .candidate-name {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        color: #374151;
+    }
+
+    .candidate-position {
+        font-size: 0.8rem;
+        line-height: 1.3;
+    }
+
+    .candidate-meta {
+        margin-top: 0.5rem;
+    }
+
+    .pipeline-empty-state {
+        text-align: center;
+        padding: 2rem 1rem;
+        color: #6b7280;
+    }
+
+    .interview-schedule,
+    .offer-status,
+    .conversion-status {
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid #f3f4f6;
+    }
+
+    .bg-orange {
+        background-color: #f59e0b !important;
+    }
+
+    .text-orange {
+        color: #f59e0b !important;
+    }
+</style>
+
+@section Scripts {
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+        <script>
+            // Initialize Sortable for drag and drop
+            document.querySelectorAll('.pipeline-column-body').forEach(column => {
+                new Sortable(column, {
+                    group: 'pipeline',
+                    animation: 150,
+                    ghostClass: 'sortable-ghost',
+                    chosenClass: 'sortable-chosen',
+                    dragClass: 'sortable-drag',
+                    onEnd: function (evt) {
+                        const applicantId = evt.item.dataset.applicantId;
+                        const newStatus = evt.to.dataset.status;
+                    
+                        // Update applicant status via AJAX
+                        updateApplicantStatus(applicantId, newStatus);
+                    }
+                });
+            });
+
+            function updateApplicantStatus(applicantId, newStatus) {
+                fetch('@Url.Action("UpdateApplicantStatus", "CandidatePipeline")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `applicantId=${applicantId}&status=${newStatus}`
+                })
+                .then(response => {
+                    if (response.ok) {
+                        // Show success message
+                        showToast('Candidate moved to ' + newStatus, 'success');
+                    } else {
+                        // Show error message and revert visually
+                        showToast('Failed to update candidate status', 'error');
+                        location.reload(); // Reload to reset state
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showToast('Error updating candidate status', 'error');
+                    location.reload(); // Reload to reset state
+                });
+            }
+
+            function showToast(message, type) {
+                // Simple toast notification
+                const toast = document.createElement('div');
+                toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+                toast.style.cssText = 'top: 20px; right: 20px; z-index: 1060; min-width: 300px;';
+                toast.innerHTML = `
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                document.body.appendChild(toast);
+            
+                setTimeout(() => {
+                    toast.remove();
+                }, 3000);
+            }
+
+            // Auto-refresh pipeline every 2 minutes
+            setInterval(() => {
+                window.location.reload();
+            }, 120000);
+        </script>
+}

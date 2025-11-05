@@ -1,0 +1,423 @@
+﻿@using Sybil_MargretERP.Controllers.HRMS.Payroll
+@model ExternalPayrollFeedsViewModel
+
+@{
+    ViewData["Title"] = "External Payroll Feeds";
+    Layout = "_LayoutHRMS";
+}
+
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">External Payroll Feeds</h1>
+        <a asp-action="DataExports" class="btn btn-outline-primary btn-icon-split">
+            <span class="icon text-white-50">
+                <i class="fas fa-download"></i>
+            </span>
+            <span class="text">Data Exports</span>
+        </a>
+    </div>
+
+    <!-- System Status Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Active Employees
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.EmployeeCount</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Pending Promotions
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.PendingPromotions</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-line fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Pending Transfers
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.PendingTransfers</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-people-arrows fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Last Export
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @(Model.LastExportDate?.ToString("dd MMM") ?? "Never")
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-sync-alt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Feed Configuration -->
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-primary text-white">
+                    <h6 class="m-0 font-weight-bold">External System Integration</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label fw-bold">Integration Type</label>
+                                <select class="form-select" id="integrationType">
+                                    <option value="api">REST API Integration</option>
+                                    <option value="sftp">SFTP File Transfer</option>
+                                    <option value="webhook">Webhook Push</option>
+                                    <option value="manual">Manual Export</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label fw-bold">Update Frequency</label>
+                                <select class="form-select" id="updateFrequency">
+                                    <option value="realtime">Real-time</option>
+                                    <option value="hourly">Hourly</option>
+                                    <option value="daily" selected>Daily</option>
+                                    <option value="weekly">Weekly</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Integration Settings -->
+                    <div id="integrationSettings">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label fw-bold">Endpoint URL</label>
+                                    <input type="url" class="form-control" placeholder="https://api.payroll-system.com/import">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label fw-bold">Authentication Key</label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" placeholder="API Key or Token">
+                                        <button class="btn btn-outline-secondary" type="button">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Mapping -->
+                    <div class="mb-4">
+                        <h6 class="text-primary mb-3">Data Field Mapping</h6>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>HR System Field</th>
+                                        <th>External System Field</th>
+                                        <th>Mapping Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>EmployeeNumber</td>
+                                        <td>emp_code</td>
+                                        <td><span class="badge bg-success">Mapped</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>FullName</td>
+                                        <td>employee_name</td>
+                                        <td><span class="badge bg-success">Mapped</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Department.Name</td>
+                                        <td>department</td>
+                                        <td><span class="badge bg-success">Mapped</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Designation.Name</td>
+                                        <td>job_title</td>
+                                        <td><span class="badge bg-warning">Needs Review</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>SalaryChange</td>
+                                        <td>new_salary</td>
+                                        <td><span class="badge bg-danger">Not Mapped</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="enableIntegration" checked>
+                                <label class="form-check-label fw-bold" for="enableIntegration">
+                                    Enable Automatic Feeds
+                                </label>
+                            </div>
+                        </div>
+                        <div>
+                            <button class="btn btn-secondary me-2" id="testConnection">
+                                <i class="fas fa-plug me-1"></i>Test Connection
+                            </button>
+                            <button class="btn btn-success" id="saveConfiguration">
+                                <i class="fas fa-save me-1"></i>Save Configuration
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feed Monitoring -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Feed Activity Monitor</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover" id="activityTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Operation</th>
+                                    <th>Records</th>
+                                    <th>Status</th>
+                                    <th>Details</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>@DateTime.Now.AddHours(-1).ToString("dd MMM HH:mm")</td>
+                                    <td>Employee Data Sync</td>
+                                    <td>1,247</td>
+                                    <td><span class="badge bg-success">Success</span></td>
+                                    <td>All records processed</td>
+                                </tr>
+                                <tr>
+                                    <td>@DateTime.Now.AddDays(-1).ToString("dd MMM HH:mm")</td>
+                                    <td>Promotion Feed</td>
+                                    <td>8</td>
+                                    <td><span class="badge bg-success">Success</span></td>
+                                    <td>New salary updates applied</td>
+                                </tr>
+                                <tr>
+                                    <td>@DateTime.Now.AddDays(-2).ToString("dd MMM HH:mm")</td>
+                                    <td>Transfer Feed</td>
+                                    <td>5</td>
+                                    <td><span class="badge bg-warning">Partial</span></td>
+                                    <td>3 of 5 transfers processed</td>
+                                </tr>
+                                <tr>
+                                    <td>@DateTime.Now.AddDays(-3).ToString("dd MMM HH:mm")</td>
+                                    <td>Leave Balance Sync</td>
+                                    <td>1,247</td>
+                                    <td><span class="badge bg-success">Success</span></td>
+                                    <td>Balance updates completed</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Status & Help -->
+        <div class="col-lg-4">
+            <!-- Integration Status -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-success text-white">
+                    <h6 class="m-0 font-weight-bold">Integration Status</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                        <h5 class="text-success">Active & Healthy</h5>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 border-bottom">
+                            <span class="fw-bold">Last Success:</span>
+                            <span>@DateTime.Now.AddHours(-1).ToString("dd MMM HH:mm")</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 border-bottom">
+                            <span class="fw-bold">Uptime:</span>
+                            <span class="text-success">99.8%</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center p-2">
+                            <span class="fw-bold">Next Sync:</span>
+                            <span>@DateTime.Now.AddHours(1).ToString("HH:mm")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Supported Systems -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Supported Payroll Systems</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fab fa-windows fa-2x text-primary me-3"></i>
+                        <div>
+                            <div class="fw-bold">Sage People</div>
+                            <small class="text-muted">Full integration support</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-cloud fa-2x text-info me-3"></i>
+                        <div>
+                            <div class="fw-bold">SAP SuccessFactors</div>
+                            <small class="text-muted">API integration available</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-database fa-2x text-warning me-3"></i>
+                        <div>
+                            <div class="fw-bold">Oracle HCM</div>
+                            <small class="text-muted">File-based integration</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-cogs fa-2x text-success me-3"></i>
+                        <div>
+                            <div class="fw-bold">Custom Systems</div>
+                            <small class="text-muted">Configurable integration</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary text-start" id="forceSync">
+                            <i class="fas fa-sync me-2"></i>Force Data Sync
+                        </button>
+                        <button class="btn btn-outline-info text-start" id="viewLogs">
+                            <i class="fas fa-list-alt me-2"></i>View Integration Logs
+                        </button>
+                        <button class="btn btn-outline-warning text-start" id="exportMapping">
+                            <i class="fas fa-download me-2"></i>Export Field Mapping
+                        </button>
+                        <button class="btn btn-outline-danger text-start" id="troubleshoot">
+                            <i class="fas fa-wrench me-2"></i>Troubleshoot Issues
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Initialize DataTable
+            $('#activityTable').DataTable({
+                "pageLength": 10,
+                "order": [[0, 'desc']],
+                "language": {
+                    "search": "",
+                    "searchPlaceholder": "Search activity..."
+                }
+            });
+
+            // Integration type change
+            $('#integrationType').change(function() {
+                updateIntegrationSettings();
+            });
+
+            // Test connection
+            $('#testConnection').click(function() {
+                const btn = $(this);
+                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Testing...');
+
+                setTimeout(() => {
+                    btn.prop('disabled', false).html('<i class="fas fa-plug me-1"></i>Test Connection');
+                    showAlert('Connection test successful!', 'success');
+                }, 2000);
+            });
+
+            // Save configuration
+            $('#saveConfiguration').click(function() {
+                showAlert('Configuration saved successfully!', 'success');
+            });
+
+            // Quick actions
+            $('#forceSync').click(function() {
+                showAlert('Data sync initiated. This may take a few minutes.', 'info');
+            });
+
+            function updateIntegrationSettings() {
+                const type = $('#integrationType').val();
+                // In real app, this would update the form based on integration type
+            }
+
+            function showAlert(message, type) {
+                const alertClass = type === 'success' ? 'alert-success' : 'alert-info';
+                const alert = $(`
+                    <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                        <i class="fas fa-${type === 'success' ? 'check' : 'info'}-circle me-2"></i>${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `);
+                $('.container-fluid').prepend(alert);
+
+                setTimeout(() => {
+                    alert.alert('close');
+                }, 5000);
+            }
+
+            // Initialize
+            updateIntegrationSettings();
+        });
+    </script>
+}

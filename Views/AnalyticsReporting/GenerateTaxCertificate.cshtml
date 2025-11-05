@@ -1,0 +1,284 @@
+﻿@model Sybil_MargretERP.Controllers.CRMS.Analytics___Reporting.GenerateTaxCertificateViewModel
+@{
+    ViewData["Title"] = "Generate Tax Certificate";
+	Layout = "~/Views/Shared/_LayoutCRM.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h3 mb-4">Generate SARS Tax Certificate</h1>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Certificate Details</h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="GenerateTaxCertificate" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <!-- Customer Selection -->
+                        <div class="form-group">
+                            <label asp-for="CustomerId" class="control-label font-weight-bold">Customer *</label>
+                            <select asp-for="CustomerId" class="form-control" asp-items="ViewBag.Customers" required>
+                                <option value="">Select Customer</option>
+                            </select>
+                            <span asp-validation-for="CustomerId" class="text-danger"></span>
+                            <small class="form-text text-muted">Select a customer with valid tax information</small>
+                        </div>
+
+                        <!-- Certificate Type -->
+                        <div class="form-group">
+                            <label asp-for="CertificateType" class="control-label font-weight-bold">Certificate Type *</label>
+                            <select asp-for="CertificateType" class="form-control" asp-items="Model.CertificateTypes" required>
+                                <option value="">Select Certificate Type</option>
+                            </select>
+                            <span asp-validation-for="CertificateType" class="text-danger"></span>
+                            <small class="form-text text-muted">Choose the appropriate certificate type</small>
+                        </div>
+
+                        <!-- Date and Period -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="IssueDate" class="control-label font-weight-bold">Issue Date *</label>
+                                    <input asp-for="IssueDate" class="form-control" type="date" required />
+                                    <span asp-validation-for="IssueDate" class="text-danger"></span>
+                                    <small class="form-text text-muted">Date the certificate is issued</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="TaxPeriod" class="control-label font-weight-bold">Tax Period</label>
+                                    <input asp-for="TaxPeriod" class="form-control" placeholder="e.g., 2024-01" />
+                                    <span asp-validation-for="TaxPeriod" class="text-danger"></span>
+                                    <small class="form-text text-muted">Format: YYYY-MM (optional)</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Customer Information Preview -->
+                        <div id="customerInfo" class="mt-3 p-3 bg-light rounded" style="display: none;">
+                            <h6 class="font-weight-bold text-primary">Customer Tax Information</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <small class="text-muted">Tax Number:</small>
+                                    <div id="customerTaxNumber" class="font-weight-bold">-</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <small class="text-muted">VAT Number:</small>
+                                    <div id="customerVATNumber" class="font-weight-bold">-</div>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-12">
+                                    <small class="text-muted">Business Address:</small>
+                                    <div id="customerAddress" class="small">-</div>
+                                </div>
+                            </div>
+                            <div id="vatWarning" class="alert alert-warning mt-2" style="display: none;">
+                                <small><i class="fas fa-exclamation-triangle"></i> This customer does not have a VAT number. VAT invoices cannot be generated.</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-certificate"></i> Generate Certificate
+                            </button>
+                            <a asp-action="TaxCertificates" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <!-- Certificate Requirements -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">SARS Certificate Requirements</h6>
+                </div>
+                <div class="card-body">
+                    <!-- Tax Invoice Requirements -->
+                    <div class="alert alert-info mb-3">
+                        <h6><i class="fas fa-file-invoice"></i> Tax Invoice Requirements</h6>
+                        <ul class="mb-2 small">
+                            <li><strong>"Tax Invoice"</strong> clearly displayed</li>
+                            <li>Name, address, and VAT number of supplier</li>
+                            <li>Name and address of recipient</li>
+                            <li>Invoice number and date</li>
+                            <li>Description of goods/services supplied</li>
+                            <li>Quantity and value of supply</li>
+                            <li>VAT amount charged</li>
+                        </ul>
+                    </div>
+
+                    <!-- VAT Invoice Additional Requirements -->
+                    <div class="alert alert-success mb-3">
+                        <h6><i class="fas fa-check-circle"></i> VAT Invoice Additional Requirements</h6>
+                        <ul class="mb-2 small">
+                            <li>VAT number of both supplier and recipient</li>
+                            <li>VAT amount clearly shown</li>
+                            <li>Total amount including VAT</li>
+                            <li>Words <strong>"VAT Invoice"</strong> prominently displayed</li>
+                            <li>Valid for input tax claims</li>
+                        </ul>
+                    </div>
+
+                    <!-- Credit/Debit Note Requirements -->
+                    <div class="alert alert-warning mb-3">
+                        <h6><i class="fas fa-exchange-alt"></i> Credit/Debit Note Requirements</h6>
+                        <ul class="mb-2 small">
+                            <li>Original invoice reference</li>
+                            <li>Reason for adjustment</li>
+                            <li>VAT adjustment amount</li>
+                            <li>Date of issue</li>
+                            <li>Clear indication of credit or debit</li>
+                        </ul>
+                    </div>
+
+                    <!-- Legal Compliance -->
+                    <div class="mt-3 p-3 bg-light rounded">
+                        <h6 class="font-weight-bold text-primary">
+                            <i class="fas fa-gavel"></i> Legal Compliance
+                        </h6>
+                        <p class="mb-0 small">
+                            All certificates generated comply with South African Revenue Service
+                            requirements under the <strong>Value-Added Tax Act No. 89 of 1991</strong>
+                            and <strong>Tax Administration Act No. 28 of 2011</strong>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a asp-action="GenerateVATReport" class="btn btn-outline-primary">
+                            <i class="fas fa-file-invoice-dollar"></i> Generate VAT Report
+                        </a>
+                        <a asp-action="TaxReports" class="btn btn-outline-info">
+                            <i class="fas fa-list"></i> View All Tax Reports
+                        </a>
+                        <a asp-action="TaxCertificates" class="btn btn-outline-success">
+                            <i class="fas fa-certificate"></i> View All Certificates
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const customerSelect = document.getElementById('CustomerId');
+            const certificateTypeSelect = document.getElementById('CertificateType');
+            const customerInfo = document.getElementById('customerInfo');
+            const vatWarning = document.getElementById('vatWarning');
+
+            // Sample customer data (in real app, this would come from an API)
+            const customers = {
+                @if (ViewBag.Customers != null)
+                {
+                        foreach (var customer in ViewBag.Customers)
+                        {
+                                if (customer.Value != "")
+                                {
+                                        <text>'@customer.Value': {
+                                            taxNumber: '@(customer.Text.Contains("Tax:") ? customer.Text.Split("Tax:")[1].Split(",")[0].Trim() : "N/A")',
+                                            vatNumber: '@(customer.Text.Contains("VAT:") ? customer.Text.Split("VAT:")[1].Split(")")[0].Trim() : "N/A")',
+                                            address: 'Business address not specified'
+                                        },</text>
+                                }
+                        }
+                }
+            };
+
+            // Update customer info when selection changes
+            customerSelect.addEventListener('change', function() {
+                const customerId = this.value;
+                if (customerId && customers[customerId]) {
+                    const customer = customers[customerId];
+                    document.getElementById('customerTaxNumber').textContent = customer.taxNumber || 'Not provided';
+                    document.getElementById('customerVATNumber').textContent = customer.vatNumber || 'Not provided';
+                    document.getElementById('customerAddress').textContent = customer.address || 'Not specified';
+                    customerInfo.style.display = 'block';
+
+                    // Show VAT warning if no VAT number and trying to generate VAT invoice
+                    if (!customer.vatNumber || customer.vatNumber === 'N/A' || customer.vatNumber === 'Not provided') {
+                        vatWarning.style.display = 'block';
+                    } else {
+                        vatWarning.style.display = 'none';
+                    }
+                } else {
+                    customerInfo.style.display = 'none';
+                    vatWarning.style.display = 'none';
+                }
+            });
+
+            // Validate VAT invoice requirements
+            certificateTypeSelect.addEventListener('change', function() {
+                const certificateType = this.value;
+                const customerId = customerSelect.value;
+
+                if (certificateType === 'VAT Invoice' && customerId && customers[customerId]) {
+                    const customer = customers[customerId];
+                    if (!customer.vatNumber || customer.vatNumber === 'N/A' || customer.vatNumber === 'Not provided') {
+                        vatWarning.style.display = 'block';
+                        // Optional: Disable form submission or show stronger warning
+                    }
+                } else {
+                    vatWarning.style.display = 'none';
+                }
+            });
+
+            // Form validation before submission
+            document.querySelector('form').addEventListener('submit', function(e) {
+                const certificateType = certificateTypeSelect.value;
+                const customerId = customerSelect.value;
+
+                if (certificateType === 'VAT Invoice' && customerId && customers[customerId]) {
+                    const customer = customers[customerId];
+                    if (!customer.vatNumber || customer.vatNumber === 'N/A' || customer.vatNumber === 'Not provided') {
+                        e.preventDefault();
+                        alert('Cannot generate VAT Invoice for customer without VAT number. Please select a different certificate type or customer.');
+                        return false;
+                    }
+                }
+
+                // Tax period validation
+                const taxPeriodInput = document.getElementById('TaxPeriod');
+                if (taxPeriodInput.value) {
+                    const pattern = /^\d{4}-(0[1-9]|1[0-2])$/;
+                    if (!pattern.test(taxPeriodInput.value)) {
+                        e.preventDefault();
+                        alert('Please enter a valid tax period in YYYY-MM format or leave it blank.');
+                        taxPeriodInput.focus();
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+            // Set default tax period to current period
+            const today = new Date();
+            const currentPeriod = today.getFullYear() + '-' + (today.getMonth() + 1).toString().padStart(2, '0');
+            document.getElementById('TaxPeriod').value = currentPeriod;
+        });
+    </script>
+}

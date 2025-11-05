@@ -1,0 +1,136 @@
+﻿@model Sybil_MargretERP.Models.HRMS.HolidayEntry
+@{
+    ViewData["Title"] = "Add Holiday Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var holidayList = ViewBag.HolidayList as Sybil_MargretERP.Models.HRMS.HolidayList;
+}
+
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Add Holiday Entry</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Adding holiday to: <strong>@holidayList?.Name</strong> (@holidayList?.Year)
+                </div>
+
+                <form asp-action="AddHolidayEntry" id="addHolidayEntryForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="HolidayListId" value="@holidayList?.Id" />
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label">Holiday Name *</label>
+                        <input asp-for="Name" class="form-control" placeholder="e.g., New Year's Day, Christmas Day" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Code" class="form-label">Code *</label>
+                        <input asp-for="Code" class="form-control" placeholder="e.g., NEW-YEAR, CHRISTMAS" />
+                        <span asp-validation-for="Code" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="HolidayDate" class="form-label">Holiday Date *</label>
+                        <input asp-for="HolidayDate" type="date" class="form-control" id="holidayDate" />
+                        <span asp-validation-for="HolidayDate" class="text-danger"></span>
+                        <small class="form-text text-muted" id="dateInfo"></small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Optional description of the holiday..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <div class="form-check form-switch">
+                                    <input asp-for="IsRecurring" class="form-check-input" type="checkbox" checked />
+                                    <label asp-for="IsRecurring" class="form-check-label">Recurring Holiday</label>
+                                </div>
+                                <small class="form-text text-muted">This holiday repeats every year</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <div class="form-check form-switch">
+                                    <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+                                    <label asp-for="IsActive" class="form-check-label">Active</label>
+                                </div>
+                                <small class="form-text text-muted">Active holidays affect leave calculations</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="HolidayEntries" asp-route-holidayListId="@holidayList?.Id" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Add Holiday
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        $(document).ready(function () {
+            // Set default date to today
+            const today = new Date().toISOString().split('T')[0];
+            $('#holidayDate').val(today);
+            updateDateInfo(today);
+
+            // Update date info when date changes
+            $('#holidayDate').change(function() {
+                updateDateInfo($(this).val());
+            });
+
+            function updateDateInfo(dateString) {
+                if (!dateString) return;
+
+                const date = new Date(dateString);
+                const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                const dayOfWeek = days[date.getDay()];
+                const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+
+                let infoText = `This date falls on a ${dayOfWeek}`;
+                if (isWeekend) {
+                    infoText += ' (Weekend)';
+                }
+
+                $('#dateInfo').text(infoText);
+
+                if (isWeekend) {
+                    $('#dateInfo').addClass('text-warning fw-semibold');
+                } else {
+                    $('#dateInfo').removeClass('text-warning fw-semibold');
+                }
+            }
+
+            // Auto-generate code from name
+            $('#Name').on('blur', function() {
+                if ($('#Code').val() === '') {
+                    const name = $(this).val();
+                    const code = name.toUpperCase()
+                        .replace(/[^A-Z0-9]/g, '-')
+                        .replace(/-+/g, '-')
+                        .replace(/^-|-$/g, '');
+                    $('#Code').val(code);
+                }
+            });
+        });
+    </script>
+}

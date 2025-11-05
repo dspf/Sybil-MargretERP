@@ -1,0 +1,383 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ATS Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --header-height: 64px;
+            --primary-color: #1a56db;
+            --border-color: #e5e7eb;
+            --sidebar-bg: #1f2937;
+            --sidebar-hover: #374151;
+            --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            --ats-primary: #3b82f6;
+            --ats-success: #10b981;
+            --ats-warning: #f59e0b;
+            --ats-danger: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f8fafc;
+            color: #374151;
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .admin-header {
+            height: var(--header-height);
+            background: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            position: fixed;
+            top: 0;
+            right: 0;
+            left: var(--sidebar-width);
+            z-index: 1000;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--sidebar-bg);
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 1001;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-brand {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            padding: 0 1.5rem;
+            border-bottom: 1px solid #374151;
+            color: #f9fafb;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .sidebar-nav {
+            padding: 1rem 0;
+        }
+
+        .nav-link {
+            color: #d1d5db;
+            padding: 0.75rem 1.5rem;
+            margin: 0.25rem 0.75rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+            .nav-link:hover {
+                color: #ffffff;
+                background: var(--sidebar-hover);
+            }
+
+            .nav-link.active {
+                color: #ffffff;
+                background: var(--ats-primary);
+            }
+
+            .nav-link i {
+                width: 20px;
+                margin-right: 0.75rem;
+                font-size: 0.9rem;
+            }
+
+        /* Main Content */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            margin-top: var(--header-height);
+            padding: 2rem;
+            min-height: calc(100vh - var(--header-height));
+        }
+
+        /* Cards */
+        .card {
+            border: 1px solid var(--border-color);
+            box-shadow: var(--card-shadow);
+            border-radius: 12px;
+            background: #ffffff;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+            .card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            }
+
+        .card-header {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.25rem 1.5rem;
+            font-weight: 600;
+        }
+
+        /* Stats Cards */
+        .stat-card {
+            border-left: 4px solid var(--ats-primary);
+        }
+
+        .stat-card-success {
+            border-left-color: var(--ats-success);
+        }
+
+        .stat-card-warning {
+            border-left-color: var(--ats-warning);
+        }
+
+        .stat-card-danger {
+            border-left-color: var(--ats-danger);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .stat-label {
+            color: #6b7280;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Pipeline Stages */
+        .pipeline-stage {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 1rem;
+            min-height: 400px;
+        }
+
+        .stage-header {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .candidate-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            cursor: grab;
+            transition: all 0.2s ease;
+        }
+
+            .candidate-card:hover {
+                border-color: var(--ats-primary);
+                box-shadow: 0 2px 4px rgba(59, 130, 246, 0.1);
+            }
+
+        /* Progress Bars */
+        .progress {
+            height: 8px;
+            border-radius: 4px;
+            background: #f3f4f6;
+        }
+
+        .progress-bar {
+            border-radius: 4px;
+        }
+
+        /* Buttons */
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+            padding: 0.625rem 1.25rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-primary {
+            background: var(--ats-primary);
+            border-color: var(--ats-primary);
+        }
+
+        .btn-outline-primary {
+            color: var(--ats-primary);
+            border-color: var(--ats-primary);
+        }
+
+            .btn-outline-primary:hover {
+                background: var(--ats-primary);
+                border-color: var(--ats-primary);
+            }
+
+        /* Badges */
+        .badge {
+            font-weight: 500;
+            padding: 0.35em 0.65em;
+            font-size: 0.75em;
+            border-radius: 6px;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+                .sidebar.mobile-open {
+                    transform: translateX(0);
+                }
+
+            .admin-header {
+                left: 0;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-user-tie me-3"></i>
+            ATS Dashboard
+        </div>
+        <div class="sidebar-nav">
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["action"].ToString() == "Dashboard" ? "active" : "")"
+                       asp-controller="ATS" asp-action="Dashboard">
+                        <i class="fas fa-chart-line"></i>Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "JobOpening" ? "active" : "")"
+                       asp-controller="JobOpening" asp-action="Index">
+                        <i class="fas fa-briefcase"></i>Job Openings
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "JobApplicant" ? "active" : "")"
+                       asp-controller="JobApplicant" asp-action="Index">
+                        <i class="fas fa-users"></i>Candidates
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "Interview" ? "active" : "")"
+                       asp-controller="Interview" asp-action="Index">
+                        <i class="fas fa-calendar-alt"></i>Interviews
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "JobOffer" ? "active" : "")"
+                       asp-controller="JobOffer" asp-action="Index">
+                        <i class="fas fa-file-contract"></i>Job Offers
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "Reports" ? "active" : "")"
+                       asp-controller="ATS" asp-action="Reports">
+                        <i class="fas fa-chart-bar"></i>Reports
+                    </a>
+                </li>
+                <li class="nav-item mt-4">
+                    <a class="nav-link" asp-controller="Admin" asp-action="UserRoles">
+                        <i class="fas fa-cogs"></i>System Administration
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <nav class="admin-header">
+        <div class="container-fluid h-100">
+            <div class="d-flex align-items-center justify-content-between h-100">
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-sm btn-outline-secondary d-md-none me-3" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h5 class="mb-0 text-gray-800">@ViewData["Title"]</h5>
+                </div>
+                <div class="d-flex align-items-center">
+                    <span class="text-muted me-3 d-none d-sm-block">Welcome, @User.Identity.Name</span>
+                    <a href="/" class="btn btn-outline-secondary btn-sm me-2">
+                        <i class="fas fa-home me-1"></i>Main Site
+                    </a>
+                    <form asp-area="Identity" asp-page="/Account/Logout" method="post">
+                        <button type="submit" class="btn-icon" title="Logout">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Alert Messages -->
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        // Mobile sidebar toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.toggle('mobile-open');
+        });
+
+        // Auto-dismiss alerts after 5 seconds
+        $(document).ready(function() {
+            setTimeout(function() {
+                $('.alert').alert('close');
+            }, 5000);
+        });
+
+        // Active state management for nav links
+        $(document).ready(function() {
+            $('.nav-link').each(function() {
+                if (this.href === window.location.href) {
+                    $(this).addClass('active');
+                }
+            });
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

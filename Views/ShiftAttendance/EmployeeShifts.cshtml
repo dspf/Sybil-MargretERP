@@ -1,0 +1,321 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.Employee>
+
+@{
+    ViewData["Title"] = "Employee Shifts & Rosters";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title mb-0">
+                            <i class="fas fa-calendar-alt text-primary me-2"></i>
+                            @ViewData["Title"]
+                        </h4>
+                        <div>
+                            <a href="@Url.Action("ShiftCalendar")" class="btn btn-outline-primary me-2">
+                                <i class="fas fa-calendar me-1"></i>Shift Calendar
+                            </a>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#exportModal">
+                                <i class="fas fa-download me-1"></i>Export
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Filters -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label">Department</label>
+                            <select class="form-select" id="departmentFilter">
+                                <option value="">All Departments</option>
+                                @foreach (var dept in Model.Select(e => e.CurrentDepartment).Where(d => d != null).DistinctBy(d => d.Id))
+                                {
+                                    <option value="@dept.Name">@dept.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="statusFilter">
+                                <option value="">All Status</option>
+                                <option value="Active">Active</option>
+                                <option value="OnLeave">On Leave</option>
+                                <option value="Onboarding">Onboarding</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Location</label>
+                            <select class="form-select" id="locationFilter">
+                                <option value="">All Locations</option>
+                                <!-- Locations would be populated from database -->
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button class="btn btn-outline-secondary w-100" id="resetFilters">
+                                <i class="fas fa-refresh me-1"></i>Reset Filters
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped" id="shiftsTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                    <th>Shift Pattern</th>
+                                    <th>Current Roster</th>
+                                    <th>Next Shift</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var employee in Model)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-sm bg-light rounded">
+                                                    <div class="avatar-title bg-primary text-white rounded">
+                                                        @employee.FirstName?[0]@employee.LastName?[0]
+                                                    </div>
+                                                </div>
+                                                <div class="ms-2">
+                                                    <h6 class="mb-0">@employee.FullName</h6>
+                                                    <small class="text-muted">@employee.EmployeeNumber</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>@employee.CurrentDepartment?.Name</td>
+                                        <td>@employee.CurrentDesignation?.Code</td>
+                                        <td>
+                                            <span class="badge bg-info">Standard (9-5)</span>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">Current Week</small>
+                                            <div class="mt-1">
+                                                <span class="badge bg-light text-dark border">Mon: 9-5</span>
+                                                <span class="badge bg-light text-dark border">Tue: 9-5</span>
+                                                <span class="badge bg-light text-dark border">Wed: 9-5</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="text-center">
+                                                <div class="fw-semibold">Tomorrow</div>
+                                                <small class="text-muted">8:00 AM - 5:00 PM</small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge @GetEmployeeStatusBadge(employee.Status)">@employee.Status</span>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group" role="group">
+                                                <button class="btn btn-sm btn-outline-primary"
+                                                        title="View Schedule"
+                                                        onclick="viewEmployeeSchedule('@employee.Id')">
+                                                    <i class="fas fa-calendar-alt"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-warning"
+                                                        title="Manage Shifts"
+                                                        onclick="manageEmployeeShifts('@employee.Id')">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-info"
+                                                        title="Shift History"
+                                                        onclick="viewShiftHistory('@employee.Id')">
+                                                    <i class="fas fa-history"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (!Model.Any())
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Employees Found</h5>
+                            <p class="text-muted">There are no active employees to display.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exportModalLabel">Export Shift Data</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="GenerateShiftReport" method="post" id="exportForm">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label required">Start Date</label>
+                                <input type="date" class="form-control" name="StartDate"
+                                       value="@DateTime.Now.ToString("yyyy-MM-dd")" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label required">End Date</label>
+                                <input type="date" class="form-control" name="EndDate"
+                                       value="@DateTime.Now.AddDays(30).ToString("yyyy-MM-dd")" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label required">Export Format</label>
+                        <select class="form-select" name="ExportFormat" required>
+                            <option value="JSON">JSON Format</option>
+                            <option value="CSV">CSV Format</option>
+                            <option value="PDF">PDF Report</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Include Data</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="IncludeScheduled" checked>
+                            <label class="form-check-label">Scheduled Hours</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="IncludeActual" checked>
+                            <label class="form-check-label">Actual Hours</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="IncludeExceptions">
+                            <label class="form-check-label">Exception Count</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-download me-1"></i>Export Data
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Initialize DataTable
+            const table = $('#shiftsTable').DataTable({
+                "order": [[0, "asc"]],
+                "responsive": true,
+                "columnDefs": [
+                    { "orderable": false, "targets": [7] }
+                ],
+                "language": {
+                    "search": "Search employees:",
+                    "lengthMenu": "Show _MENU_ employees"
+                }
+            });
+
+            // Department filter
+            $('#departmentFilter').on('change', function () {
+                table.column(1).search(this.value).draw();
+            });
+
+            // Status filter
+            $('#statusFilter').on('change', function () {
+                table.column(6).search(this.value).draw();
+            });
+
+            // Reset filters
+            $('#resetFilters').on('click', function () {
+                $('#departmentFilter, #statusFilter, #locationFilter').val('');
+                table.search('').columns().search('').draw();
+            });
+
+            // Export form handling
+            $('#exportForm').on('submit', function () {
+                const submitBtn = $(this).find('button[type="submit"]');
+                submitBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Exporting...');
+            });
+        });
+
+        function viewEmployeeSchedule(employeeId) {
+            // In a real application, this would navigate to employee schedule page
+            alert('View schedule for employee: ' + employeeId);
+            // window.location.href = '/ShiftAttendance/EmployeeSchedule/' + employeeId;
+        }
+
+        function manageEmployeeShifts(employeeId) {
+            // In a real application, this would open shift management modal
+            alert('Manage shifts for employee: ' + employeeId);
+            // openShiftManagementModal(employeeId);
+        }
+
+        function viewShiftHistory(employeeId) {
+            // In a real application, this would navigate to shift history page
+            alert('View shift history for employee: ' + employeeId);
+            // window.location.href = '/ShiftAttendance/ShiftHistory/' + employeeId;
+        }
+    </script>
+
+    <style>
+        .badge {
+            font-size: 0.75em;
+            font-weight: 500;
+        }
+
+        .avatar-sm {
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+
+        .avatar-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .table td {
+            vertical-align: middle;
+        }
+
+        .form-label.required::after {
+            content: " *";
+            color: #dc3545;
+        }
+    </style>
+}
+
+@functions {
+    public string GetEmployeeStatusBadge(EmployeeStatus status)
+    {
+        return status switch
+        {
+            EmployeeStatus.Active => "bg-success",
+            EmployeeStatus.OnLeave => "bg-warning",
+            EmployeeStatus.Onboarding => "bg-info",
+            EmployeeStatus.Inactive => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+}

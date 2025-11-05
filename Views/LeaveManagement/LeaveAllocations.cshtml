@@ -1,0 +1,122 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.LeaveAllocation>
+
+@{
+    ViewData["Title"] = "Leave Allocations";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Leave Allocations</h5>
+            <a asp-action="CreateLeaveAllocation" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Create Allocation
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <div class="table-responsive">
+            <table class="table table-striped table-hover" id="leaveAllocationsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Employee</th>
+                        <th>Leave Type</th>
+                        <th>Company</th>
+                        <th>Allocation Type</th>
+                        <th>Days Allocated</th>
+                        <th>Allocation Date</th>
+                        <th>Effective From</th>
+                        <th>Effective To</th>
+                        <th>Reason</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-sm bg-primary rounded-circle text-white d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                                        @item.Employee?.FirstName?[0]@item.Employee?.LastName?[0]
+                                    </div>
+                                    <div>
+                                        <div class="fw-semibold">@item.Employee?.FullName</div>
+                                        <small class="text-muted">@item.Employee?.EmployeeNumber</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-info">@item.LeavePolicy?.LeaveType?.Name</span>
+                            </td>
+                            <td>@item.LeavePolicy?.Company?.LegalName</td>
+                            <td>
+                                <span class="badge @(item.AllocationType == "Initial" ? "bg-success" :
+                                                                                        item.AllocationType == "Adjustment" ? "bg-warning" :
+                                                                                        item.AllocationType == "CarryForward" ? "bg-primary" : "bg-secondary")">
+                                    @item.AllocationType
+                                </span>
+                            </td>
+                            <td>
+                                <span class="fw-bold @(item.DaysAllocated >= 0 ? "text-success" : "text-danger")">
+                                    @item.DaysAllocated
+                                </span>
+                            </td>
+                            <td>@item.AllocationDate.ToString("dd MMM yyyy")</td>
+                            <td>@item.EffectiveFrom.ToString("dd MMM yyyy")</td>
+                            <td>@item.EffectiveTo.Value.ToString("dd MMM yyyy")</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.Reason))
+                                {
+                                    <span class="text-truncate" style="max-width: 150px;" title="@item.Reason">
+                                        @item.Reason
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a asp-action="AllocationDetails" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a asp-action="EditAllocation" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#leaveAllocationsTable').DataTable({
+                responsive: true,
+                order: [[5, 'desc']], // Sort by allocation date descending
+                columnDefs: [
+                    { orderable: false, targets: -1 } // Disable sorting for actions column
+                ],
+                language: {
+                    search: "Search allocations:",
+                    lengthMenu: "Show _MENU_ entries"
+                }
+            });
+        });
+    </script>
+}

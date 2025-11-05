@@ -1,0 +1,257 @@
+﻿@model Sybil_MargretERP.Models.HRMS.Promotion
+@{
+    ViewData["Title"] = "Create Promotion";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var employee = ViewBag.Employee as Sybil_MargretERP.Models.HRMS.Employee;
+    var designations = ViewBag.Designations as SelectList;
+    var departments = ViewBag.Departments as SelectList;
+    var careerLevels = ViewBag.CareerLevels as SelectList;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employee.Id })">@employee.FullName</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Promotions", new { id = employee.Id })">Promotions</a></li>
+                    <li class="breadcrumb-item active">Create Promotion</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>Create Promotion - @employee.FullName
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="CreatePromotion" method="post">
+                        <input type="hidden" asp-for="EmployeeId" value="@employee.Id" />
+
+                        <!-- Current Position Summary -->
+                        <div class="card mb-4 border-info">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="card-title mb-0">
+                                    <i class="fas fa-user me-2"></i>Current Position
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium">Current Designation</label>
+                                        <p class="fw-bold">@employee.CurrentDesignation?.Name</p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium">Current Department</label>
+                                        <p>@employee.CurrentDepartment?.Name</p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium">Employee Number</label>
+                                        <p>@employee.EmployeeNumber</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <!-- Promotion Details -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-chart-line me-2"></i>Promotion Details
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label asp-for="EffectiveDate" class="form-label required">Effective Date</label>
+                                                <input asp-for="EffectiveDate" type="date" class="form-control" min="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                                                <span asp-validation-for="EffectiveDate" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="NewDesignationId" class="form-label required">New Designation</label>
+                                                <select asp-for="NewDesignationId" asp-items="designations" class="form-select">
+                                                    <option value="">Select New Designation</option>
+                                                </select>
+                                                <span asp-validation-for="NewDesignationId" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="NewDepartmentId" class="form-label">New Department</label>
+                                                <select asp-for="NewDepartmentId" asp-items="departments" class="form-select">
+                                                    <option value="">Select Department (Optional)</option>
+                                                </select>
+                                                <span asp-validation-for="NewDepartmentId" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="NewCareerLevelId" class="form-label">Career Level</label>
+                                                <select asp-for="NewCareerLevelId" asp-items="careerLevels" class="form-select">
+                                                    <option value="">Select Career Level (Optional)</option>
+                                                </select>
+                                                <span asp-validation-for="NewCareerLevelId" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Salary Information -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-money-bill-wave me-2"></i>Salary Information
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label asp-for="OldSalaryAmount" class="form-label">Current Salary (R)</label>
+                                                <input asp-for="OldSalaryAmount" type="number" step="0.01" class="form-control" placeholder="Current salary amount" />
+                                                <span asp-validation-for="OldSalaryAmount" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="NewSalaryAmount" class="form-label">New Salary (R)</label>
+                                                <input asp-for="NewSalaryAmount" type="number" step="0.01" class="form-control" placeholder="New salary amount" />
+                                                <span asp-validation-for="NewSalaryAmount" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-12">
+                                                <div id="salaryComparison" class="alert alert-info d-none">
+                                                    <strong>Salary Increase:</strong>
+                                                    <span id="salaryIncreaseAmount"></span>
+                                                    (<span id="salaryIncreasePercentage"></span>)
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Promotion Rationale -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-file-alt me-2"></i>Promotion Rationale
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-12">
+                                                <label asp-for="Reason" class="form-label required">Reason for Promotion</label>
+                                                <textarea asp-for="Reason" class="form-control" rows="3" placeholder="Provide detailed reasoning for this promotion..."></textarea>
+                                                <span asp-validation-for="Reason" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-12">
+                                                <label asp-for="PerformanceRemarks" class="form-label">Performance Remarks</label>
+                                                <textarea asp-for="PerformanceRemarks" class="form-control" rows="3" placeholder="Performance highlights and achievements..."></textarea>
+                                                <span asp-validation-for="PerformanceRemarks" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Additional Information -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-info-circle me-2"></i>Additional Information
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label asp-for="NoticePeriodDays" class="form-label">Notice Period (Days)</label>
+                                                <input asp-for="NoticePeriodDays" type="number" class="form-control" placeholder="e.g., 30" />
+                                                <span asp-validation-for="NoticePeriodDays" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="ProbationPeriodDays" class="form-label">Probation Period (Days)</label>
+                                                <input asp-for="ProbationPeriodDays" type="number" class="form-control" placeholder="e.g., 90" />
+                                                <span asp-validation-for="ProbationPeriodDays" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <a href="@Url.Action("Promotions", new { id = employee.Id })" class="btn btn-outline-secondary">
+                                        <i class="fas fa-arrow-left me-2"></i>Back to Promotions
+                                    </a>
+                                    <div>
+                                        <button type="reset" class="btn btn-outline-danger me-2">
+                                            <i class="fas fa-undo me-2"></i>Reset
+                                        </button>
+                                        <button type="submit" class="btn btn-primary" id="submitButton">
+                                            <i class="fas fa-paper-plane me-2"></i>Submit for Approval
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Salary comparison calculation
+            function calculateSalaryComparison() {
+                const oldSalary = parseFloat($('#OldSalary').val()) || 0;
+                const newSalary = parseFloat($('#NewSalary').val()) || 0;
+
+                if (oldSalary > 0 && newSalary > 0 && newSalary > oldSalary) {
+                    const increaseAmount = newSalary - oldSalary;
+                    const increasePercentage = ((increaseAmount / oldSalary) * 100).toFixed(1);
+
+                    $('#salaryIncreaseAmount').text('R ' + increaseAmount.toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
+                    $('#salaryIncreasePercentage').text(increasePercentage + '%');
+                    $('#salaryComparison').removeClass('d-none');
+                } else {
+                    $('#salaryComparison').addClass('d-none');
+                }
+            }
+
+            $('#OldSalary, #NewSalary').on('input', calculateSalaryComparison);
+
+            // Form submission
+            $('form').on('submit', function () {
+                if ($(this).valid()) {
+                    $('#submitButton').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Submitting...');
+                }
+            });
+
+            // Set minimum date to today
+            const today = new Date().toISOString().split('T')[0];
+            $('#EffectiveDate').attr('min', today);
+        });
+    </script>
+
+    <style>
+        .required::after {
+            content: " *";
+            color: #dc3545;
+        }
+
+        .card.border-info {
+            border-left: 4px solid #0dcaf0 !important;
+        }
+    </style>
+}

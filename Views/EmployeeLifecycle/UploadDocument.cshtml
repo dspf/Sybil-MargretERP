@@ -1,0 +1,268 @@
+﻿@model Sybil_MargretERP.Models.HRMS.EmployeeDocument
+@{
+    ViewData["Title"] = "Upload Document";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var employeeId = ViewBag.EmployeeId;
+    var documentTypes = ViewBag.DocumentTypes as SelectList;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })">Employee Details</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Documents", new { id = employeeId })">Documents</a></li>
+                    <li class="breadcrumb-item active">Upload Document</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-upload me-2"></i>Upload Document
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="UploadDocument" method="post" enctype="multipart/form-data" id="uploadForm">
+                        <input type="hidden" asp-for="EmployeeId" value="@employeeId" />
+
+                        <div class="row g-3">
+                            <!-- Document Information -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-file me-2"></i>Document Information
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label asp-for="DocumentTypeId" class="form-label required">Document Type</label>
+                                                <select asp-for="DocumentTypeId" asp-items="documentTypes" class="form-select">
+                                                    <option value="">Select Document Type</option>
+                                                </select>
+                                                <span asp-validation-for="DocumentTypeId" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="DocumentName" class="form-label required">Document Name</label>
+                                                <input asp-for="DocumentName" class="form-control" placeholder="e.g., ID Document, Qualifications, etc." />
+                                                <span asp-validation-for="DocumentName" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-12">
+                                                <label asp-for="Comments" class="form-label">Comments</label>
+                                                <textarea asp-for="Comments" class="form-control" rows="3" placeholder="Additional notes about this document..."></textarea>
+                                                <span asp-validation-for="Comments" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- File Upload -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-paperclip me-2"></i>File Upload
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-12">
+                                                <label for="file" class="form-label required">Select File</label>
+                                                <input type="file" name="file" id="file" class="form-control" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt" />
+                                                <div class="form-text">
+                                                    Supported formats: PDF, Word, Excel, Images (JPG, PNG), Text files. Maximum file size: 10MB.
+                                                </div>
+                                                <span id="fileValidation" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-12">
+                                                <div id="filePreview" class="d-none">
+                                                    <div class="alert alert-info d-flex align-items-center">
+                                                        <i class="fas fa-file me-3 fa-2x"></i>
+                                                        <div>
+                                                            <strong id="fileName"></strong>
+                                                            <div id="fileSize" class="small"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Document Validity -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-calendar-alt me-2"></i>Document Validity
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label asp-for="IssueDate" class="form-label">Issue Date</label>
+                                                <input asp-for="IssueDate" type="date" class="form-control" />
+                                                <span asp-validation-for="IssueDate" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="ExpiryDate" class="form-label">Expiry Date</label>
+                                                <input asp-for="ExpiryDate" type="date" class="form-control" />
+                                                <span asp-validation-for="ExpiryDate" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-12">
+                                                <div class="form-check">
+                                                    <input asp-for="IsConfidential" class="form-check-input" type="checkbox" />
+                                                    <label asp-for="IsConfidential" class="form-check-label fw-medium">
+                                                        Mark as Confidential Document
+                                                    </label>
+                                                </div>
+                                                <div class="form-text text-muted">
+                                                    Confidential documents will have restricted access and additional security measures.
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <a href="@Url.Action("Documents", new { id = employeeId })" class="btn btn-outline-secondary">
+                                        <i class="fas fa-arrow-left me-2"></i>Back to Documents
+                                    </a>
+                                    <div>
+                                        <button type="reset" class="btn btn-outline-danger me-2">
+                                            <i class="fas fa-undo me-2"></i>Reset
+                                        </button>
+                                        <button type="submit" class="btn btn-primary" id="submitButton">
+                                            <i class="fas fa-upload me-2"></i>Upload Document
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const fileInput = document.getElementById('file');
+            const filePreview = document.getElementById('filePreview');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+            const fileValidation = document.getElementById('fileValidation');
+            const submitButton = document.getElementById('submitButton');
+
+            fileInput.addEventListener('change', function (e) {
+                const file = e.target.files[0];
+                if (file) {
+                    // Validate file size (10MB limit)
+                    const maxSize = 10 * 1024 * 1024; // 10MB in bytes
+                    if (file.size > maxSize) {
+                        fileValidation.textContent = 'File size exceeds 10MB limit. Please choose a smaller file.';
+                        filePreview.classList.add('d-none');
+                        submitButton.disabled = true;
+                        return;
+                    }
+
+                    // Validate file type
+                    const allowedTypes = [
+                        'application/pdf',
+                        'application/msword',
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                        'application/vnd.ms-excel',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        'image/jpeg',
+                        'image/jpg',
+                        'image/png',
+                        'text/plain'
+                    ];
+
+                    if (!allowedTypes.includes(file.type)) {
+                        fileValidation.textContent = 'File type not supported. Please select a PDF, Word, Excel, Image, or Text file.';
+                        filePreview.classList.add('d-none');
+                        submitButton.disabled = true;
+                        return;
+                    }
+
+                    // Show file preview
+                    fileName.textContent = file.name;
+                    fileSize.textContent = formatFileSize(file.size);
+                    filePreview.classList.remove('d-none');
+                    fileValidation.textContent = '';
+                    submitButton.disabled = false;
+                } else {
+                    filePreview.classList.add('d-none');
+                    submitButton.disabled = true;
+                }
+            });
+
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            // Form submission
+            $('#uploadForm').on('submit', function () {
+                if ($(this).valid()) {
+                    submitButton.disabled = true;
+                    submitButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Uploading...';
+                }
+            });
+
+            // Auto-set document name from file name
+            fileInput.addEventListener('change', function () {
+                if (!document.getElementById('DocumentName').value && this.files[0]) {
+                    const fileName = this.files[0].name.replace(/\.[^/.]+$/, ""); // Remove extension
+                    document.getElementById('DocumentName').value = fileName;
+                }
+            });
+        });
+    </script>
+
+    <style>
+        .required::after {
+            content: " *";
+            color: #dc3545;
+        }
+
+        .document-icon {
+            width: 50px;
+            text-align: center;
+        }
+
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: #495057;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card.bg-light {
+            border: 1px solid #e9ecef;
+        }
+    </style>
+}

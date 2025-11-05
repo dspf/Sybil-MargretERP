@@ -1,0 +1,148 @@
+﻿@using Microsoft.EntityFrameworkCore
+@model IEnumerable<Sybil_MargretERP.Models.HRMS.ApprovalInstance>
+@{
+    ViewData["Title"] = "Pending Approvals";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+@inject Sybil_MargretERP.Data.ApplicationDbContext _context
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Pending Leave Approvals</h5>
+            <span class="badge bg-warning" id="pendingCount">@Model.Count() Pending</span>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                <h4 class="text-muted">No Pending Approvals</h4>
+                <p class="text-muted">You're all caught up! There are no leave applications waiting for your approval.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-striped table-hover" id="pendingApprovalsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Application #</th>
+                            <th>Employee</th>
+                            <th>Leave Type</th>
+                            <th>Period</th>
+                            <th>Total Days</th>
+                            <th>Approval Level</th>
+                            <th>Submitted On</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var approval in Model)
+                        {
+                            // Load leave application for each approval instance
+                            var leaveApplication = await _context.LeaveApplications
+                            .Include(la => la.Employee)
+                            .Include(la => la.LeaveType)
+                            .FirstOrDefaultAsync(la => la.Id == approval.EntityId);
+
+                            if (leaveApplication != null)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="fw-semibold">@leaveApplication.ApplicationNumber</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm bg-primary rounded-circle text-white d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                                                @leaveApplication.Employee?.FirstName?[0]@leaveApplication.Employee?.LastName?[0]
+                                            </div>
+                                            <div>
+                                                <div class="fw-semibold">@leaveApplication.Employee?.FullName</div>
+                                                <small class="text-muted">@leaveApplication.Employee?.EmployeeNumber</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">@leaveApplication.LeaveType?.Name</span>
+                                    </td>
+                                    <td>
+                                        <small>
+                                            @leaveApplication.StartDate.ToString("dd MMM yyyy") -<br />
+                                            @leaveApplication.EndDate.ToString("dd MMM yyyy")
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold @(leaveApplication.TotalDays > 10 ? "text-warning" : "text-dark")">
+                                            @leaveApplication.TotalDays days
+                                        </span>
+                                        @if (leaveApplication.IsHalfDay)
+                                        {
+                                            <br />
+                            
+                                            <small class="text-muted">Half day</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">Level @approval.ApprovalLevel?.SequenceNumber</span>
+                                        <br />
+                                        <small class="text-muted">@approval.ApprovalLevel?.LevelOrder</small>
+                                    </td>
+                                    <td>@leaveApplication.CreatedAt.ToString("dd MMM yyyy")</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a asp-action="ReviewLeaveApproval" asp-route-id="@approval.Id" class="btn btn-sm btn-primary">
+                                                <i class="fas fa-eye"></i> Review
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            @if (Model.Any())
+            {
+                    <text>
+                    $('#pendingApprovalsTable').DataTable({
+                        responsive: true,
+                        order: [[6, 'asc']], // Sort by submitted date ascending
+                        columnDefs: [
+                            { orderable: false, targets: -1 } // Disable sorting for actions column
+                        ],
+                        language: {
+                            search: "Search pending approvals:",
+                            lengthMenu: "Show _MENU_ entries"
+                        }
+                    });
+                    </text>
+            }
+        });
+    </script>
+}

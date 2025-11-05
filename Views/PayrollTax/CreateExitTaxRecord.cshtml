@@ -1,0 +1,230 @@
+﻿@model Sybil_MargretERP.Controllers.HRMS.Payroll_Tax_and_Reports.ExitTaxationViewModel
+
+@{
+    ViewData["Title"] = "Create Exit Tax Record";
+    Layout = "_LayoutHRMS";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-plus-circle text-primary me-2"></i>
+                    Create Exit Tax Record
+                </h4>
+                <p class="text-muted mb-0">Create a new tax record for employee final settlement</p>
+            </div>
+            <div class="card-body">
+                <form asp-action="CreateExitTaxRecord" method="post" id="exitTaxForm">
+                    @Html.AntiForgeryToken()
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Please fix the following errors:</strong>
+                            <div asp-validation-summary="All" class="mt-2"></div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="ResignationId" class="form-label required">Employee Resignation</label>
+                                <select asp-for="ResignationId" asp-items="ViewBag.Resignations" class="form-select">
+                                    <option value="">Select Employee Resignation</option>
+                                </select>
+                                <span asp-validation-for="ResignationId" class="text-danger"></span>
+                                <small class="form-text text-muted">Select the employee resignation record to process</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="BankDetailsId" class="form-label required">Bank Details</label>
+                                <select asp-for="BankDetailsId" asp-items="ViewBag.BankDetails" class="form-select">
+                                    <option value="">Select Bank Account</option>
+                                </select>
+                                <span asp-validation-for="BankDetailsId" class="text-danger"></span>
+                                <small class="form-text text-muted">Select the employee's bank account for payment</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2 mb-4">
+                                <i class="fas fa-calculator text-secondary me-2"></i>
+                                Settlement Components
+                            </h5>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="NoticePay" class="form-label">Notice Pay</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">R</span>
+                                    <input asp-for="NoticePay" type="number" step="0.01" class="form-control" placeholder="0.00">
+                                </div>
+                                <span asp-validation-for="NoticePay" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="LeaveEncashment" class="form-label">Leave Encashment</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">R</span>
+                                    <input asp-for="LeaveEncashment" type="number" step="0.01" class="form-control" placeholder="0.00">
+                                </div>
+                                <span asp-validation-for="LeaveEncashment" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="Gratuity" class="form-label">Gratuity</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">R</span>
+                                    <input asp-for="Gratuity" type="number" step="0.01" class="form-control" placeholder="0.00">
+                                </div>
+                                <span asp-validation-for="Gratuity" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="OtherDues" class="form-label">Other Dues</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">R</span>
+                                    <input asp-for="OtherDues" type="number" step="0.01" class="form-control" placeholder="0.00">
+                                </div>
+                                <span asp-validation-for="OtherDues" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="BonusProrated" class="form-label required">Prorated Bonus</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">R</span>
+                                    <input asp-for="BonusProrated" type="number" step="0.01" class="form-control" placeholder="0.00" required>
+                                </div>
+                                <span asp-validation-for="BonusProrated" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Estimated Tax</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">R</span>
+                                    <input type="text" class="form-control" id="estimatedTax" placeholder="0.00" readonly>
+                                </div>
+                                <small class="form-text text-muted">Calculated automatically at 18%</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <div class="row text-center">
+                                        <div class="col-md-3">
+                                            <h6 class="text-muted mb-1">Total Earnings</h6>
+                                            <h4 class="text-primary" id="totalEarnings">R 0.00</h4>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <h6 class="text-muted mb-1">Total Tax</h6>
+                                            <h4 class="text-danger" id="totalTax">R 0.00</h4>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <h6 class="text-muted mb-1">Net Payable</h6>
+                                            <h4 class="text-success" id="netPayable">R 0.00</h4>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <h6 class="text-muted mb-1">Tax Rate</h6>
+                                            <h4 class="text-info">18%</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between">
+                                <a href="@Url.Action("ExitTaxation")" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left me-2"></i>Back to List
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save me-2"></i>Create Tax Record
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Calculate totals when input values change
+            $('input[type="number"]').on('input', calculateTotals);
+
+            function calculateTotals() {
+                const noticePay = parseFloat($('#NoticePay').val()) || 0;
+                const leaveEncashment = parseFloat($('#LeaveEncashment').val()) || 0;
+                const gratuity = parseFloat($('#Gratuity').val()) || 0;
+                const otherDues = parseFloat($('#OtherDues').val()) || 0;
+                const bonusProrated = parseFloat($('#BonusProrated').val()) || 0;
+
+                const totalEarnings = noticePay + leaveEncashment + gratuity + otherDues + bonusProrated;
+                const estimatedTax = totalEarnings * 0.18;
+                const netPayable = totalEarnings - estimatedTax;
+
+                $('#totalEarnings').text('R ' + totalEarnings.toFixed(2));
+                $('#totalTax').text('R ' + estimatedTax.toFixed(2));
+                $('#netPayable').text('R ' + netPayable.toFixed(2));
+                $('#estimatedTax').val(estimatedTax.toFixed(2));
+            }
+
+            // Initial calculation
+            calculateTotals();
+
+            // Form validation
+            $('#exitTaxForm').validate({
+                rules: {
+                    ResignationId: { required: true },
+                    BankDetailsId: { required: true },
+                    BonusProrated: { required: true, min: 0 }
+                },
+                messages: {
+                    ResignationId: "Please select an employee resignation",
+                    BankDetailsId: "Please select bank details",
+                    BonusProrated: "Please enter prorated bonus amount"
+                },
+                errorElement: 'span',
+                errorPlacement: function (error, element) {
+                    error.addClass('invalid-feedback');
+                    element.closest('.mb-3').append(error);
+                },
+                highlight: function (element, errorClass, validClass) {
+                    $(element).addClass('is-invalid');
+                },
+                unhighlight: function (element, errorClass, validClass) {
+                    $(element).removeClass('is-invalid');
+                }
+            });
+        });
+    </script>
+}

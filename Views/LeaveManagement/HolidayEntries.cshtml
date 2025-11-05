@@ -1,0 +1,255 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.HolidayEntry>
+@{
+    ViewData["Title"] = "Holiday Entries";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var holidayList = ViewBag.HolidayList as Sybil_MargretERP.Models.HRMS.HolidayList;
+}
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="card-title mb-0">Holiday Entries</h5>
+                <p class="text-muted mb-0">@holidayList?.Name - @holidayList?.Year</p>
+            </div>
+            <div>
+                <a asp-action="AddHolidayEntry" asp-route-holidayListId="@holidayList?.Id" class="btn btn-primary btn-sm">
+                    <i class="fas fa-plus"></i> Add Holiday
+                </a>
+                <a asp-action="Holidays" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-arrow-left"></i> Back to Lists
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <!-- Holiday List Summary -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Total Holidays</h6>
+                        <p class="card-text fw-bold fs-4">@Model.Count()</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Upcoming</h6>
+                        <p class="card-text fw-bold fs-4" id="upcomingCount">0</p>
+                        <small>Next 30 days</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">This Month</h6>
+                        <p class="card-text fw-bold fs-4" id="thisMonthCount">0</p>
+                        <small>Current month</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Weekends</h6>
+                        <p class="card-text fw-bold fs-4" id="weekendCount">0</p>
+                        <small>On weekends</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-calendar-plus fa-4x text-muted mb-3"></i>
+                <h4 class="text-muted">No Holiday Entries</h4>
+                <p class="text-muted">Add holidays to this list to get started.</p>
+                <a asp-action="AddHolidayEntry" asp-route-holidayListId="@holidayList?.Id" class="btn btn-primary mt-2">
+                    <i class="fas fa-plus"></i> Add First Holiday
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-striped table-hover" id="holidayEntriesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Holiday Name</th>
+                            <th>Description</th>
+                            <th>Day of Week</th>
+                            <th>Recurring</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.OrderBy(h => h.HolidayDate))
+                        {
+                            var holidayDate = item.HolidayDate;
+                            var dayOfWeek = holidayDate.DayOfWeek;
+                            var isWeekend = dayOfWeek == DayOfWeek.Saturday || dayOfWeek == DayOfWeek.Sunday;
+                            
+                            <tr class="@(isWeekend ? "table-warning" : "")">
+                                <td>
+                                    <div class="fw-semibold">@holidayDate.ToString("dd MMM yyyy")</div>
+                                    <small class="text-muted">@holidayDate.ToString("yyyy-MM-dd")</small>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@item.Name</div>
+                                    <small class="text-muted">@item.Code</small>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.Description))
+                                    {
+                                        <span class="text-truncate" style="max-width: 200px;" title="@item.Description">
+                                            @item.Description
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No description</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @(isWeekend ? "bg-warning" : "bg-info")">
+                                        @dayOfWeek
+                                    </span>
+                                    @if (isWeekend)
+                                    {
+                                        <br /><small class="text-muted">Weekend</small>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.IsRecurring)
+                                    {
+                                        <span class="badge bg-success">Yes</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">No</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a asp-action="EditHolidayEntry" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteEntryModal-@item.Id">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+
+                                    <!-- Delete Entry Modal -->
+                                    <div class="modal fade" id="deleteEntryModal-@item.Id" tabindex="-1" aria-labelledby="deleteEntryModalLabel-@item.Id" aria-hidden="true">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title" id="deleteEntryModalLabel-@item.Id">Confirm Delete</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    Are you sure you want to delete the holiday <strong>@item.Name</strong> on <strong>@holidayDate.ToString("dd MMM yyyy")</strong>?
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                    <form asp-action="DeleteHolidayEntry" method="post" style="display: inline;">
+                                                        <input type="hidden" name="id" value="@item.Id" />
+                                                        <button type="submit" class="btn btn-danger">Delete</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            @if (Model.Any())
+            {
+                    <text>
+                    $('#holidayEntriesTable').DataTable({
+                        responsive: true,
+                        order: [[0, 'asc']], // Sort by date ascending
+                        columnDefs: [
+                            { orderable: false, targets: -1 } // Disable sorting for actions column
+                        ],
+                        language: {
+                            search: "Search holiday entries:",
+                            lengthMenu: "Show _MENU_ entries"
+                        }
+                    });
+
+                    // Update summary counts
+                    updateSummaryCounts();
+                    </text>
+            }
+
+            function updateSummaryCounts() {
+                const today = new Date();
+                const nextMonth = new Date(today);
+                nextMonth.setDate(today.getDate() + 30);
+
+                let upcomingCount = 0;
+                let thisMonthCount = 0;
+                let weekendCount = 0;
+
+                // Create a JavaScript array from the model data
+                const holidays = [
+                    @foreach (var item in Model)
+                    {
+                            @:{
+                            @:    date: new Date('@item.HolidayDate.ToString("yyyy-MM-dd")'),
+                            @:    id: '@item.Id'
+                            @:},
+                    }
+                ];
+
+                holidays.forEach(holiday => {
+                    const holidayDate = holiday.date;
+                    const dayOfWeek = holidayDate.getDay();
+
+                    // Upcoming (next 30 days)
+                    if (holidayDate >= today && holidayDate <= nextMonth) {
+                        upcomingCount++;
+                    }
+
+                    // This month
+                    if (holidayDate.getMonth() === today.getMonth() && holidayDate.getFullYear() === today.getFullYear()) {
+                        thisMonthCount++;
+                    }
+
+                    // Weekend
+                    if (dayOfWeek === 0 || dayOfWeek === 6) {
+                        weekendCount++;
+                    }
+                });
+
+                $('#upcomingCount').text(upcomingCount);
+                $('#thisMonthCount').text(thisMonthCount);
+                $('#weekendCount').text(weekendCount);
+            }
+        });
+    </script>
+}

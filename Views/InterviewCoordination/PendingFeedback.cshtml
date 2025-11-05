@@ -1,0 +1,210 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model IEnumerable<Interview>
+@{
+    ViewData["Title"] = "Pending Interview Feedback";
+    Layout = "_ATSLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="fas fa-clock me-2 text-warning"></i>Pending Interview Feedback
+    </h1>
+    <div>
+        <a href="@Url.Action("InterviewCalendar")" class="btn btn-outline-secondary">
+            <i class="fas fa-calendar-alt me-2"></i>Interview Calendar
+        </a>
+    </div>
+</div>
+
+<!-- Statistics -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Pending Feedback</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count()</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clock fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-danger shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Overdue (>7 days)</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(i => (DateTime.UtcNow - i.ScheduledStart.GetValueOrDefault()).Days > 7)
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total Missing</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Sum(i => i.InterviewDetails.Count - i.InterviewFeedbacks.Count)
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-comment-slash fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pending Feedback Table -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 text-gray-800">
+            <i class="fas fa-list-ol me-2"></i>Interviews Awaiting Feedback
+        </h5>
+        <p class="text-muted small mb-0 mt-1">Interviews completed but missing feedback from some panel members</p>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="border-0">Candidate & Position</th>
+                            <th class="border-0">Interview Details</th>
+                            <th class="border-0">Panel Size</th>
+                            <th class="border-0">Feedback Received</th>
+                            <th class="border-0">Days Since</th>
+                            <th class="border-0">Status</th>
+                            <th class="border-0 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var interview in Model)
+                        {
+                            var daysSince = (DateTime.UtcNow - interview.ScheduledStart.GetValueOrDefault()).Days;
+                            var statusColor = daysSince > 7 ? "bg-danger" : daysSince > 3 ? "bg-warning" : "bg-info";
+                            var feedbackProgress = interview.InterviewFeedbacks.Count * 100 / Math.Max(interview.InterviewDetails.Count, 1);
+
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center me-3"
+                                             style="width: 40px; height: 40px;">
+                                            <span class="text-primary fw-bold small">
+                                                @interview.JobApplicant?.FirstName[0]@interview.JobApplicant?.LastName[0]
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0 text-gray-800">@interview.JobApplicant?.FirstName @interview.JobApplicant?.LastName</h6>
+                                            <small class="text-muted">@interview.JobApplicant?.JobOpening?.JobRequisition?.Title</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="text-gray-800 small">@interview.InterviewRound?.Name</div>
+                                    <small class="text-muted">
+                                        @interview.ScheduledStart?.ToString("MMM dd, yyyy")
+                                    </small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">@interview.InterviewDetails.Count members</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                            <div class="progress-bar bg-success" role="progressbar"
+                                                 style="width: @feedbackProgress%"
+                                                 aria-valuenow="@feedbackProgress" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <small class="text-muted">@interview.InterviewFeedbacks.Count/@interview.InterviewDetails.Count</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge @statusColor">@daysSince days</span>
+                                </td>
+                                <td>
+                                    @if (feedbackProgress == 100)
+                                    {
+                                        <span class="badge bg-success">Complete</span>
+                                    }
+                                    else if (feedbackProgress > 50)
+                                    {
+                                        <span class="badge bg-warning">Partial</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Pending</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <!-- View Feedback Status -->
+                                        <a href="@Url.Action("InterviewFeedbackStatus", new { interviewId = interview.Id })"
+                                           class="btn btn-sm btn-outline-primary"
+                                           data-bs-toggle="tooltip" title="View Feedback Status">
+                                            <i class="fas fa-chart-bar"></i>
+                                        </a>
+
+                                        <!-- Send Reminders -->
+                                        <a href="@Url.Action("InterviewFeedbackStatus", new { interviewId = interview.Id })"
+                                           class="btn btn-sm btn-outline-warning"
+                                           data-bs-toggle="tooltip" title="Send Reminders">
+                                            <i class="fas fa-bell"></i>
+                                        </a>
+
+                                        <!-- View Summary -->
+                                        @if (interview.InterviewFeedbacks.Any())
+                                        {
+                                            <a href="@Url.Action("FeedbackSummary", new { interviewId = interview.Id })"
+                                               class="btn btn-sm btn-outline-info"
+                                               data-bs-toggle="tooltip" title="View Feedback Summary">
+                                                <i class="fas fa-file-alt"></i>
+                                            </a>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                <h5 class="text-gray-500">All Caught Up!</h5>
+                <p class="text-muted">No pending interview feedback. All completed interviews have received feedback from all panel members.</p>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Initialize tooltips
+        $(function () {
+            $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+
+        // Auto-refresh every 5 minutes for real-time updates
+        setInterval(function() {
+            window.location.reload();
+        }, 300000);
+    </script>
+}

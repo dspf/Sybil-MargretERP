@@ -1,0 +1,276 @@
+﻿@model Sybil_MargretERP.Controllers.HRMS.Shift_and_Attendance.EmployeeScheduleViewModel
+
+@{
+    ViewData["Title"] = "Employee Schedule";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title mb-0">
+                            <i class="fas fa-calendar-alt text-primary me-2"></i>
+                            @ViewData["Title"] - @Model.Employee.FullName
+                        </h4>
+                        <div>
+                            <a href="@Url.Action("EmployeeShifts")" class="btn btn-outline-secondary me-2">
+                                <i class="fas fa-arrow-left me-1"></i>Back to All Employees
+                            </a>
+                            <button class="btn btn-primary" onclick="printSchedule()">
+                                <i class="fas fa-print me-1"></i>Print Schedule
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Employee Information -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-title">Employee Details</h6>
+                                    <dl class="row mb-0">
+                                        <dt class="col-sm-4">Name:</dt>
+                                        <dd class="col-sm-8">@Model.Employee.FullName</dd>
+
+                                        <dt class="col-sm-4">Employee #:</dt>
+                                        <dd class="col-sm-8">@Model.Employee.EmployeeNumber</dd>
+
+                                        <dt class="col-sm-4">Department:</dt>
+                                        <dd class="col-sm-8">@Model.Employee.CurrentDepartment?.Name</dd>
+
+                                        <dt class="col-sm-4">Designation:</dt>
+                                        <dd class="col-sm-8">@Model.Employee.CurrentDesignation?.Name</dd>
+
+                                        <dt class="col-sm-4">Status:</dt>
+                                        <dd class="col-sm-8">
+                                            <span class="badge @GetEmployeeStatusBadge(Model.Employee.Status)">
+                                                @Model.Employee.Status
+                                            </span>
+                                        </dd>
+                                    </dl>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-title">Schedule Period</h6>
+                                    <dl class="row mb-0">
+                                        <dt class="col-sm-4">From:</dt>
+                                        <dd class="col-sm-8">@Model.StartDate.ToString("MMM dd, yyyy")</dd>
+
+                                        <dt class="col-sm-4">To:</dt>
+                                        <dd class="col-sm-8">@Model.EndDate.ToString("MMM dd, yyyy")</dd>
+
+                                        <dt class="col-sm-4">Total Days:</dt>
+                                        <dd class="col-sm-8">@((Model.EndDate - Model.StartDate).Days + 1)</dd>
+
+                                        <dt class="col-sm-4">Schedule Type:</dt>
+                                        <dd class="col-sm-8">Standard Roster</dd>
+                                    </dl>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Schedule Calendar -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-calendar-week me-2"></i>Schedule Calendar
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            @if (Model.ShiftAssignments.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Day</th>
+                                                <th>Shift Type</th>
+                                                <th>Start Time</th>
+                                                <th>End Time</th>
+                                                <th>Duration</th>
+                                                <th>Status</th>
+                                                <th>Notes</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @for (var date = Model.StartDate; date <= Model.EndDate; date = date.AddDays(1))
+                                            {
+                                                var shift = Model.ShiftAssignments.FirstOrDefault(s => s.Date.Date == date.Date);
+                                                <tr>
+                                                    <td>@date.ToString("MMM dd, yyyy")</td>
+                                                    <td>@date.DayOfWeek</td>
+                                                    <td>
+                                                        @if (shift != null)
+                                                        {
+                                                            <span class="badge @GetShiftBadgeClass(shift.ShiftType)">
+                                                                @shift.ShiftType
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-secondary">Not Scheduled</span>
+                                                        }
+                                                    </td>
+                                                    <td>@(shift?.StartTime.ToString(@"hh\:mm") ?? "-")</td>
+                                                    <td>@(shift?.EndTime.ToString(@"hh\:mm") ?? "-")</td>
+                                                    <td>
+                                                        @if (shift != null)
+                                                        {
+                                                            var duration = shift.EndTime - shift.StartTime;
+                                                            @duration.ToString(@"hh\:mm")
+                                                        }
+                                                        else
+                                                        {
+                                                            @:-
+                                                        }
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge @GetStatusBadgeClass(shift?.Status ?? "Not Scheduled")">
+                                                            @(shift?.Status ?? "Not Scheduled")
+                                                        </span>
+                                                    </td>
+                                                    <td>@(shift?.Notes ?? "-")</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center py-4">
+                                    <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                                    <h5 class="text-muted">No Schedule Found</h5>
+                                    <p class="text-muted">No shift assignments found for this employee in the selected period.</p>
+                                    <a href="#" class="btn btn-primary">
+                                        <i class="fas fa-plus me-1"></i>Create Schedule
+                                    </a>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Statistics -->
+                    <div class="row mt-4">
+                        <div class="col-md-3">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body text-center">
+                                    <h3 class="text-white mb-1">@(Model.ShiftAssignments.Count)</h3>
+                                    <small>Scheduled Shifts</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-success text-white">
+                                <div class="card-body text-center">
+                                    <h3 class="text-white mb-1">@(Model.ShiftAssignments.Count(s => s.Status == "Scheduled"))</h3>
+                                    <small>Confirmed Shifts</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-warning text-white">
+                                <div class="card-body text-center">
+                                    <h3 class="text-white mb-1">@(Model.ShiftAssignments.Count(s => s.Status == "Pending"))</h3>
+                                    <small>Pending Shifts</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-info text-white">
+                                <div class="card-body text-center">
+                                    <h3 class="text-white mb-1">
+                                        @{
+                                            var totalHours = Model.ShiftAssignments.Sum(s => (s.EndTime - s.StartTime).TotalHours);
+                                        }
+                                        @totalHours.ToString("F1")
+                                    </h3>
+                                    <small>Total Hours</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function printSchedule() {
+            window.print();
+        }
+
+        $(document).ready(function () {
+            // Add any JavaScript functionality needed
+        });
+    </script>
+
+    <style>
+        .badge {
+            font-size: 0.75em;
+            font-weight: 500;
+        }
+
+        @@media print {
+            .card-header .btn, .row.mt-4 {
+                display: none !important;
+            }
+
+            .card {
+                border: none !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+}
+
+@functions {
+    public string GetEmployeeStatusBadge(EmployeeStatus status)
+    {
+        return status switch
+        {
+            EmployeeStatus.Active => "bg-success",
+            EmployeeStatus.OnLeave => "bg-warning",
+            EmployeeStatus.Onboarding => "bg-info",
+            EmployeeStatus.Inactive => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetShiftBadgeClass(string shiftType)
+    {
+        return shiftType?.ToLower() switch
+        {
+            "standard" => "bg-primary",
+            "morning" => "bg-success",
+            "evening" => "bg-warning",
+            "night" => "bg-dark",
+            "overtime" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetStatusBadgeClass(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "scheduled" => "bg-success",
+            "pending" => "bg-warning",
+            "cancelled" => "bg-danger",
+            "completed" => "bg-info",
+            "not scheduled" => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+}

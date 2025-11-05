@@ -1,0 +1,271 @@
+﻿@model Sybil_MargretERP.Models.HRMS.BlockPeriod
+
+@{
+    ViewData["Title"] = "Create Block Period";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Create Block Period</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="CreateBlockPeriod" id="createBlockPeriodForm">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="Name" class="form-label">Block Period Name *</label>
+                                <input asp-for="Name" class="form-control" placeholder="e.g., Year-End Freeze, Critical Project Phase" />
+                                <span asp-validation-for="Name" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="Code" class="form-label">Code *</label>
+                                <input asp-for="Code" class="form-control" placeholder="e.g., YEAR-END-2024, PROJECT-X-PHASE2" />
+                                <span asp-validation-for="Code" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="LeaveCalendarId" class="form-label">Leave Calendar *</label>
+                                <select asp-for="LeaveCalendarId" class="form-select" asp-items="ViewBag.LeaveCalendars">
+                                    <option value="">Select Calendar</option>
+                                </select>
+                                <span asp-validation-for="LeaveCalendarId" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="RestrictionLevel" class="form-label">Restriction Level *</label>
+                                <select asp-for="RestrictionLevel" class="form-select" id="restrictionLevel">
+                                    <option value="">Select Level</option>
+                                    <option value="High">High - No leaves allowed</option>
+                                    <option value="Medium">Medium - Emergency leaves only</option>
+                                    <option value="Low">Low - Manager approval required</option>
+                                </select>
+                                <span asp-validation-for="RestrictionLevel" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="StartDate" class="form-label">Start Date *</label>
+                                <input asp-for="StartDate" type="date" class="form-control" id="startDate" />
+                                <span asp-validation-for="StartDate" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="EndDate" class="form-label">End Date *</label>
+                                <input asp-for="EndDate" type="date" class="form-control" id="endDate" />
+                                <span asp-validation-for="EndDate" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Duration</label>
+                        <div class="alert alert-info" id="durationInfo">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <span id="durationText">Select dates to calculate duration</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Explain why this period is blocked and any special considerations..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                   @*  <div class="mb-3">
+                        <label asp-for="ExceptionWorkflowId" class="form-label">Exception Workflow</label>
+                        <select asp-for="ExceptionWorkflowId" class="form-select">
+                            <option value="">No Exception Workflow</option>
+                            <!-- Workflow options would be populated from database -->
+                        </select>
+                        <small class="form-text text-muted">Select a workflow for handling exception requests during this block period</small>
+                    </div> *@
+
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+                            <label asp-for="IsActive" class="form-check-label">Active</label>
+                        </div>
+                        <small class="form-text text-muted">Active block periods will restrict leave applications</small>
+                    </div>
+
+                    <!-- Restriction Level Details -->
+                    <div class="card border-warning mb-4" id="restrictionDetails">
+                        <div class="card-header bg-warning text-dark">
+                            <h6 class="card-title mb-0">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <span id="restrictionTitle">Restriction Level Information</span>
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div id="restrictionDescription">
+                                Select a restriction level to see details
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="BlockPeriods" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to List
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Create Block Period
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        $(document).ready(function () {
+            // Set default dates (next Monday to Friday)
+            const today = new Date();
+            const nextMonday = new Date(today);
+            nextMonday.setDate(today.getDate() + (1 + 7 - today.getDay()) % 7);
+
+            const nextFriday = new Date(nextMonday);
+            nextFriday.setDate(nextMonday.getDate() + 4);
+
+            $('#startDate').val(nextMonday.toISOString().split('T')[0]);
+            $('#endDate').val(nextFriday.toISOString().split('T')[0]);
+            updateDuration();
+
+            // Update duration when dates change
+            $('#startDate, #endDate').change(updateDuration);
+
+            // Update restriction details when level changes
+            $('#restrictionLevel').change(updateRestrictionDetails);
+
+            function updateDuration() {
+                const startDate = new Date($('#startDate').val());
+                const endDate = new Date($('#endDate').val());
+
+                if (startDate && endDate && startDate <= endDate) {
+                    const timeDiff = endDate.getTime() - startDate.getTime();
+                    const dayDiff = Math.ceil(timeDiff / (1000 * 3600 * 24)) + 1;
+
+                    $('#durationText').text(`This block period will last for ${dayDiff} days`);
+
+                    if (dayDiff > 30) {
+                        $('#durationInfo').removeClass('alert-info').addClass('alert-warning');
+                    } else {
+                        $('#durationInfo').removeClass('alert-warning').addClass('alert-info');
+                    }
+                } else {
+                    $('#durationText').text('Select valid start and end dates');
+                    $('#durationInfo').removeClass('alert-warning').addClass('alert-info');
+                }
+            }
+
+            function updateRestrictionDetails() {
+                const level = $('#restrictionLevel').val();
+                let title = 'Restriction Level Information';
+                let description = 'Select a restriction level to see details';
+
+                switch(level) {
+                    case 'High':
+                        title = 'High Restriction - No Leaves Allowed';
+                        description = `
+                            <ul class="mb-0">
+                                <li><strong>No leave applications</strong> will be accepted during this period</li>
+                                <li>All existing approved leaves may be revoked</li>
+                                <li>Only system administrators can override this restriction</li>
+                                <li>Ideal for critical business operations or company-wide shutdowns</li>
+                            </ul>
+                        `;
+                        $('#restrictionDetails').removeClass('border-warning border-info border-danger').addClass('border-danger');
+                        break;
+                    case 'Medium':
+                        title = 'Medium Restriction - Emergency Leaves Only';
+                        description = `
+                            <ul class="mb-0">
+                                <li>Only <strong>emergency leave applications</strong> will be considered</li>
+                                <li>Requires additional documentation and approval</li>
+                                <li>Senior management approval required for all exceptions</li>
+                                <li>Suitable for important project deadlines or peak seasons</li>
+                            </ul>
+                        `;
+                        $('#restrictionDetails').removeClass('border-warning border-info border-danger').addClass('border-warning');
+                        break;
+                    case 'Low':
+                        title = 'Low Restriction - Manager Approval Required';
+                        description = `
+                            <ul class="mb-0">
+                                <li>All leave applications require <strong>additional manager approval</strong></li>
+                                <li>Normal leave workflow with extra validation step</li>
+                                <li>Managers must provide business justification for approvals</li>
+                                <li>Appropriate for departmental busy periods</li>
+                            </ul>
+                        `;
+                        $('#restrictionDetails').removeClass('border-warning border-info border-danger').addClass('border-info');
+                        break;
+                    default:
+                        $('#restrictionDetails').removeClass('border-warning border-info border-danger').addClass('border-warning');
+                        break;
+                }
+
+                $('#restrictionTitle').text(title);
+                $('#restrictionDescription').html(description);
+            }
+
+            // Auto-generate code from name
+            $('#Name').on('blur', function() {
+                if ($('#Code').val() === '') {
+                    const name = $(this).val();
+                    const code = name.toUpperCase()
+                        .replace(/[^A-Z0-9]/g, '-')
+                        .replace(/-+/g, '-')
+                        .replace(/^-|-$/g, '');
+                    $('#Code').val(code);
+                }
+            });
+
+            // Form validation
+            $('#createBlockPeriodForm').on('submit', function() {
+                const startDate = new Date($('#startDate').val());
+                const endDate = new Date($('#endDate').val());
+
+                if (endDate < startDate) {
+                    alert('End date cannot be before start date.');
+                    return false;
+                }
+
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                if (endDate < today) {
+                    if (!confirm('This block period is in the past. Are you sure you want to create it?')) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+            // Initialize restriction details
+            updateRestrictionDetails();
+        });
+    </script>
+}

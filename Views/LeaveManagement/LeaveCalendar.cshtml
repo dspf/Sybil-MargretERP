@@ -1,0 +1,480 @@
+﻿@model Sybil_MargretERP.Models.HRMS.LeaveCalendar
+@{
+    ViewData["Title"] = "Leave Calendar";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var upcomingLeaves = ViewBag.UpcomingLeaves as List<Sybil_MargretERP.Models.HRMS.LeaveApplication>;
+}
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Leave Calendar</h5>
+            <div>
+                <a asp-action="TeamLeaveView" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-users"></i> Team View
+                </a>
+                <button class="btn btn-primary btn-sm" id="refreshCalendar">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Calendar Controls -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="d-flex align-items-center">
+                    <h4 class="mb-0 me-3" id="currentMonth">@DateTime.Now.ToString("MMMM yyyy")</h4>
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-outline-secondary" id="prevMonth">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <button class="btn btn-outline-secondary" id="todayBtn">Today</button>
+                        <button class="btn btn-outline-secondary" id="nextMonth">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 text-end">
+                <div class="btn-group" role="group">
+                    <button class="btn btn-outline-primary active" data-view="month">Month</button>
+                    <button class="btn btn-outline-primary" data-view="list">List</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calendar View -->
+        <div id="calendarView">
+            <div class="calendar-container">
+                <div class="calendar-header">
+                    <div class="calendar-day-header">Sun</div>
+                    <div class="calendar-day-header">Mon</div>
+                    <div class="calendar-day-header">Tue</div>
+                    <div class="calendar-day-header">Wed</div>
+                    <div class="calendar-day-header">Thu</div>
+                    <div class="calendar-day-header">Fri</div>
+                    <div class="calendar-day-header">Sat</div>
+                </div>
+                <div class="calendar-body" id="calendarBody">
+                    <!-- Calendar will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- List View -->
+        <div id="listView" style="display: none;">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover" id="leavesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Employee</th>
+                            <th>Leave Type</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Total Days</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var leave in upcomingLeaves)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm bg-primary rounded-circle text-white d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                                            @leave.Employee?.FirstName?[0]@leave.Employee?.LastName?[0]
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold">@leave.Employee?.FullName</div>
+                                            <small class="text-muted">@leave.Employee?.EmployeeNumber</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">@leave.LeaveType?.Name</span>
+                                </td>
+                                <td>@leave.StartDate.ToString("dd MMM yyyy")</td>
+                                <td>@leave.EndDate.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <span class="fw-bold">@leave.TotalDays days</span>
+                                    @if (leave.IsHalfDay)
+                                    {
+                                        <br />
+                                
+                                        <small class="text-muted">Half day</small>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">Approved</span>
+                                </td>
+                                <td>
+                                    <a asp-action="LeaveApplicationDetails" asp-route-id="@leave.Id" class="btn btn-sm btn-outline-info">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="mt-4">
+            <h6 class="mb-3">Legend</h6>
+            <div class="d-flex flex-wrap gap-3">
+                <div class="d-flex align-items-center">
+                    <div class="legend-color bg-success me-2" style="width: 20px; height: 20px;"></div>
+                    <small>Approved Leave</small>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="legend-color bg-warning me-2" style="width: 20px; height: 20px;"></div>
+                    <small>Pending Approval</small>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="legend-color bg-danger me-2" style="width: 20px; height: 20px;"></div>
+                    <small>Rejected/Cancelled</small>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="legend-color bg-secondary me-2" style="width: 20px; height: 20px;"></div>
+                    <small>Public Holiday</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Leave Details Modal -->
+<div class="modal fade" id="leaveDetailsModal" tabindex="-1" aria-labelledby="leaveDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="leaveDetailsModalLabel">Leave Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="leaveDetailsContent">
+                <!-- Content will be loaded dynamically -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="#" class="btn btn-primary" id="viewDetailsBtn">View Full Details</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .calendar-container {
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+            overflow: hidden;
+        }
+
+        .calendar-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .calendar-day-header {
+            padding: 0.75rem;
+            text-align: center;
+            font-weight: 600;
+            color: #495057;
+            border-right: 1px solid #dee2e6;
+        }
+
+            .calendar-day-header:last-child {
+                border-right: none;
+            }
+
+        .calendar-body {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+        }
+
+        .calendar-day {
+            min-height: 100px;
+            padding: 0.5rem;
+            border-right: 1px solid #dee2e6;
+            border-bottom: 1px solid #dee2e6;
+            background-color: #fff;
+            position: relative;
+        }
+
+            .calendar-day:nth-child(7n) {
+                border-right: none;
+            }
+
+            .calendar-day.other-month {
+                background-color: #f8f9fa;
+                color: #6c757d;
+            }
+
+            .calendar-day.today {
+                background-color: #e7f3ff;
+            }
+
+        .calendar-date {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .leave-event {
+            font-size: 0.75rem;
+            padding: 0.125rem 0.25rem;
+            margin-bottom: 0.125rem;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+            .leave-event.approved {
+                background-color: #d1e7dd;
+                color: #0f5132;
+                border-left: 3px solid #198754;
+            }
+
+            .leave-event.pending {
+                background-color: #fff3cd;
+                color: #664d03;
+                border-left: 3px solid #ffc107;
+            }
+
+            .leave-event.rejected {
+                background-color: #f8d7da;
+                color: #721c24;
+                border-left: 3px solid #dc3545;
+            }
+
+            .leave-event.holiday {
+                background-color: #e2e3e5;
+                color: #383d41;
+                border-left: 3px solid #6c757d;
+            }
+
+        .legend-color {
+            border-radius: 0.25rem;
+        }
+
+        .calendar-day.weekend {
+            background-color: #f8f9fa;
+        }
+
+        .more-events {
+            font-size: 0.7rem;
+            color: #6c757d;
+            cursor: pointer;
+            margin-top: 0.25rem;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            let currentDate = new Date();
+            let leaves = @Html.Raw(Json.Serialize(upcomingLeaves));
+            let holidays = []; // This would be loaded from your holidays data
+
+            // Initialize calendar
+            renderCalendar(currentDate);
+
+            // View toggle
+            $('button[data-view]').click(function() {
+                const view = $(this).data('view');
+                $('button[data-view]').removeClass('active');
+                $(this).addClass('active');
+
+                if (view === 'month') {
+                    $('#calendarView').show();
+                    $('#listView').hide();
+                } else {
+                    $('#calendarView').hide();
+                    $('#listView').show();
+                    initializeLeavesTable();
+                }
+            });
+
+            // Navigation
+            $('#prevMonth').click(() => {
+                currentDate.setMonth(currentDate.getMonth() - 1);
+                renderCalendar(currentDate);
+            });
+
+            $('#nextMonth').click(() => {
+                currentDate.setMonth(currentDate.getMonth() + 1);
+                renderCalendar(currentDate);
+            });
+
+            $('#todayBtn').click(() => {
+                currentDate = new Date();
+                renderCalendar(currentDate);
+            });
+
+            $('#refreshCalendar').click(() => {
+                renderCalendar(currentDate);
+            });
+
+            function renderCalendar(date) {
+                const year = date.getFullYear();
+                const month = date.getMonth();
+                $('#currentMonth').text(date.toLocaleString('default', { month: 'long', year: 'numeric' }));
+
+                const firstDay = new Date(year, month, 1);
+                const lastDay = new Date(year, month + 1, 0);
+                const startDate = new Date(firstDay);
+                startDate.setDate(startDate.getDate() - firstDay.getDay());
+
+                const endDate = new Date(lastDay);
+                endDate.setDate(endDate.getDate() + (6 - lastDay.getDay()));
+
+                let calendarHTML = '';
+                let current = new Date(startDate);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                while (current <= endDate) {
+                    const dayDate = new Date(current);
+                    const isToday = dayDate.getTime() === today.getTime();
+                    const isCurrentMonth = dayDate.getMonth() === month;
+                    const isWeekend = dayDate.getDay() === 0 || dayDate.getDate() === 6;
+
+                    let dayClass = 'calendar-day';
+                    if (!isCurrentMonth) dayClass += ' other-month';
+                    if (isToday) dayClass += ' today';
+                    if (isWeekend) dayClass += ' weekend';
+
+                    calendarHTML += `<div class="${dayClass}" data-date="${dayDate.toISOString().split('T')[0]}">`;
+                    calendarHTML += `<div class="calendar-date">${dayDate.getDate()}</div>`;
+
+                    // Add leave events for this day
+                    const dayLeaves = getLeavesForDate(dayDate);
+                    const dayHolidays = getHolidaysForDate(dayDate);
+
+                    dayHolidays.forEach(holiday => {
+                        calendarHTML += `<div class="leave-event holiday" title="${holiday.name}">${holiday.name}</div>`;
+                    });
+
+                    dayLeaves.slice(0, 3).forEach(leave => {
+                        const statusClass = leave.status.toLowerCase();
+                        const title = `${leave.employee.fullName} - ${leave.leaveType.name}`;
+                        calendarHTML += `<div class="leave-event ${statusClass}" data-leave-id="${leave.id}" title="${title}">`;
+                        calendarHTML += `${leave.employee.firstName} - ${leave.leaveType.name}`;
+                        calendarHTML += `</div>`;
+                    });
+
+                    if (dayLeaves.length > 3) {
+                        calendarHTML += `<div class="more-events" data-date="${dayDate.toISOString().split('T')[0]}">`;
+                        calendarHTML += `+${dayLeaves.length - 3} more`;
+                        calendarHTML += `</div>`;
+                    }
+
+                    calendarHTML += `</div>`;
+
+                    current.setDate(current.getDate() + 1);
+                }
+
+                $('#calendarBody').html(calendarHTML);
+
+                // Add event listeners
+                $('.leave-event:not(.holiday)').click(function() {
+                    const leaveId = $(this).data('leave-id');
+                    showLeaveDetails(leaveId);
+                });
+
+                $('.more-events').click(function() {
+                    const date = $(this).data('date');
+                    showDateDetails(date);
+                });
+            }
+
+            function getLeavesForDate(date) {
+                return leaves.filter(leave => {
+                    const startDate = new Date(leave.startDate);
+                    const endDate = new Date(leave.endDate);
+                    startDate.setHours(0, 0, 0, 0);
+                    endDate.setHours(0, 0, 0, 0);
+                    date.setHours(0, 0, 0, 0);
+
+                    return date >= startDate && date <= endDate;
+                });
+            }
+
+            function getHolidaysForDate(date) {
+                // This would be populated from your holiday data
+                return holidays.filter(holiday => {
+                    const holidayDate = new Date(holiday.date);
+                    holidayDate.setHours(0, 0, 0, 0);
+                    date.setHours(0, 0, 0, 0);
+                    return holidayDate.getTime() === date.getTime();
+                });
+            }
+
+            function showLeaveDetails(leaveId) {
+                const leave = leaves.find(l => l.id === leaveId);
+                if (leave) {
+                    $('#leaveDetailsContent').html(`
+                        <div class="mb-3">
+                            <strong>Employee:</strong> ${leave.employee.fullName}<br>
+                            <strong>Leave Type:</strong> ${leave.leaveType.name}<br>
+                            <strong>Period:</strong> ${new Date(leave.startDate).toLocaleDateString()} - ${new Date(leave.endDate).toLocaleDateString()}<br>
+                            <strong>Total Days:</strong> ${leave.totalDays}<br>
+                            <strong>Status:</strong> <span class="badge bg-success">${leave.status}</span>
+                        </div>
+                        <div>
+                            <strong>Reason:</strong><br>
+                            <p class="mt-1">${leave.reason || 'No reason provided'}</p>
+                        </div>
+                    `);
+                    $('#viewDetailsBtn').attr('href', '/LeaveManagement/LeaveApplicationDetails/' + leaveId);
+                    $('#leaveDetailsModal').modal('show');
+                }
+            }
+
+            function showDateDetails(date) {
+                const dayLeaves = getLeavesForDate(new Date(date));
+                let content = `<h6>Leaves on ${new Date(date).toLocaleDateString()}</h6>`;
+
+                if (dayLeaves.length === 0) {
+                    content += '<p class="text-muted">No leaves scheduled for this date.</p>';
+                } else {
+                    dayLeaves.forEach(leave => {
+                        content += `
+                            <div class="border-bottom pb-2 mb-2">
+                                <strong>${leave.employee.fullName}</strong><br>
+                                <small>${leave.leaveType.name} - ${leave.totalDays} days</small><br>
+                                <span class="badge bg-success">${leave.status}</span>
+                            </div>
+                        `;
+                    });
+                }
+
+                $('#leaveDetailsContent').html(content);
+                $('#viewDetailsBtn').hide();
+                $('#leaveDetailsModal').modal('show');
+            }
+
+            function initializeLeavesTable() {
+                if ($.fn.DataTable.isDataTable('#leavesTable')) {
+                    $('#leavesTable').DataTable().destroy();
+                }
+
+                $('#leavesTable').DataTable({
+                    responsive: true,
+                    order: [[2, 'asc']],
+                    language: {
+                        search: "Search leaves:",
+                        lengthMenu: "Show _MENU_ entries"
+                    }
+                });
+            }
+        });
+    </script>
+}

@@ -1,0 +1,513 @@
+﻿@using Sybil_MargretERP.Controllers.HRMS.Payroll
+@model TaxReportsViewModel
+
+@{
+    ViewData["Title"] = "Payroll Tax Reports";
+    Layout = "_LayoutHRMS";
+}
+
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Payroll Tax Reports</h1>
+        <div>
+            <a asp-action="GenerateEMP201" class="btn btn-success btn-icon-split me-2">
+                <span class="icon text-white-50">
+                    <i class="fas fa-file-export"></i>
+                </span>
+                <span class="text">Generate EMP201</span>
+            </a>
+            <a asp-action="VATReport" class="btn btn-info btn-icon-split">
+                <span class="icon text-white-50">
+                    <i class="fas fa-receipt"></i>
+                </span>
+                <span class="text">VAT Report</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Alert Messages -->
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Tax Period Selector -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 bg-primary text-white">
+            <h6 class="m-0 font-weight-bold">Tax Period Selection</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label fw-bold">Tax Period</label>
+                        <input type="month" class="form-control" id="taxPeriod" value="@Model.TaxPeriod.ToString("yyyy-MM")">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label fw-bold">Report Type</label>
+                        <select class="form-select" id="reportType">
+                            <option value="monthly" selected>Monthly Report</option>
+                            <option value="quarterly">Quarterly Report</option>
+                            <option value="annual">Annual Report</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between mt-3">
+                <button class="btn btn-outline-primary" id="refreshReports">
+                    <i class="fas fa-sync-alt me-1"></i>Refresh Data
+                </button>
+                <button class="btn btn-primary" id="applyFilters">
+                    <i class="fas fa-filter me-1"></i>Apply Filters
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tax Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Tax Collected
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                R @((Model.FnfTaxRecords.Sum(f => f.TaxDeducted ?? 0) + Model.ReimbursementTaxRecords.Sum(r => r.TaxableAmount)).ToString("N2"))
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-money-bill-wave fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                FNF Tax Records
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.FnfTaxRecords.Count</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-file-invoice-dollar fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Reimbursement Tax Records
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.ReimbursementTaxRecords.Count</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-receipt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                VAT Collected
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                R @Model.ReimbursementTaxRecords.Sum(r => r.VATAmount).ToString("N2"))
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-percentage fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- FNF Tax Records -->
+        <div class="col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-warning">Final Settlement Tax Records</h6>
+                    <span class="badge bg-warning">@Model.FnfTaxRecords.Count Records</span>
+                </div>
+                <div class="card-body">
+                    @if (Model.FnfTaxRecords.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover table-sm" id="fnfTaxTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Taxable Amount</th>
+                                        <th>Tax Deducted</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var record in Model.FnfTaxRecords)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="fw-bold">@record.Resignation?.Employee?.FullName</div>
+                                                <small class="text-muted">@record.Resignation?.Employee?.SAIdNumber</small>
+                                            </td>
+                                            <td class="text-success fw-bold">
+                                                R @(((record.NoticePay ?? 0) + (record.LeaveEncashment ?? 0) + (record.Gratuity ?? 0) + (record.OtherDues ?? 0)).ToString("N2"))
+                                            </td>
+                                            <td class="text-danger fw-bold">
+                                                R @(record.TaxDeducted?.ToString("N2") ?? "0.00")
+                                            </td>
+                                            <td>@record.CalculationDate.ToString("dd MMM yyyy")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <td class="fw-bold">Total</td>
+                                        <td class="fw-bold text-success">
+                                            R @Model.FnfTaxRecords.Sum(f => (f.NoticePay ?? 0) + (f.LeaveEncashment ?? 0) + (f.Gratuity ?? 0) + (f.OtherDues ?? 0)).ToString("N2")
+                                        </td>
+                                        <td class="fw-bold text-danger">
+                                            R @Model.FnfTaxRecords.Sum(f => f.TaxDeducted ?? 0).ToString("N2")
+                                        </td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="fas fa-file-invoice-dollar fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No FNF Tax Records</h5>
+                            <p class="text-muted">No final settlement tax records found for the selected period.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Reimbursement Tax Records -->
+        <div class="col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-info">Reimbursement Tax Records</h6>
+                    <span class="badge bg-info">@Model.ReimbursementTaxRecords.Count Records</span>
+                </div>
+                <div class="card-body">
+                    @if (Model.ReimbursementTaxRecords.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover table-sm" id="reimbursementTaxTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Category</th>
+                                        <th>Amount</th>
+                                        <th>VAT</th>
+                                        <th>Tax</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var record in Model.ReimbursementTaxRecords)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="fw-bold">@record.ExpenseItem?.ExpenseClaim?.Employee?.FullName</div>
+                                                <small class="text-muted">@record.ExpenseItem?.ExpenseClaim?.ClaimNumber</small>
+                                            </td>
+                                            <td>@record.ExpenseItem?.ClaimCategory?.Name</td>
+                                            <td class="fw-bold">R @(record.ExpenseItem?.Amount.ToString("N2") ?? "0.00")</td>
+                                            <td class="text-warning fw-bold">R @record.VATAmount.ToString("N2")</td>
+                                            <td class="text-danger fw-bold">R @record.TaxableAmount.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <td colspan="2" class="fw-bold">Total</td>
+                                        <td class="fw-bold">
+                                            R @Model.ReimbursementTaxRecords.Sum(r => r.ExpenseItem?.Amount ?? 0).ToString("N2")
+                                        </td>
+                                        <td class="fw-bold text-warning">
+                                            R @Model.ReimbursementTaxRecords.Sum(r => r.VATAmount).ToString("N2")
+                                        </td>
+                                        <td class="fw-bold text-danger">
+                                            R @Model.ReimbursementTaxRecords.Sum(r => r.TaxableAmount).ToString("N2")
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="fas fa-receipt fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Reimbursement Tax Records</h5>
+                            <p class="text-muted">No reimbursement tax records found for the selected period.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tax Analysis Charts -->
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Tax Distribution</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4 pb-2">
+                        <canvas id="taxDistributionChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-warning"></i> FNF Tax
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-info"></i> Reimbursement Tax
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-success"></i> VAT
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Monthly Tax Trend</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-area">
+                        <canvas id="taxTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SARS Compliance Section -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 bg-success text-white">
+            <h6 class="m-0 font-weight-bold">SARS Compliance</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4 text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                        <h5 class="text-success">EMP201 Ready</h5>
+                        <p class="text-muted">Monthly employer declaration</p>
+                        <a asp-action="GenerateEMP201" class="btn btn-success btn-sm">
+                            <i class="fas fa-download me-1"></i>Download EMP201
+                        </a>
+                    </div>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-check-circle fa-3x text-info mb-3"></i>
+                        <h5 class="text-info">VAT Ready</h5>
+                        <p class="text-muted">Value Added Tax report</p>
+                        <a asp-action="VATReport" class="btn btn-info btn-sm">
+                            <i class="fas fa-eye me-1"></i>View VAT Report
+                        </a>
+                    </div>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-calendar-check fa-3x text-warning mb-3"></i>
+                        <h5 class="text-warning">Submission Due</h5>
+                        <p class="text-muted">Next submission: 7th of next month</p>
+                        <button class="btn btn-warning btn-sm" id="remindMe">
+                            <i class="fas fa-bell me-1"></i>Set Reminder
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Initialize DataTables
+            $('#fnfTaxTable').DataTable({
+                "pageLength": 10,
+                "order": [[3, 'desc']]
+            });
+
+            $('#reimbursementTaxTable').DataTable({
+                "pageLength": 10,
+                "order": [[2, 'desc']]
+            });
+
+            // Refresh reports
+            $('#refreshReports').click(function() {
+                const btn = $(this);
+                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Refreshing...');
+
+                setTimeout(() => {
+                    btn.prop('disabled', false).html('<i class="fas fa-sync-alt me-1"></i>Refresh Data');
+                    showAlert('Reports refreshed successfully!', 'success');
+                }, 1000);
+            });
+
+            // Apply filters
+            $('#applyFilters').click(function() {
+                const period = $('#taxPeriod').val();
+                const reportType = $('#reportType').val();
+
+                showAlert(`Filters applied: ${period} (${reportType})`, 'info');
+            });
+
+            // Set reminder
+            $('#remindMe').click(function() {
+                showAlert('Reminder set for tax submission deadline!', 'success');
+            });
+
+            function showAlert(message, type) {
+                const alertClass = type === 'success' ? 'alert-success' : 'alert-info';
+                const alert = $(`
+                    <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                        <i class="fas fa-${type === 'success' ? 'check' : 'info'}-circle me-2"></i>${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `);
+                $('.container-fluid').prepend(alert);
+
+                setTimeout(() => {
+                    alert.alert('close');
+                }, 5000);
+            }
+
+            // Initialize tax distribution chart
+            const taxCtx = document.getElementById('taxDistributionChart').getContext('2d');
+            const fnfTax = @Model.FnfTaxRecords.Sum(f => f.TaxDeducted ?? 0);
+            const reimbursementTax = @Model.ReimbursementTaxRecords.Sum(r => r.TaxableAmount);
+            const vatAmount = @Model.ReimbursementTaxRecords.Sum(r => r.VATAmount);
+
+            new Chart(taxCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['FNF Tax', 'Reimbursement Tax', 'VAT'],
+                    datasets: [{
+                        data: [fnfTax, reimbursementTax, vatAmount],
+                        backgroundColor: ['#f6c23e', '#36b9cc', '#1cc88a'],
+                        hoverBackgroundColor: ['#f4b619', '#2c9faf', '#17a673'],
+                        hoverBorderColor: "rgba(234, 236, 244, 1)",
+                    }],
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    tooltips: {
+                        backgroundColor: "rgb(255,255,255)",
+                        bodyFontColor: "#858796",
+                        borderColor: '#dddfeb',
+                        borderWidth: 1,
+                        xPadding: 15,
+                        yPadding: 15,
+                        displayColors: false,
+                        caretPadding: 10,
+                        callbacks: {
+                            label: function(tooltipItem, data) {
+                                const value = data.datasets[0].data[tooltipItem.index];
+                                return `R ${value.toFixed(2)}`;
+                            }
+                        }
+                    },
+                    legend: {
+                        display: false
+                    },
+                    cutoutPercentage: 70,
+                },
+            });
+
+            // Initialize tax trend chart
+            const trendCtx = document.getElementById('taxTrendChart').getContext('2d');
+            new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    datasets: [{
+                        label: 'Total Tax',
+                        lineTension: 0.3,
+                        backgroundColor: "rgba(78, 115, 223, 0.05)",
+                        borderColor: "rgba(78, 115, 223, 1)",
+                        pointRadius: 3,
+                        pointBackgroundColor: "rgba(78, 115, 223, 1)",
+                        pointBorderColor: "rgba(78, 115, 223, 1)",
+                        pointHoverRadius: 3,
+                        pointHoverBackgroundColor: "rgba(78, 115, 223, 1)",
+                        pointHoverBorderColor: "rgba(78, 115, 223, 1)",
+                        pointHitRadius: 10,
+                        pointBorderWidth: 2,
+                        data: [65000, 72000, 68000, 75000, 82000, 78000, 90000, 85000, 92000, 88000, 95000, 98000],
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R ' + value.toLocaleString();
+                                }
+                            },
+                            grid: {
+                                color: "rgb(234, 236, 244)",
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Total Tax: R ' + context.parsed.y.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+}

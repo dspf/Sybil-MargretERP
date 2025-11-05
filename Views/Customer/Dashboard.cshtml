@@ -1,0 +1,474 @@
+﻿@using Sybil_MargretERP.Controllers
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+	Layout = "~/Views/Shared/_LayoutCustomerPanel.cshtml";
+}
+
+<div class="container-fluid">
+    <!-- Welcome Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-1">Welcome back, @User.Identity.Name!</h1>
+                    <p class="text-muted">Here's what's happening with your business today.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary">
+                        <i class="fas fa-plus me-2"></i>Add Contact
+                    </button>
+                    <button class="btn btn-primary">
+                        <i class="fas fa-chart-line me-2"></i>Generate Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+   @*  <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Contacts
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Stats.TotalContacts</div>
+                            <div class="mt-2">
+                                <span class="badge bg-success text-white">
+                                    <i class="fas fa-arrow-up me-1"></i>5.2%
+                                </span>
+                                <small class="text-muted ms-1">from last month</small>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Active Deals
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Stats.ActiveDeals</div>
+                            <div class="mt-2">
+                                <span class="badge bg-danger text-white">
+                                    <i class="fas fa-arrow-down me-1"></i>2.1%
+                                </span>
+                                <small class="text-muted ms-1">from last week</small>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-handshake fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Monthly Revenue
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">$@Model.Stats.MonthlyRevenue.ToString("N0")</div>
+                            <div class="mt-2">
+                                <span class="badge bg-success text-white">
+                                    <i class="fas fa-arrow-up me-1"></i>@Model.Stats.WeeklyGrowth%
+                                </span>
+                                <small class="text-muted ms-1">growth this week</small>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Conversion Rate
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Stats.ConversionRate%</div>
+                            <div class="mt-2">
+                                <span class="badge bg-success text-white">
+                                    <i class="fas fa-arrow-up me-1"></i>3.4%
+                                </span>
+                                <small class="text-muted ms-1">from last month</small>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-percentage fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts and Main Content -->
+    <div class="row">
+        <!-- Revenue Chart -->
+        <div class="col-xl-8 col-lg-7">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Revenue Overview</h6>
+                    <div class="dropdown no-arrow">
+                        <a class="dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in">
+                            <a class="dropdown-item" href="#">Export Data</a>
+                            <a class="dropdown-item" href="#">Print Chart</a>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item" href="#">Refresh</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-area">
+                        <canvas id="revenueChart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Leads -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Recent Leads</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Company</th>
+                                    <th>Status</th>
+                                    <th>Value</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var lead in Model.RecentLeads)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-circle bg-primary text-white rounded-circle me-3 d-flex align-items-center justify-content-center fw-bold" style="width: 35px; height: 35px; font-size: 0.8rem;">
+                                                    @lead.Name.Split(' ').Select(n => n[0]).Take(2).Aggregate("", (a, b) => a + b)
+                                                </div>
+                                                <div>
+                                                    <div class="fw-bold">@lead.Name</div>
+                                                    <small class="text-muted">@lead.Email</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>@lead.Company</td>
+                                        <td>
+                                            <span class="badge @GetStatusBadgeClass(lead.Status)">@lead.Status</span>
+                                        </td>
+                                        <td class="fw-bold">$@lead.Value.ToString("N0")</td>
+                                        <td>@lead.CreatedDate.ToString("MMM dd")</td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" title="View">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-outline-success" title="Contact">
+                                                    <i class="fas fa-phone"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <a href="#" class="btn btn-outline-primary btn-sm">View All Leads</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Sidebar -->
+        <div class="col-xl-4 col-lg-5">
+            <!-- Recent Activity -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Recent Activity</h6>
+                </div>
+                <div class="card-body">
+                    <div class="activity-feed">
+                        @foreach (var activity in Model.RecentActivities)
+                        {
+                            <div class="feed-item mb-3">
+                                <div class="d-flex">
+                                    <div class="activity-icon me-3">
+                                        <i class="fas @GetActivityIcon(activity.Type) text-@GetActivityColor(activity.Type)"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="fw-bold">@activity.Description</div>
+                                        <small class="text-muted">With @activity.ContactName</small>
+                                        <div class="d-flex justify-content-between align-items-center mt-1">
+                                            <small class="text-muted">@activity.Date.ToString("MMM dd, h:mm tt")</small>
+                                            <span class="badge bg-@GetStatusColor(activity.Status)">@activity.Status</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <a href="#" class="btn btn-outline-primary btn-sm">View All Activity</a>
+                </div>
+            </div>
+
+            <!-- Upcoming Tasks -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">Upcoming Tasks</h6>
+                    <span class="badge bg-primary">@Model.UpcomingTasks.Count</span>
+                </div>
+                <div class="card-body">
+                    @foreach (var task in Model.UpcomingTasks)
+                    {
+                        <div class="task-item mb-3 p-2 border-start border-@GetPriorityColor(task.Priority)">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-bold">@task.Title</div>
+                                    <small class="text-muted">Due @task.DueDate.ToString("MMM dd")</small>
+                                </div>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#"><i class="fas fa-check me-2"></i>Mark Complete</a></li>
+                                        <li><a class="dropdown-item" href="#"><i class="fas fa-edit me-2"></i>Edit</a></li>
+                                        <li><a class="dropdown-item" href="#"><i class="fas fa-trash me-2"></i>Delete</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge bg-@GetPriorityColor(task.Priority)">@task.Priority Priority</span>
+                            </div>
+                        </div>
+                    }
+                    <a href="#" class="btn btn-outline-primary btn-sm w-100">Add New Task</a>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Performance Metrics</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="border-end">
+                                <div class="h5 mb-0 text-primary">@Model.Stats.ConversionRate%</div>
+                                <small class="text-muted">Conv. Rate</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border-end">
+                                <div class="h5 mb-0 text-success">@Model.Stats.ActiveDeals</div>
+                                <small class="text-muted">Active</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="h5 mb-0 text-info">@Model.Stats.PendingTasks</div>
+                            <small class="text-muted">Tasks</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> *@
+</div>
+
+@section Styles {
+    <style>
+        .border-left-primary {
+            border-left: 4px solid #4e73df !important;
+        }
+
+        .border-left-success {
+            border-left: 4px solid #1cc88a !important;
+        }
+
+        .border-left-info {
+            border-left: 4px solid #36b9cc !important;
+        }
+
+        .border-left-warning {
+            border-left: 4px solid #f6c23e !important;
+        }
+
+        .avatar-circle {
+            font-size: 0.8rem;
+        }
+
+        .activity-feed .feed-item {
+            border-bottom: 1px solid #eaecf4;
+            padding-bottom: 1rem;
+        }
+
+            .activity-feed .feed-item:last-child {
+                border-bottom: none;
+                padding-bottom: 0;
+            }
+
+        .activity-icon {
+            width: 30px;
+            text-align: center;
+        }
+
+        .task-item {
+            background-color: #f8f9fc;
+            border-radius: 0.35rem;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Revenue Chart
+        const revenueChart = document.getElementById('revenueChart').getContext('2d');
+        const revenueData = {
+            datasets: [{
+                label: 'Revenue',
+                backgroundColor: 'rgba(78, 115, 223, 0.1)',
+                borderColor: 'rgba(78, 115, 223, 1)',
+                borderWidth: 2,
+                pointBackgroundColor: 'rgba(78, 115, 223, 1)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                fill: true
+            }]
+        };
+
+        new Chart(revenueChart, {
+            type: 'line',
+            data: revenueData,
+            options: {
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toLocaleString();
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'Revenue: $' + context.parsed.y.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Mark task as complete
+        document.querySelectorAll('.dropdown-item').forEach(item => {
+            if (item.textContent.includes('Mark Complete')) {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const taskItem = this.closest('.task-item');
+                    taskItem.style.opacity = '0.6';
+                    this.innerHTML = '<i class="fas fa-check-double me-2"></i>Completed';
+                    this.classList.remove('dropdown-item');
+                    this.classList.add('disabled');
+                });
+            }
+        });
+    </script>
+}
+
+@functions {
+    public string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "New" => "bg-primary",
+            "Contacted" => "bg-info",
+            "Qualified" => "bg-success",
+            "Proposal" => "bg-warning",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetActivityIcon(string type)
+    {
+        return type switch
+        {
+            "Call" => "fa-phone",
+            "Email" => "fa-envelope",
+            "Meeting" => "fa-calendar",
+            "Task" => "fa-tasks",
+            _ => "fa-circle"
+        };
+    }
+
+    public string GetActivityColor(string type)
+    {
+        return type switch
+        {
+            "Call" => "success",
+            "Email" => "primary",
+            "Meeting" => "info",
+            "Task" => "warning",
+            _ => "secondary"
+        };
+    }
+
+    public string GetStatusColor(string status)
+    {
+        return status switch
+        {
+            "Completed" => "success",
+            "Scheduled" => "info",
+            "Pending" => "warning",
+            _ => "secondary"
+        };
+    }
+
+    public string GetPriorityColor(string priority)
+    {
+        return priority switch
+        {
+            "High" => "danger",
+            "Medium" => "warning",
+            "Low" => "info",
+            _ => "secondary"
+        };
+    }
+}

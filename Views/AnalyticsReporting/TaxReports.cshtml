@@ -1,0 +1,171 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.CRMS.Analytics___Reporting_Models.TaxReport>
+@{
+    ViewData["Title"] = "Tax Reports";
+	Layout = "~/Views/Shared/_LayoutCRM.cshtml"; 
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3">SARS Tax Reports</h1>
+                <div>
+                    <a asp-action="GenerateVATReport" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Generate VAT Report
+                    </a>
+                    <a asp-action="GenerateTaxCertificate" class="btn btn-success ml-2">
+                        <i class="fas fa-certificate"></i> Generate Certificate
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Reports</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count()</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-file-alt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Submitted</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(r => r.IsSubmitted)</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Pending</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(r => !r.IsSubmitted)</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total VAT</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Where(r => r.IsSubmitted).Sum(r => r.NetVAT).ToString("C")</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-money-bill-wave fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Generated SARS Tax Reports</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" id="dataTable">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Report Type</th>
+                            <th>Tax Period</th>
+                            <th>Declaration Type</th>
+                            <th>Generated Date</th>
+                            <th>Total Sales</th>
+                            <th>Output VAT</th>
+                            <th>Input VAT</th>
+                            <th>Net VAT</th>
+                            <th>Status</th>
+                            <th>SARS Reference</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var report in Model)
+                        {
+                            <tr>
+                                <td>@report.ReportType</td>
+                                <td>@report.TaxPeriod</td>
+                                <td>@report.DeclarationType</td>
+                                <td>@report.GeneratedDate.ToString("yyyy-MM-dd")</td>
+                                <td>@report.TotalSales.ToString("C")</td>
+                                <td>@report.OutputVAT.ToString("C")</td>
+                                <td>@report.InputVAT.ToString("C")</td>
+                                <td class="font-weight-bold @(report.NetVAT >= 0 ? "text-success" : "text-danger")">
+                                    @report.NetVAT.ToString("C")
+                                </td>
+                                <td>
+                                    <span class="badge @(report.IsSubmitted ? "badge-success" : "badge-warning")">
+                                        @(report.IsSubmitted ? "Submitted" : "Draft")
+                                    </span>
+                                    @if (!string.IsNullOrEmpty(report.SubmissionStatus))
+                                    {
+                                        <br /><small class="text-muted">@report.SubmissionStatus</small>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(report.SARSReference))
+                                    {
+                                        <code>@report.SARSReference</code>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not assigned</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-action="TaxReportDetails" asp-route-id="@report.Id" 
+                                       class="btn btn-sm btn-info" title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    @if (!report.IsSubmitted)
+                                    {
+                                        <form asp-action="SubmitToSARS" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@report.Id" />
+                                            <button type="submit" class="btn btn-sm btn-success" title="Submit to SARS">
+                                                <i class="fas fa-paper-plane"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    <a href="#" class="btn btn-sm btn-primary" title="Download PDF">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

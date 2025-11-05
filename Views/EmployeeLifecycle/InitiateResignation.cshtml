@@ -1,0 +1,630 @@
+﻿@using Microsoft.AspNetCore.Html
+@model Sybil_MargretERP.Models.HRMS.EmployeeResignation
+@{
+    ViewData["Title"] = "Exit Management";
+    Layout = "_Layout";
+    var employee = ViewBag.Employee as Sybil_MargretERP.Models.HRMS.Employee;
+    var resignationTypes = ViewBag.ResignationTypes as SelectList;
+    var hasActiveResignation = Model != null;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employee.Id })">@employee.FullName</a></li>
+                    <li class="breadcrumb-item active">Exit Management</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-door-open me-2"></i>Exit Management - @employee.FullName
+                    </h5>
+                    <span class="badge bg-secondary">@employee.EmployeeNumber</span>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (!hasActiveResignation)
+                    {
+                        <!-- Initiate Resignation Section -->
+                        <div class="text-center py-5">
+                            <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+                            <h4 class="text-muted">Initiate Exit Process</h4>
+                            <p class="text-muted mb-4">Begin the exit management process for @employee.FullName.</p>
+
+                            <div class="row justify-content-center">
+                                <div class="col-md-8">
+                                    <div class="card">
+                                        <div class="card-header bg-light">
+                                            <h6 class="card-title mb-0">Resignation Details</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <form asp-action="InitiateResignation" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="EmployeeId" value="@employee.Id" />
+
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <label for="ResignationTypeId" class="form-label required">Resignation Type</label>
+                                                        <select name="ResignationTypeId" id="ResignationTypeId" class="form-select" required>
+                                                            <option value="">Select type...</option>
+                                                            @foreach (var item in resignationTypes)
+                                                            {
+                                                                <option value="@item.Value">@item.Text</option>
+                                                            }
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="ResignationDate" class="form-label required">Resignation Date</label>
+                                                        <input type="date" name="ResignationDate" id="ResignationDate" class="form-control" required
+                                                               min="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="LastWorkingDate" class="form-label required">Last Working Date</label>
+                                                        <input type="date" name="LastWorkingDate" id="LastWorkingDate" class="form-control" required />
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="NoticePeriodDays" class="form-label">Notice Period (Days)</label>
+                                                        <input type="number" name="NoticePeriodDays" id="NoticePeriodDays" class="form-control"
+                                                               placeholder="e.g., 30" min="0" />
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <label for="Reason" class="form-label required">Reason for Resignation</label>
+                                                        <textarea name="Reason" id="Reason" class="form-control" rows="3"
+                                                              placeholder="Please provide the reason for resignation..." required></textarea>
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="IsRehirable" id="IsRehirable" value="true" checked>
+                                                            <label class="form-check-label" for="IsRehirable">
+                                                                Employee is eligible for rehire
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="mt-4">
+                                                    <button type="submit" class="btn btn-primary w-100">
+                                                        <i class="fas fa-play me-2"></i>Initiate Exit Process
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <!-- Active Resignation Process -->
+                        <div class="row">
+                            <div class="col-lg-8">
+                                <!-- Resignation Overview -->
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-info-circle me-2"></i>Resignation Details
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row mb-4">
+                                            <div class="col-md-3 text-center">
+                                                <div class="border rounded p-3">
+                                                    <h3 class="text-primary mb-1">@Model.NoticePeriodRequired</h3>
+                                                    <small class="text-muted">Notice Period Days</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 text-center">
+                                                <div class="border rounded p-3">
+                                                    <h3 class="text-warning mb-1">@(Model.LastWorkingDay - DateTime.Now)?.Days</h3>
+                                                    <small class="text-muted">Days Until Exit</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 text-center">
+                                                <div class="border rounded p-3">
+                                                    <h3 class="@(Model.ExitInterviewCompleted ? "text-success" : "text-danger") mb-1">
+                                                        @(Model.ExitInterviewCompleted ? "Yes" : "No")
+                                                    </h3>
+                                                    <small class="text-muted">Exit Interview</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 text-center">
+                                                <div class="border rounded p-3">
+                                                    <h3 class="@(Model.ClearanceStatus == ClearanceStatus.Completed ? "text-success" : "text-warning") mb-1">
+                                                        @Model.ClearanceStatus
+                                                    </h3>
+                                                    <small class="text-muted">Clearance Status</small>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="row g-3">
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-medium">Resignation Type</label>
+                                                <p>@Model.ResignationType?.Name</p>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-medium">Resignation Date</label>
+                                                <p>@Model.ResignationDate.ToString("dd MMM yyyy")</p>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-medium">Last Working Date</label>
+                                                <p>@Model.LastWorkingDay.ToString("dd MMM yyyy")</p>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-medium">Rehire Eligibility</label>
+                                                <p>
+                                                    @if (Model.IsRehirable)
+                                                    {
+                                                        <span class="badge bg-success">Eligible for Rehire</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-danger">Not Eligible for Rehire</span>
+                                                    }
+                                                </p>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-medium">Clearance Status</label>
+                                                <p>@GetClearanceStatusBadge(Model.ClearanceStatus)</p>
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label fw-medium">Reason for Resignation</label>
+                                                <p class="border rounded p-3 bg-light">@Model.Reason</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Exit Checklist -->
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-list-check me-2"></i>Exit Checklist
+                                        </h6>
+                                        <span class="badge bg-primary">@GetChecklistProgress(Model)% Complete</span>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="progress mb-4" style="height: 10px;">
+                                            <div class="progress-bar bg-success" role="progressbar"
+                                                 style="width: @GetChecklistProgress(Model)%"
+                                                 aria-valuenow="@GetChecklistProgress(Model)"
+                                                 aria-valuemin="0"
+                                                 aria-valuemax="100">
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="form-check mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="checklist1"
+                                                           @(Model.ExitInterviewCompleted ? "checked" : "")>
+                                                    <label class="form-check-label fw-medium" for="checklist1">
+                                                        Exit Interview Completed
+                                                    </label>
+                                                    <div class="form-text">Conduct final exit interview with employee</div>
+                                                </div>
+                                                <div class="form-check mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="checklist2"
+                                                           @(Model.ClearanceStatus == ClearanceStatus.Completed ? "checked" : "")>
+                                                    <label class="form-check-label fw-medium" for="checklist2">
+                                                        Clearance Completed
+                                                    </label>
+                                                    <div class="form-text">All department clearances obtained</div>
+                                                </div>
+                                                <div class="form-check mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="checklist3"
+                                                           @(Model.FnfCalculations?.Any() == true ? "checked" : "")>
+                                                    <label class="form-check-label fw-medium" for="checklist3">
+                                                        Final Settlement Calculated
+                                                    </label>
+                                                    <div class="form-text">FNF calculation completed</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-check mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="checklist4">
+                                                    <label class="form-check-label fw-medium" for="checklist4">
+                                                        Company Assets Returned
+                                                    </label>
+                                                    <div class="form-text">Laptop, access cards, etc.</div>
+                                                </div>
+                                                <div class="form-check mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="checklist5">
+                                                    <label class="form-check-label fw-medium" for="checklist5">
+                                                        System Access Revoked
+                                                    </label>
+                                                    <div class="form-text">Email, software, building access</div>
+                                                </div>
+                                                <div class="form-check mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="checklist6">
+                                                    <label class="form-check-label fw-medium" for="checklist6">
+                                                        Documentation Complete
+                                                    </label>
+                                                    <div class="form-text">All exit documents signed and filed</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sidebar - Actions & Timeline -->
+                            <div class="col-lg-4">
+                                <!-- Quick Actions -->
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-bolt me-2"></i>Quick Actions
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="d-grid gap-2">
+                                            @if (!Model.ExitInterviewCompleted)
+                                            {
+                                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="scheduleExitInterview()">
+                                                    <i class="fas fa-calendar-plus me-2"></i>Schedule Exit Interview
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#interviewModal">
+                                                    <i class="fas fa-eye me-2"></i>View Exit Interview
+                                                </button>
+                                            }
+
+                                            @if (Model.ClearanceStatus != ClearanceStatus.Completed)
+                                            {
+                                                <button type="button" class="btn btn-outline-warning btn-sm" onclick="initiateClearance()">
+                                                    <i class="fas fa-clipboard-check me-2"></i>Initiate Clearance
+                                                </button>
+                                            }
+
+                                            @if (Model.FnfCalculations?.Any() != true)
+                                            {
+                                                <button type="button" class="btn btn-outline-info btn-sm" onclick="calculateFNF()">
+                                                    <i class="fas fa-calculator me-2"></i>Calculate FNF
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#fnfModal">
+                                                    <i class="fas fa-file-invoice-dollar me-2"></i>View FNF Calculation
+                                                </button>
+                                            }
+
+                                            @if (Model.ClearanceStatus == ClearanceStatus.Completed && Model.ExitInterviewCompleted && Model.FnfCalculations?.Any() == true)
+                                            {
+                                                <button type="button" class="btn btn-success btn-sm" onclick="completeExitProcess()">
+                                                    <i class="fas fa-flag-checkered me-2"></i>Complete Exit Process
+                                                </button>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Timeline -->
+                                <div class="card">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-stream me-2"></i>Exit Timeline
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="timeline">
+                                            @foreach (var activity in GetExitTimeline(Model).Take(5))
+                                            {
+                                                <div class="timeline-item mb-3">
+                                                    <div class="d-flex">
+                                                        <div class="timeline-marker bg-@activity.Color me-3"></div>
+                                                        <div class="flex-grow-1">
+                                                            <h6 class="mb-1">@activity.Title</h6>
+                                                            <p class="text-muted small mb-1">@activity.Description</p>
+                                                            <small class="text-muted">@activity.Timestamp.ToString("MMM dd, yyyy HH:mm")</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Exit Interview Modal -->
+                        @if (Model.ExitInterviews?.Any() == true)
+                        {
+                            var exitInterview = Model.ExitInterviews.First();
+                            <div class="modal fade" id="interviewModal" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-lg">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Exit Interview Details</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-medium">Interview Date</label>
+                                                    <p>@exitInterview.InterviewDate.ToString("dd MMM yyyy")</p>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-medium">Conducted By</label>
+                                                    <p>@exitInterview.Interviewer?.FullName</p>
+                                                </div>
+                                                <div class="col-12">
+                                                    <label class="form-label fw-medium">Overall Feedback</label>
+                                                    <p class="border rounded p-3 bg-light">@exitInterview.OverallFeedback</p>
+                                                </div>
+                                                <div class="col-12">
+                                                    <label class="form-label fw-medium">Key Insights</label>
+                                                    <div class="border rounded p-3 bg-light">
+                                                        @Html.Raw(exitInterview.Responses?.Replace("\n", "<br>"))
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        <!-- FNF Calculation Modal -->
+                        @if (Model.FnfCalculations?.Any() == true)
+                        {
+                            var fnf = Model.FnfCalculations.First();
+                            <div class="modal fade" id="fnfModal" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-lg">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Final Settlement Calculation</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-medium">Total Amount</label>
+                                                    <h4 class="text-success">R @fnf..ToString("N2")</h4>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-medium">Payment Status</label>
+                                                    <p>@GetPaymentStatusBadge(fnf.paymentStatus)</p>
+                                                </div>
+                                                <div class="col-12">
+                                                    <label class="form-label fw-medium">Calculation Details</label>
+                                                    <div class="border rounded p-3 bg-light">
+                                                        <pre>@fnf.CalculationDetails</pre>
+                                                    </div>
+                                                </div>
+                                                @if (fnf.PaymentDate.HasValue)
+                                                {
+                                                    <div class="col-md-6">
+                                                        <label class="form-label fw-medium">Payment Date</label>
+                                                        <p>@fnf.PaymentDate.Value.ToString("dd MMM yyyy")</p>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+                <div class="card-footer">
+                    <a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employee.Id })" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Employee
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    private Microsoft.AspNetCore.Html.IHtmlContent GetClearanceStatusBadge(ClearanceStatus status)
+    {
+        var badgeClass = status switch
+        {
+            ClearanceStatus.Pending => "bg-warning",
+            ClearanceStatus.InProgress => "bg-info",
+            ClearanceStatus.Completed => "bg-success",
+            ClearanceStatus.OnHold => "bg-danger",
+            _ => "bg-secondary"
+        };
+
+        var badgeText = status.ToString();
+        return new HtmlString($"<span class=\"badge {badgeClass}\">{badgeText}</span>");
+    }
+
+    private Microsoft.AspNetCore.Html.IHtmlContent GetPaymentStatusBadge(PaymentStatus status)
+    {
+        var badgeClass = status switch
+        {
+            PaymentStatus.Pending => "bg-warning",
+            PaymentStatus.Processed => "bg-info",
+            PaymentStatus.Cancelled => "bg-success",
+            PaymentStatus.Failed => "bg-danger",
+            _ => "bg-secondary"
+        };
+
+        var badgeText = status.ToString();
+        return new HtmlString($"<span class=\"badge {badgeClass}\">{badgeText}</span>");
+    }
+
+    private int GetChecklistProgress(EmployeeResignation resignation)
+    {
+        int completedItems = 0;
+        int totalItems = 6;
+
+        if (resignation.ExitInterviewCompleted) completedItems++;
+        if (resignation.ClearanceStatus == ClearanceStatus.Completed) completedItems++;
+        if (resignation.FnfCalculations?.Any() == true) completedItems++;
+
+        // These would typically come from a separate checklist table
+        // For demo, we'll assume some are completed based on other factors
+
+        return (int)((double)completedItems / totalItems * 100);
+    }
+
+    private List<ActivityItem> GetExitTimeline(EmployeeResignation resignation)
+    {
+        var activities = new List<ActivityItem>();
+
+        activities.Add(new ActivityItem
+        {
+            Title = "Resignation Submitted",
+            Description = $"Resignation type: {resignation.ResignationType?.Name}",
+            Timestamp = resignation.ResignationDate,
+            Color = "primary"
+        });
+
+        if (resignation.ExitInterviewCompleted && resignation.ExitInterviews?.Any() == true)
+        {
+            var interview = resignation.ExitInterviews.First();
+            activities.Add(new ActivityItem
+            {
+                Title = "Exit Interview Conducted",
+                Description = $"Conducted by: {interview.Interviewer?.FullName}",
+                Timestamp = interview.InterviewDate,
+                Color = "success"
+            });
+        }
+
+        if (resignation.FnfCalculations?.Any() == true)
+        {
+            var fnf = resignation.FnfCalculations.First();
+            activities.Add(new ActivityItem
+            {
+                Title = "FNF Calculation Completed",
+                Description = $"Amount: R {fnf.NetPayable:N2}",
+                Timestamp = fnf.CreatedAt,
+                Color = "info"
+            });
+        }
+
+        activities.Add(new ActivityItem
+        {
+            Title = "Last Working Day",
+            Description = "Employee's final day of employment",
+            Timestamp = resignation.LastWorkingDay,
+            Color = "warning"
+        });
+
+        return activities.OrderByDescending(a => a.Timestamp).ToList();
+    }
+
+    private class ActivityItem
+    {
+        public string Title { get; set; }
+        public string Description { get; set; }
+        public DateTime Timestamp { get; set; }
+        public string Color { get; set; }
+    }
+}
+
+@section Scripts {
+    <script>
+        function scheduleExitInterview() {
+            // In real implementation, this would open a scheduling modal
+            console.log('Scheduling exit interview');
+            alert('Exit interview scheduling would open here');
+        }
+
+        function initiateClearance() {
+            if (confirm('Are you sure you want to initiate the clearance process?')) {
+                console.log('Initiating clearance process');
+                // Reload the page to show updated status
+                location.reload();
+            }
+        }
+
+        function calculateFNF() {
+            if (confirm('Calculate final settlement amount?')) {
+                console.log('Calculating FNF');
+                // Reload the page to show updated status
+                location.reload();
+            }
+        }
+
+        function completeExitProcess() {
+            if (confirm('Are you sure you want to complete the exit process? This will finalize the employee separation.')) {
+                console.log('Completing exit process');
+                // Reload the page to show updated status
+                location.reload();
+            }
+        }
+
+        $(document).ready(function () {
+            // Auto-dismiss alerts after 5 seconds
+            setTimeout(function () {
+                $('.alert').alert('close');
+            }, 5000);
+
+            // Set minimum dates
+            const today = new Date().toISOString().split('T')[0];
+            $('#ResignationDate').attr('min', today);
+
+            // Set Last Working Date to be after Resignation Date
+            $('#ResignationDate').on('change', function() {
+                $('#LastWorkingDate').attr('min', $(this).val());
+            });
+        });
+    </script>
+
+    <style>
+        .required::after {
+            content: " *";
+            color: #dc3545;
+        }
+
+        .timeline {
+            position: relative;
+        }
+
+        .timeline-item {
+            position: relative;
+        }
+
+        .timeline-marker {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 6px;
+        }
+
+        .timeline-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 24px;
+            bottom: -20px;
+            width: 2px;
+            background-color: #e9ecef;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            margin: 0;
+            font-family: inherit;
+        }
+    </style>
+}

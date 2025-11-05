@@ -1,0 +1,221 @@
+﻿@model Sybil_MargretERP.Models.HRMS.Employee
+
+@{
+    ViewData["Title"] = "Employee Profile";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = Model.Id })">@Model.FullName</a></li>
+                    <li class="breadcrumb-item active">Profile</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-user-circle me-2"></i>Employee Profile - @Model.FullName
+                    </h5>
+                    <span class="badge bg-secondary">@Model.EmployeeNumber</span>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <form asp-action="Profile" method="post">
+                        <input type="hidden" asp-for="EmployeeProfile.EmployeeId" />
+                        <input type="hidden" asp-for="EmployeeProfile.Id" />
+
+                        <div class="row">
+                            <!-- Personal Information -->
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-user me-2"></i>Personal Information
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-12">
+                                                <label asp-for="EmployeeProfile.PersonalEmail" class="form-label">Personal Email</label>
+                                                <input asp-for="EmployeeProfile.PersonalEmail" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.PersonalEmail" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="EmployeeProfile.PhoneNumber" class="form-label">Mobile Number</label>
+                                                <input asp-for="EmployeeProfile.PhoneNumber" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.PhoneNumber" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="EmployeeProfile.PhoneNumber" class="form-label">Alternate Contact</label>
+                                                <input asp-for="EmployeeProfile.PhoneNumber" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.PhoneNumber" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-12">
+                                                <label asp-for="EmployeeProfile.AddressLine1" class="form-label">Residential Address</label>
+                                                <textarea asp-for="EmployeeProfile.AddressLine1" class="form-control" rows="3"></textarea>
+                                                <span asp-validation-for="EmployeeProfile.AddressLine1" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="EmployeeProfile.City" class="form-label">City</label>
+                                                <input asp-for="EmployeeProfile.City" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.City" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="EmployeeProfile.PostalCode" class="form-label">Postal Code</label>
+                                                <input asp-for="EmployeeProfile.PostalCode" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.PostalCode" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tax & Banking Information -->
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-file-invoice-dollar me-2"></i>Tax & Banking
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-12">
+                                                <label asp-for="EmployeeProfile.SARS_TaxNumber" class="form-label">SARS Tax Number</label>
+                                                <input asp-for="EmployeeProfile.SARS_TaxNumber" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.SARS_TaxNumber" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-12">
+                                                <label asp-for="EmployeeProfile.BankName" class="form-label">Bank Name</label>
+                                                <input asp-for="EmployeeProfile.BankName" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.BankName" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="EmployeeProfile.AccountNumber" class="form-label">Account Number</label>
+                                                <input asp-for="EmployeeProfile.AccountNumber" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.AccountNumber" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="EmployeeProfile.BranchCode" class="form-label">Branch Code</label>
+                                                <input asp-for="EmployeeProfile.BranchCode" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.BranchCode" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Visa & Additional Information -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-passport me-2"></i>Visa & Additional Information
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-4">
+                                                <label asp-for="EmployeeProfile.PassportNumber" class="form-label">Passport Number</label>
+                                                <input asp-for="EmployeeProfile.PassportNumber" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.PassportNumber" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label asp-for="EmployeeProfile.VisaType" class="form-label">Visa Type</label>
+                                                <select asp-for="EmployeeProfile.VisaType" class="form-select">
+                                                    <option value="">Select Visa Type</option>
+                                                    <option value="Work">Work Visa</option>
+                                                    <option value="Business">Business Visa</option>
+                                                    <option value="CriticalSkills">Critical Skills Visa</option>
+                                                    <option value="Permanent">Permanent Residence</option>
+                                                    <option value="Citizen">Citizen</option>
+                                                </select>
+                                                <span asp-validation-for="EmployeeProfile.VisaType" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label asp-for="EmployeeProfile.VisaExpiry" class="form-label">Visa Expiry Date</label>
+                                                <input asp-for="EmployeeProfile.VisaExpiry" type="date" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.VisaExpiry" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-12">
+                                                <label asp-for="EmployeeProfile.EmergencyContactName" class="form-label">Emergency Contact Name</label>
+                                                <input asp-for="EmployeeProfile.EmergencyContactName" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.EmergencyContactName" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="EmployeeProfile.EmergencyContactRelationship" class="form-label">Relationship</label>
+                                                <input asp-for="EmployeeProfile.EmergencyContactRelationship" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.EmergencyContactRelationship" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="EmployeeProfile.EmergencyContactPhone" class="form-label">Emergency Contact Phone</label>
+                                                <input asp-for="EmployeeProfile.EmergencyContactPhone" class="form-control" />
+                                                <span asp-validation-for="EmployeeProfile.EmergencyContactPhone" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <a href="@Url.Action("Details", "EmployeeLifecycle", new { id = Model.Id })" class="btn btn-outline-secondary">
+                                        <i class="fas fa-arrow-left me-2"></i>Back to Employee
+                                    </a>
+                                    <div>
+                                        <button type="reset" class="btn btn-outline-danger me-2">
+                                            <i class="fas fa-undo me-2"></i>Reset
+                                        </button>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save me-2"></i>Save Profile
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Auto-dismiss alerts after 5 seconds
+            setTimeout(function () {
+                $('.alert').alert('close');
+            }, 5000);
+
+            // Form validation
+            $('form').on('submit', function () {
+                var isValid = $(this).valid();
+                if (isValid) {
+                    $('button[type="submit"]').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Saving...');
+                }
+            });
+        });
+    </script>
+}

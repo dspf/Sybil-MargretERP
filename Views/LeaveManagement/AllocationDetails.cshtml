@@ -1,0 +1,170 @@
+﻿@model Sybil_MargretERP.Models.HRMS.LeaveAllocation
+
+@{
+    ViewData["Title"] = "Allocation Details";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Allocation Details</h5>
+                    <div>
+                        <a asp-action="EditAllocation" asp-route-id="@Model.Id" class="btn btn-primary btn-sm">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                        <a asp-action="LeaveAllocations" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Employee Information -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="border-bottom pb-2">Employee Information</h6>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Employee Name</label>
+                            <p class="form-control-plaintext">@Model.Employee?.FullName</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Employee Number</label>
+                            <p class="form-control-plaintext">@Model.Employee?.EmployeeNumber</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Allocation Information -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="border-bottom pb-2">Allocation Information</h6>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Leave Type</label>
+                            <p class="form-control-plaintext">
+                                <span class="badge bg-info">@Model.LeavePolicy?.LeaveType?.Name</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Company</label>
+                            <p class="form-control-plaintext">@Model.LeavePolicy?.Company?.LegalName</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Allocation Type</label>
+                            <p class="form-control-plaintext">
+                                <span class="badge @(Model.AllocationType == "Initial" ? "bg-success" :
+                                                                                        Model.AllocationType == "Adjustment" ? "bg-warning" :
+                                                                                        Model.AllocationType == "CarryForward" ? "bg-primary" : "bg-secondary")">
+                                    @Model.AllocationType
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Days Allocated</label>
+                            <p class="form-control-plaintext">
+                                <span class="fw-bold fs-5 @(Model.DaysAllocated >= 0 ? "text-success" : "text-danger")">
+                                    @Model.DaysAllocated days
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dates Information -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="border-bottom pb-2">Date Information</h6>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Allocation Date</label>
+                            <p class="form-control-plaintext">@Model.AllocationDate.ToString("dd MMM yyyy")</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Effective From</label>
+                            <p class="form-control-plaintext">@Model.EffectiveFrom.ToString("dd MMM yyyy")</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Effective To</label>
+                            <p class="form-control-plaintext">@Model.EffectiveTo.Value.ToString("dd MMM yyyy")</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Information -->
+                <div class="row">
+                    <div class="col-12">
+                        <h6 class="border-bottom pb-2">Additional Information</h6>
+                    </div>
+                    <div class="col-12">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Reason</label>
+                            <p class="form-control-plaintext">
+                                @if (!string.IsNullOrEmpty(Model.Reason))
+                                {
+                                    @Model.Reason
+                                }
+                                else
+                                {
+                                    <span class="text-muted">No reason provided</span>
+                                }
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Audit Information -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">Audit Information</h6>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <small class="text-muted">Created By</small><br />
+                                        <span>@Model.CreatedBy</span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <small class="text-muted">Created At</small><br />
+                                        <span>@Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</span>
+                                    </div>
+                                </div>
+                                @if (Model.ModifiedAt.HasValue)
+                                {
+                                    <div class="row mt-2">
+                                        <div class="col-md-6">
+                                            <small class="text-muted">Last Modified By</small><br />
+                                            <span>@Model.ModifiedBy</span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <small class="text-muted">Last Modified At</small><br />
+                                            <span>@Model.ModifiedAt.Value.ToString("dd MMM yyyy HH:mm")</span>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

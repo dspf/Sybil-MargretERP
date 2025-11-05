@@ -1,0 +1,557 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model Sybil_MargretERP.Controllers.ATS.Skills_Assessment.OnboardingInsightsViewModel
+@{
+    ViewData["Title"] = "Onboarding Insights";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var conversion = Model.EmployeeConversion;
+    var applicant = conversion.JobOffer?.JobApplicant;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-6">
+    <div>
+        <h1 class="h3 mb-2 text-gray-800">Onboarding Insights</h1>
+        <p class="text-muted">Skill-based onboarding and probation planning for new hires</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="@Url.Action("EmployeeConversions", "CandidatePipeline")" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Conversions
+        </a>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#probationPlanModal">
+            <i class="fas fa-plus me-2"></i>Create Probation Plan
+        </button>
+    </div>
+</div>
+
+<!-- Employee Overview Card -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-user-tie me-2"></i>New Employee Overview
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Employee</label>
+                <p class="mb-0 fw-semibold">@applicant?.FullName</p>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Position</label>
+                <p class="mb-0">@applicant?.JobOpening?.JobRequisition?.Title</p>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Department</label>
+                <p class="mb-0">@applicant?.JobOpening?.JobRequisition?.Department</p>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Conversion Status</label>
+                <p class="mb-0">
+                    <span class="badge @GetStatusBadgeClass(conversion.ConversionStatus)">
+                        @conversion.ConversionStatus
+                    </span>
+                </p>
+            </div>
+        </div>
+        <div class="row mt-3">
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Start Date</label>
+                <p class="mb-0">@conversion.JobOffer?.CreatedAt.ToString("dd MMM yyyy")</p>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Probation Period</label>
+                <p class="mb-0">3 Months</p>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Total Assessments</label>
+                <p class="mb-0 fw-semibold">@Model.SkillAssessments.Count</p>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Avg Assessment Score</label>
+                <p class="mb-0 fw-semibold">
+                    @(Model.SkillAssessments.Any() ? Model.SkillAssessments.Average(sa => sa.Score).ToString("F1") : "0.0")
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Skill Assessment Summary -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-clipboard-check me-2"></i>Pre-employment Skill Assessment Summary
+                </h6>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.SkillAssessments.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="border-0">Skill Area</th>
+                                    <th class="border-0 text-center">Category</th>
+                                    <th class="border-0 text-center">Score</th>
+                                    <th class="border-0 text-center">Threshold</th>
+                                    <th class="border-0 text-center">Status</th>
+                                    <th class="border-0 text-center">Priority</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var assessment in Model.SkillAssessments.OrderByDescending(a => a.Weight))
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">@assessment.SkillName</div>
+                                            @if (!string.IsNullOrEmpty(assessment.EvidenceNotes))
+                                            {
+                                                <small class="text-muted">@assessment.EvidenceNotes</small>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge bg-dark bg-opacity-10 text-dark">@assessment.SkillCategory</span>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="fw-bold @(assessment.Score >= assessment.ThresholdScore ? "text-success" : "text-danger")">
+                                                @assessment.Score
+                                            </span>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="text-muted">@assessment.ThresholdScore</span>
+                                        </td>
+                                        <td class="text-center">
+                                            @if (assessment.Score >= assessment.ThresholdScore)
+                                            {
+                                                <span class="badge bg-success bg-opacity-10 text-success">
+                                                    <i class="fas fa-check me-1"></i>Proficient
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning bg-opacity-10 text-warning">
+                                                    <i class="fas fa-clock me-1"></i>Developing
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            @if (assessment.IsMandatory)
+                                            {
+                                                <span class="badge bg-danger bg-opacity-10 text-danger">Critical</span>
+                                            }
+                                            else if (assessment.Weight >= 80)
+                                            {
+                                                <span class="badge bg-warning bg-opacity-10 text-warning">High</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-info bg-opacity-10 text-info">Standard</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-6">
+                        <div class="text-muted mb-3">
+                            <i class="fas fa-clipboard-list fa-3x opacity-25"></i>
+                        </div>
+                        <h5 class="text-gray-500 mb-2">No Skill Assessments</h5>
+                        <p class="text-muted mb-4">No pre-employment skill assessments available for this candidate.</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Recommended Probation Goals -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-bullseye me-2 text-primary"></i>Recommended Probation Goals
+                </h6>
+                <span class="badge bg-primary">@Model.ProbationGoals.Count goals</span>
+            </div>
+            <div class="card-body">
+                @if (Model.ProbationGoals.Any())
+                {
+                    <div class="row">
+                        @foreach (var goal in Model.ProbationGoals)
+                        {
+                            <div class="col-md-6 mb-4">
+                                <div class="border rounded p-3 h-100">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <h6 class="fw-semibold mb-0">@goal.SkillName</h6>
+                                        <span class="badge bg-warning bg-opacity-10 text-warning">@goal.TimelineWeeks weeks</span>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <small class="text-muted">Current Level</small>
+                                            <span class="fw-semibold text-warning">@goal.CurrentScore</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <small class="text-muted">Target Level</small>
+                                            <span class="fw-semibold text-success">@goal.TargetScore</span>
+                                        </div>
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar bg-warning" role="progressbar"
+                                                 style="width: @((goal.CurrentScore * 100) / goal.TargetScore)%;"
+                                                 title="Progress: @goal.CurrentScore of @goal.TargetScore">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-grid">
+                                        <small class="text-muted text-center">
+                                            Improvement needed: <span class="fw-semibold">@goal.Gap points</span>
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <h6 class="fw-semibold mb-2">Probation Success Criteria</h6>
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-1">
+                                <i class="fas fa-check text-success me-2"></i>
+                                <small>Achieve target score of 80+ in all recommended skill areas</small>
+                            </li>
+                            <li class="mb-1">
+                                <i class="fas fa-check text-success me-2"></i>
+                                <small>Complete within 3-month probation period (12 weeks)</small>
+                            </li>
+                            <li class="mb-1">
+                                <i class="fas fa-check text-success me-2"></i>
+                                <small>Regular progress reviews at 4-week intervals</small>
+                            </li>
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-check-circle fa-2x text-success opacity-25 mb-3"></i>
+                        <h5 class="text-gray-500 mb-2">Strong Foundation</h5>
+                        <p class="text-muted mb-4">All skill areas meet or exceed the target proficiency level of 80.</p>
+                        <div class="alert alert-success">
+                            <small>
+                                <i class="fas fa-info-circle me-1"></i>
+                                This employee demonstrates strong capabilities across all assessed skill areas.
+                            </small>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Onboarding Progress -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-tasks me-2"></i>Onboarding Progress
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted">Conversion Status</span>
+                        <span class="fw-semibold @GetStatusTextClass(conversion.ConversionStatus)">@conversion.ConversionStatus</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar @GetProgressBarClass(conversion.ConversionStatus)"
+                             role="progressbar" style="width: @GetProgressPercentage(conversion.ConversionStatus)%;"></div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted">Payroll Setup</span>
+                        <span class="fw-semibold @GetStatusTextClass(conversion.PayrollSetupStatus)">@conversion.PayrollSetupStatus</span>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar @GetProgressBarClass(conversion.PayrollSetupStatus)"
+                             role="progressbar" style="width: @GetProgressPercentage(conversion.PayrollSetupStatus)%;"></div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted">SARS/UIF Registration</span>
+                        <span class="fw-semibold @GetStatusTextClass(conversion.SarsUifStatus)">@conversion.SarsUifStatus</span>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar @GetProgressBarClass(conversion.SarsUifStatus)"
+                             role="progressbar" style="width: @GetProgressPercentage(conversion.SarsUifStatus)%;"></div>
+                    </div>
+                </div>
+
+                <div class="border-top pt-3">
+                    <h6 class="small text-muted mb-3">Next Steps</h6>
+                    <ul class="list-unstyled small">
+                        @if (conversion.ConversionStatus != "Complete")
+                        {
+                            <li class="mb-2">
+                                <i class="fas fa-circle text-warning me-2 fa-xs"></i>
+                                Complete employee conversion process
+                            </li>
+                        }
+                        @if (conversion.PayrollSetupStatus != "Complete")
+                        {
+                            <li class="mb-2">
+                                <i class="fas fa-circle text-warning me-2 fa-xs"></i>
+                                Finalize payroll setup
+                            </li>
+                        }
+                        @if (Model.ProbationGoals.Any())
+                        {
+                            <li class="mb-2">
+                                <i class="fas fa-circle text-warning me-2 fa-xs"></i>
+                                Implement probation development plan
+                            </li>
+                        }
+                        <li class="mb-2">
+                            <i class="fas fa-circle text-warning me-2 fa-xs"></i>
+                            Schedule 30-day check-in
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Skill Proficiency Overview -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Skill Proficiency Overview
+                </h6>
+            </div>
+            <div class="card-body">
+                @{
+                    var proficientSkills = Model.SkillAssessments.Count(sa => sa.Score >= 80);
+                    var developingSkills = Model.SkillAssessments.Count(sa => sa.Score >= 70 && sa.Score < 80);
+                    var basicSkills = Model.SkillAssessments.Count(sa => sa.Score < 70);
+                    var totalSkills = Model.SkillAssessments.Count;
+                }
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <small>Proficient (80+)</small>
+                        <small class="fw-semibold text-success">@proficientSkills</small>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-success" role="progressbar"
+                             style="width: @(totalSkills > 0 ? (proficientSkills * 100 / totalSkills) : 0)%;"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <small>Developing (70-79)</small>
+                        <small class="fw-semibold text-warning">@developingSkills</small>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-warning" role="progressbar"
+                             style="width: @(totalSkills > 0 ? (developingSkills * 100 / totalSkills) : 0)%;"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <small>Basic (&lt;70)</small>
+                        <small class="fw-semibold text-danger">@basicSkills</small>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-danger" role="progressbar"
+                             style="width: @(totalSkills > 0 ? (basicSkills * 100 / totalSkills) : 0)%;"></div>
+                    </div>
+                </div>
+
+                <div class="border-top pt-3">
+                    <div class="text-center">
+                        <div class="fw-bold fs-5 @(proficientSkills >= totalSkills * 0.8 ? "text-success" : "text-warning")">
+                            @(totalSkills > 0 ? (proficientSkills * 100 / totalSkills) : 0)%
+                        </div>
+                        <small class="text-muted">Proficiency Rate</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-bolt me-2"></i>Quick Actions
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#probationPlanModal">
+                        <i class="fas fa-plus me-2"></i>Create Probation Plan
+                    </button>
+                    <a href="@Url.Action("UpdateConversionStatus", "CandidatePipeline", new { conversionId = conversion.Id })"
+                       class="btn btn-outline-secondary">
+                        <i class="fas fa-edit me-2"></i>Update Conversion Status
+                    </a>
+                    @if (Model.ProbationGoals.Any())
+                    {
+                        <button type="button" class="btn btn-outline-warning" id="exportProbationPlan">
+                            <i class="fas fa-download me-2"></i>Export Probation Plan
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Probation Plan Modal -->
+<div class="modal fade" id="probationPlanModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form asp-action="CreateProbationPlan" method="post">
+                <input type="hidden" name="conversionId" value="@conversion.Id" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Create Probation Development Plan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group mb-4">
+                        <label class="form-label fw-semibold">Development Goals</label>
+                        <div class="border rounded p-3 bg-light">
+                            @if (Model.ProbationGoals.Any())
+                            {
+                                <div class="mb-3">
+                                    <small class="text-muted d-block mb-2">Recommended skill development goals:</small>
+                                    @foreach (var goal in Model.ProbationGoals)
+                                    {
+                                        <div class="alert alert-warning alert-sm mb-2">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <strong>@goal.SkillName</strong>
+                                                <span>Improve from @goal.CurrentScore to @goal.TargetScore</span>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            <textarea class="form-control" name="goalsJson" rows="6"
+                                      placeholder="Define specific development goals, success criteria, and timeline...">
+@if (Model.ProbationGoals.Any())
+{
+<text>{
+  "probationPeriod": "3 months",
+  "goals": [
+    @foreach (var goal in Model.ProbationGoals)
+    {
+                            <text>{
+      "skill": "@goal.SkillName",
+      "currentLevel": @goal.CurrentScore,
+      "targetLevel": @goal.TargetScore,
+      "timelineWeeks": @goal.TimelineWeeks,
+      "successCriteria": "Achieve target score through practical demonstration"
+    }</text>
+        @(goal != Model.ProbationGoals.Last() ? "," : "")
+    }
+  ]
+}</text>
+}
+</textarea>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <small>
+                            <i class="fas fa-info-circle me-1"></i>
+                            This probation plan will be used for regular performance reviews during the 3-month probation period.
+                        </small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Create Probation Plan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@functions {
+    public string GetStatusBadgeClass(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "complete" => "bg-success",
+            "in progress" => "bg-warning",
+            "pending" => "bg-info",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetStatusTextClass(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "complete" => "text-success",
+            "in progress" => "text-warning",
+            "pending" => "text-info",
+            _ => "text-secondary"
+        };
+    }
+
+    public string GetProgressBarClass(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "complete" => "bg-success",
+            "in progress" => "bg-warning",
+            "pending" => "bg-info",
+            _ => "bg-secondary"
+        };
+    }
+
+    public int GetProgressPercentage(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "complete" => 100,
+            "in progress" => 60,
+            "pending" => 30,
+            _ => 10
+        };
+    }
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Export probation plan functionality
+            $('#exportProbationPlan').click(function() {
+                if (confirm('Export probation development plan as PDF?')) {
+                    // This would typically call an API endpoint to generate and download the PDF
+                    alert('PDF export functionality would be implemented here');
+                }
+            });
+
+            // Auto-format JSON in textarea
+            $('textarea[name="goalsJson"]').on('blur', function() {
+                try {
+                    var json = JSON.parse($(this).val());
+                    $(this).val(JSON.stringify(json, null, 2));
+                } catch (e) {
+                    // Keep original value if not valid JSON
+                }
+            });
+        });
+    </script>
+}

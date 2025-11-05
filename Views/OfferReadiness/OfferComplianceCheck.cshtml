@@ -1,0 +1,406 @@
+﻿@using Sybil_MargretERP.Controllers.ATS.Offer_Readiness
+@model OfferComplianceViewModel
+@{
+    ViewData["Title"] = "Compliance Check";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-6">
+    <div>
+        <h1 class="h3 mb-2 text-gray-800">Compliance Check</h1>
+        <p class="text-muted">Verify regulatory and compliance requirements for offer: @Model.JobOffer.JobApplicant?.FullName</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="OfferManagement" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Offers
+        </a>
+        <a asp-action="OfferAuditTrail" asp-route-offerId="@Model.JobOffer.Id" class="btn btn-outline-info">
+            <i class="fas fa-history me-2"></i>View Audit Trail
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Compliance Checklist -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-clipboard-check me-2"></i>Compliance Checklist
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="space-y-4">
+                    <!-- POPIA Compliance -->
+                    <div class="d-flex align-items-center justify-content-between p-4 border rounded">
+                        <div class="d-flex align-items-center">
+                            <div class="me-4">
+                                <i class="fas fa-shield-alt fa-2x text-@(Model.HasPopiaConsent ? "success" : "secondary")"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-semibold mb-1">POPIA Compliance</h6>
+                                <p class="text-muted mb-0">Data protection and privacy consent verification</p>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            @if (Model.HasPopiaConsent)
+                            {
+                                <span class="badge bg-success bg-opacity-10 text-success">
+                                    <i class="fas fa-check-circle me-1"></i>Compliant
+                                </span>
+                                <div class="text-muted small mt-1">Consent provided</div>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger bg-opacity-10 text-danger">
+                                    <i class="fas fa-times-circle me-1"></i>Action Required
+                                </span>
+                                <div class="text-muted small mt-1">No consent recorded</div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Digital Signature -->
+                    <div class="d-flex align-items-center justify-content-between p-4 border rounded">
+                        <div class="d-flex align-items-center">
+                            <div class="me-4">
+                                <i class="fas fa-signature fa-2x text-@(Model.HasDigitalSignature ? "success" : "secondary")"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-semibold mb-1">Digital Signature</h6>
+                                <p class="text-muted mb-0">Electronic signature verification</p>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            @if (Model.HasDigitalSignature)
+                            {
+                                <span class="badge bg-success bg-opacity-10 text-success">
+                                    <i class="fas fa-check-circle me-1"></i>Signed
+                                </span>
+                                <div class="text-muted small mt-1">Reference: @Model.JobOffer.DigitalSignatureReference</div>
+                            }
+                            else
+                            {
+                                <div class="d-flex gap-2">
+                                    <form asp-action="UpdateComplianceStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="offerId" value="@Model.JobOffer.Id" />
+                                        <input type="hidden" name="field" value="signature" />
+                                        <input type="hidden" name="status" value="Completed" />
+                                        <button type="submit" class="btn btn-success btn-sm">
+                                            <i class="fas fa-check me-1"></i>Mark Signed
+                                        </button>
+                                    </form>
+                                </div>
+                                <div class="text-muted small mt-1">Awaiting signature</div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Visa Status -->
+                    <div class="d-flex align-items-center justify-content-between p-4 border rounded">
+                        <div class="d-flex align-items-center">
+                            <div class="me-4">
+                                <i class="fas fa-passport fa-2x text-@(Model.VisaStatus == "Approved" || Model.VisaStatus == "Not Required" ? "success" : "warning")"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-semibold mb-1">Visa/Work Permit</h6>
+                                <p class="text-muted mb-0">Immigration and work authorization</p>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <form asp-action="UpdateComplianceStatus" method="post" class="d-inline">
+                                <input type="hidden" name="offerId" value="@Model.JobOffer.Id" />
+                                <input type="hidden" name="field" value="visa" />
+                                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                                    <option value="Not Required" selected="@(Model.VisaStatus == "Not Required")">Not Required</option>
+                                    <option value="Pending" selected="@(Model.VisaStatus == "Pending")">Pending</option>
+                                    <option value="Approved" selected="@(Model.VisaStatus == "Approved")">Approved</option>
+                                    <option value="Rejected" selected="@(Model.VisaStatus == "Rejected")">Rejected</option>
+                                    <option value="In Progress" selected="@(Model.VisaStatus == "In Progress")">In Progress</option>
+                                </select>
+                            </form>
+                            <div class="text-muted small mt-1">Current: @Model.VisaStatus</div>
+                        </div>
+                    </div>
+
+                    <!-- Medical Clearance -->
+                    <div class="d-flex align-items-center justify-content-between p-4 border rounded">
+                        <div class="d-flex align-items-center">
+                            <div class="me-4">
+                                <i class="fas fa-heartbeat fa-2x text-@(Model.MedicalClearance == "Cleared" || Model.MedicalClearance == "Not Required" ? "success" : "warning")"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-semibold mb-1">Medical Clearance</h6>
+                                <p class="text-muted mb-0">Health and medical requirements</p>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <form asp-action="UpdateComplianceStatus" method="post" class="d-inline">
+                                <input type="hidden" name="offerId" value="@Model.JobOffer.Id" />
+                                <input type="hidden" name="field" value="medical" />
+                                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                                    <option value="Not Required" selected="@(Model.MedicalClearance == "Not Required")">Not Required</option>
+                                    <option value="Pending" selected="@(Model.MedicalClearance == "Pending")">Pending</option>
+                                    <option value="Cleared" selected="@(Model.MedicalClearance == "Cleared")">Cleared</option>
+                                    <option value="Not Cleared" selected="@(Model.MedicalClearance == "Not Cleared")">Not Cleared</option>
+                                    <option value="In Progress" selected="@(Model.MedicalClearance == "In Progress")">In Progress</option>
+                                </select>
+                            </form>
+                            <div class="text-muted small mt-1">Current: @Model.MedicalClearance</div>
+                        </div>
+                    </div>
+
+                    <!-- Background Check -->
+                    <div class="d-flex align-items-center justify-content-between p-4 border rounded">
+                        <div class="d-flex align-items-center">
+                            <div class="me-4">
+                                <i class="fas fa-user-shield fa-2x text-@(Model.BackgroundCheck == "Cleared" || Model.BackgroundCheck == "Not Required" ? "success" : "warning")"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-semibold mb-1">Background Verification</h6>
+                                <p class="text-muted mb-0">Criminal and reference checks</p>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <form asp-action="UpdateComplianceStatus" method="post" class="d-inline">
+                                <input type="hidden" name="offerId" value="@Model.JobOffer.Id" />
+                                <input type="hidden" name="field" value="background" />
+                                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                                    <option value="Not Required" selected="@(Model.BackgroundCheck == "Not Required")">Not Required</option>
+                                    <option value="Not Started" selected="@(Model.BackgroundCheck == "Not Started")">Not Started</option>
+                                    <option value="In Progress" selected="@(Model.BackgroundCheck == "In Progress")">In Progress</option>
+                                    <option value="Cleared" selected="@(Model.BackgroundCheck == "Cleared")">Cleared</option>
+                                    <option value="Issues Found" selected="@(Model.BackgroundCheck == "Issues Found")">Issues Found</option>
+                                </select>
+                            </form>
+                            <div class="text-muted small mt-1">Current: @Model.BackgroundCheck</div>
+                        </div>
+                    </div>
+
+                    <!-- Employment Equity -->
+                    <div class="d-flex align-items-center justify-content-between p-4 border rounded">
+                        <div class="d-flex align-items-center">
+                            <div class="me-4">
+                                <i class="fas fa-balance-scale fa-2x text-@(Model.EquityCompliance ? "success" : "warning")"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-semibold mb-1">Employment Equity</h6>
+                                <p class="text-muted mb-0">Diversity and inclusion compliance</p>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            @if (Model.EquityCompliance)
+                            {
+                                <span class="badge bg-success bg-opacity-10 text-success">
+                                    <i class="fas fa-check-circle me-1"></i>Compliant
+                                </span>
+                                <div class="text-muted small mt-1">Meets EE targets</div>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning bg-opacity-10 text-warning">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>Review Required
+                                </span>
+                                <div class="text-muted small mt-1">EE targets not met</div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Budget Compliance -->
+                    <div class="d-flex align-items-center justify-content-between p-4 border rounded">
+                        <div class="d-flex align-items-center">
+                            <div class="me-4">
+                                <i class="fas fa-money-bill-wave fa-2x text-@(Model.BudgetCompliance ? "success" : "danger")"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-semibold mb-1">Budget Compliance</h6>
+                                <p class="text-muted mb-0">Salary within approved range</p>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            @if (Model.BudgetCompliance)
+                            {
+                                <span class="badge bg-success bg-opacity-10 text-success">
+                                    <i class="fas fa-check-circle me-1"></i>Within Range
+                                </span>
+                                <div class="text-muted small mt-1">
+                                    @Model.JobOffer.SalaryAmount?.ToString("C0") within budget
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger bg-opacity-10 text-danger">
+                                    <i class="fas fa-exclamation-circle me-1"></i>Outside Range
+                                </span>
+                                <div class="text-muted small mt-1">Requires escalation</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Compliance Summary -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Compliance Summary
+                </h6>
+            </div>
+            <div class="card-body text-center">
+                @{
+                    var totalChecks = 7; // Total number of compliance checks
+                    var passedChecks = new[] {
+                                Model.HasPopiaConsent,
+                                Model.HasDigitalSignature,
+                                Model.VisaStatus == "Approved" || Model.VisaStatus == "Not Required",
+                                Model.MedicalClearance == "Cleared" || Model.MedicalClearance == "Not Required",
+                                Model.BackgroundCheck == "Cleared" || Model.BackgroundCheck == "Not Required",
+                                Model.EquityCompliance,
+                                Model.BudgetCompliance
+                                }.Count(x => x);
+
+                    var compliancePercentage = (passedChecks * 100) / totalChecks;
+                }
+
+                <div class="mb-4">
+                    <div class="position-relative d-inline-block">
+                        <div class="progress-circle" data-percentage="@compliancePercentage">
+                            <span class="progress-circle-value">@compliancePercentage%</span>
+                        </div>
+                    </div>
+                    <h4 class="mt-3 mb-2">@passedChecks of @totalChecks Complete</h4>
+                    <p class="text-muted">Overall compliance status</p>
+                </div>
+
+                <div class="d-grid gap-2">
+                    @if (passedChecks == totalChecks)
+                    {
+                        <div class="alert alert-success border">
+                            <i class="fas fa-check-circle me-2"></i>
+                            <strong>Fully Compliant</strong>
+                            <div class="small mt-1">All requirements met</div>
+                        </div>
+                    }
+                    else if (passedChecks >= totalChecks * 0.7)
+                    {
+                        <div class="alert alert-warning border">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Mostly Compliant</strong>
+                            <div class="small mt-1">@(totalChecks - passedChecks) items pending</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-danger border">
+                            <i class="fas fa-times-circle me-2"></i>
+                            <strong>Compliance Issues</strong>
+                            <div class="small mt-1">@(totalChecks - passedChecks) critical items</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-bolt me-2"></i>Quick Actions
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="space-y-3">
+                    <a href="#" class="btn btn-outline-primary w-100 text-start">
+                        <i class="fas fa-file-pdf me-2"></i>Generate Compliance Report
+                    </a>
+                    <a href="#" class="btn btn-outline-secondary w-100 text-start">
+                        <i class="fas fa-envelope me-2"></i>Email Compliance Status
+                    </a>
+                    <a asp-action="OfferAuditTrail" asp-route-offerId="@Model.JobOffer.Id"
+                       class="btn btn-outline-info w-100 text-start">
+                        <i class="fas fa-history me-2"></i>View Audit Trail
+                    </a>
+                    <a href="#" class="btn btn-outline-success w-100 text-start">
+                        <i class="fas fa-check-double me-2"></i>Mark All Complete
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Candidate Info -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-user me-2"></i>Candidate Information
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="space-y-2">
+                    <div>
+                        <label class="form-label text-muted small mb-1">Name</label>
+                        <div class="fw-semibold">@Model.JobOffer.JobApplicant?.FullName</div>
+                    </div>
+                    <div>
+                        <label class="form-label text-muted small mb-1">Position</label>
+                        <div class="fw-semibold">@Model.JobOffer.JobApplicant?.JobOpening?.JobRequisition?.Title</div>
+                    </div>
+                    <div>
+                        <label class="form-label text-muted small mb-1">Offer Status</label>
+                        <div class="fw-semibold">@Model.JobOffer.Status</div>
+                    </div>
+                    <div>
+                        <label class="form-label text-muted small mb-1">Last Updated</label>
+                        <div class="fw-semibold">@Model.JobOffer.UpdatedAt.ToString("dd MMM yyyy HH:mm")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .progress-circle {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: conic-gradient(#10b981 0% var(--percentage), #e5e7eb var(--percentage) 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+
+        .progress-circle::before {
+            content: '';
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: white;
+            border-radius: 50%;
+        }
+
+    .progress-circle-value {
+        position: relative;
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #1f2937;
+    }
+
+    .progress-circle[data-percentage="100"] {
+        background: conic-gradient(#10b981 0% 100%, #e5e7eb 100% 100%);
+    }
+</style>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Update progress circle
+            const progressCircle = document.querySelector('.progress-circle');
+            const percentage = progressCircle.getAttribute('data-percentage');
+            progressCircle.style.setProperty('--percentage', percentage + '%');
+        });
+    </script>
+}

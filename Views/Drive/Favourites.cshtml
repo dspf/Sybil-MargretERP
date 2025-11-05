@@ -1,0 +1,385 @@
+﻿@using Sybil_MargretERP.Controllers.Books.SybilDrive
+@using Sybil_MargretERP.Models.Books.FileManagement
+@model FavouritesViewModel
+@{
+    ViewData["Title"] = "Favorites - Sybil Drive";
+    Layout = "_DriveLayout";
+}
+
+@section Breadcrumb {
+    <a href="@Url.Action("Index", "Drive")" class="breadcrumb-item">Home</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-item active">Favorites</span>
+}
+
+<div class="favourites-page">
+    <div class="page-header">
+        <div class="header-content">
+            <h1>Favorites</h1>
+            <p class="page-description">Your starred files and folders for quick access</p>
+        </div>
+        <div class="header-stats">
+            <div class="stat-card">
+                <div class="stat-number">@Model.TotalCount</div>
+                <div class="stat-label">Starred Items</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="favourites-content">
+        @if (Model.FavouriteFiles.Any())
+        {
+            <div class="favourites-grid">
+                @foreach (var file in Model.FavouriteFiles)
+                {
+                    <div class="favourite-item" data-file-id="@file.Id" data-is-folder="@file.IsFolder">
+                        <div class="favourite-item-content">
+                            <div class="file-header">
+                                <div class="file-icon @(file.IsFolder ? "folder" : "file")">
+                                    <i class="@GetFileIcon(file)"></i>
+                                </div>
+                                <button class="btn-icon favourite-btn active"
+                                        data-file-id="@file.Id"
+                                        title="Remove from favorites">
+                                    <i class="fas fa-star"></i>
+                                </button>
+                            </div>
+                            <div class="file-info">
+                                <div class="file-name" title="@file.FileName">@file.FileName</div>
+                                <div class="file-details">
+                                    @if (file.IsFolder)
+                                    {
+                                        <span class="file-type">Folder</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="file-size">@FormatFileSize(file.FileSize)</span>
+                                    }
+                                    <span class="file-date">@file.ModifiedAt.ToString("MMM dd, yyyy")</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="file-actions">
+                            <button class="btn-icon action-btn preview-btn" data-file-id="@file.Id" title="Preview">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn-icon action-btn more-actions" data-file-id="@file.Id" title="More actions">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <i class="fas fa-star"></i>
+                </div>
+                <h3>No favorites yet</h3>
+                <p>Star files and folders to see them here for quick access.</p>
+                <div class="empty-actions">
+                    <a href="@Url.Action("Index", "Drive")" class="btn btn-primary">
+                        <i class="fas fa-home"></i>
+                        Browse Files
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .favourites-page {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 2rem;
+            padding: 2rem;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header-content h1 {
+            margin: 0 0 0.5rem 0;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--dark-color);
+        }
+
+        .page-description {
+            color: var(--secondary-color);
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #ffb300 0%, #f57c00 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            opacity: 0.9;
+        }
+
+        .favourites-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .favourite-item {
+            background: white;
+            border: 1px solid #e5e9f2;
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+            cursor: pointer;
+        }
+
+            .favourite-item:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+                border-color: var(--primary-color);
+            }
+
+        .favourite-item-content {
+            margin-bottom: 1rem;
+        }
+
+        .file-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .file-icon {
+            font-size: 2.5rem;
+            color: var(--primary-color);
+        }
+
+            .file-icon.folder {
+                color: #ffb300;
+            }
+
+        .favourite-btn {
+            background: none;
+            border: none;
+            color: #ffb300;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+            .favourite-btn:hover {
+                background: #fff3cd;
+                transform: scale(1.1);
+            }
+
+        .file-info {
+            space-y: 0.5rem;
+        }
+
+        .file-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            word-break: break-word;
+        }
+
+        .file-details {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.875rem;
+            color: var(--secondary-color);
+        }
+
+        .file-type {
+            background: #e3f2fd;
+            color: var(--primary-color);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .file-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .favourite-item:hover .file-actions {
+            opacity: 1;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            color: var(--secondary-color);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+            .action-btn:hover {
+                background: #f8f9fa;
+                color: var(--primary-color);
+            }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            color: #ffb300;
+            opacity: 0.5;
+            margin-bottom: 1.5rem;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 1rem;
+            color: var(--dark-color);
+        }
+
+        .empty-state p {
+            color: var(--secondary-color);
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Favourite item click handler
+            document.querySelectorAll('.favourite-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    if (!e.target.closest('.file-actions') && !e.target.closest('.favourite-btn')) {
+                        const fileId = this.dataset.fileId;
+                        const isFolder = this.dataset.isFolder === 'true';
+
+                        if (isFolder) {
+                            window.location.href = '@Url.Action("Index", "Drive")' + '?folder=' + fileId;
+                        } else {
+                            window.location.href = '@Url.Action("Preview", "Drive")' + '/' + fileId;
+                        }
+                    }
+                });
+            });
+
+            // Remove from favourites
+            document.querySelectorAll('.favourite-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const fileId = this.dataset.fileId;
+                    toggleFavourite(fileId, this.closest('.favourite-item'));
+                });
+            });
+
+            // Preview button
+            document.querySelectorAll('.preview-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const fileId = this.dataset.fileId;
+                    window.location.href = '@Url.Action("Preview", "Drive")/' + fileId;
+                });
+            });
+
+            function toggleFavourite(fileId, itemElement) {
+                fetch('@Url.Action("ToggleFavourite", "Drive")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    },
+                    body: JSON.stringify({ id: fileId })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && !data.isFavourite) {
+                        // Remove item from view with animation
+                        itemElement.style.opacity = '0';
+                        itemElement.style.transform = 'scale(0.8)';
+                        setTimeout(() => {
+                            itemElement.remove();
+                            // Check if we need to show empty state
+                            if (document.querySelectorAll('.favourite-item').length === 0) {
+                                location.reload();
+                            }
+                        }, 300);
+                    }
+                });
+            }
+        });
+    </script>
+}
+
+@functions {
+    private string GetFileIcon(DriveFile file)
+    {
+        if (file.IsFolder) return "fas fa-folder";
+
+        return file.FileExtension?.ToLower() switch
+        {
+            ".pdf" => "fas fa-file-pdf",
+            ".doc" or ".docx" => "fas fa-file-word",
+            ".xls" or ".xlsx" => "fas fa-file-excel",
+            ".ppt" or ".pptx" => "fas fa-file-powerpoint",
+            ".jpg" or ".jpeg" or ".png" or ".gif" => "fas fa-file-image",
+            ".mp4" or ".avi" or ".mov" => "fas fa-file-video",
+            ".mp3" or ".wav" => "fas fa-file-audio",
+            ".zip" or ".rar" => "fas fa-file-archive",
+            _ => "fas fa-file"
+        };
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB", "TB" };
+        int order = 0;
+        double len = bytes;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+}

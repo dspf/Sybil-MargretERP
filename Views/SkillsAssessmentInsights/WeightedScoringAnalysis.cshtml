@@ -1,0 +1,399 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model Sybil_MargretERP.Controllers.ATS.Skills_Assessment.WeightedScoringViewModel
+@{
+    ViewData["Title"] = "Weighted Scoring Analysis";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-6">
+    <div>
+        <h1 class="h3 mb-2 text-gray-800">Weighted Scoring Analysis</h1>
+        <p class="text-muted">Comprehensive scoring analysis with weighted averages and threshold compliance</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="ThresholdCompliance" class="btn btn-outline-secondary">
+            <i class="fas fa-chart-line me-2"></i>Threshold Compliance
+        </a>
+        <a href="@Url.Action("DecisionInsights", new { applicantId = Model.Applicant.Id })" class="btn btn-outline-secondary">
+            <i class="fas fa-lightbulb me-2"></i>Decision Insights
+        </a>
+    </div>
+</div>
+
+<!-- Candidate Information Card -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-user me-2"></i>Candidate Overview
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Candidate</label>
+                <p class="mb-0 fw-semibold">@Model.Applicant.FullName</p>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Position</label>
+                <p class="mb-0">@Model.Applicant.JobOpening?.JobRequisition?.Title</p>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Total Assessments</label>
+                <p class="mb-0 fw-semibold">@Model.AllAssessments.Count</p>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Weighted Average</label>
+                <p class="mb-0 fw-semibold">@Model.WeightedAverageScore.ToString("F1")</p>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Compliance Rate</label>
+                <p class="mb-0 fw-semibold">@Model.ThresholdComplianceRate.ToString("F1")%</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Scoring Analysis Card -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-calculator me-2"></i>Detailed Scoring Analysis
+                </h6>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.AllAssessments.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="border-0">Skill</th>
+                                    <th class="border-0 text-center">Score</th>
+                                    <th class="border-0 text-center">Threshold</th>
+                                    <th class="border-0 text-center">Weight</th>
+                                    <th class="border-0 text-center">Weighted Score</th>
+                                    <th class="border-0 text-center">Status</th>
+                                    <th class="border-0 text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var assessment in Model.AllAssessments.OrderByDescending(a => a.Weight))
+                                {
+                                    var weightedScore = assessment.Score * (assessment.Weight / 100m);
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="fw-semibold">@assessment.SkillName</div>
+                                                @if (assessment.IsMandatory)
+                                                {
+                                                    <span class="badge bg-dark bg-opacity-10 text-dark border border-dark border-opacity-25 ms-2">Mandatory</span>
+                                                }
+                                            </div>
+                                            @if (!string.IsNullOrEmpty(assessment.SkillCategory))
+                                            {
+                                                <small class="text-muted">@assessment.SkillCategory</small>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="fw-bold @(assessment.Score >= assessment.ThresholdScore ? "text-success" : "text-danger")">
+                                                @assessment.Score
+                                            </span>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="d-flex align-items-center justify-content-center">
+                                                <span class="text-muted me-1">@assessment.ThresholdScore</span>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary edit-threshold"
+                                                        data-assessment-id="@assessment.Id"
+                                                        data-current-threshold="@assessment.ThresholdScore"
+                                                        title="Edit Threshold">
+                                                    <i class="fas fa-edit fa-xs"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="fw-semibold">@assessment.Weight%</span>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="fw-semibold">@weightedScore.ToString("F1")</span>
+                                        </td>
+                                        <td class="text-center">
+                                            @if (assessment.Score >= assessment.ThresholdScore)
+                                            {
+                                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">
+                                                    <i class="fas fa-check me-1"></i>Met
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25">
+                                                    <i class="fas fa-times me-1"></i>Below
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="d-flex justify-content-end gap-1">
+                                                <form asp-action="ToggleMandatoryStatus" method="post" class="d-inline">
+                                                    <input type="hidden" name="skillAssessmentId" value="@assessment.Id" />
+                                                    <input type="hidden" name="isMandatory" value="@(!assessment.IsMandatory)" />
+                                                    <button type="submit" class="btn btn-sm @(assessment.IsMandatory ? "btn-outline-warning" : "btn-outline-dark")"
+                                                            title="@(assessment.IsMandatory ? "Mark as Optional" : "Mark as Mandatory")">
+                                                        <i class="fas @(assessment.IsMandatory ? "fa-star" : "fa-star")"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-light">
+                                    <td class="fw-bold">Total/Average</td>
+                                    <td class="text-center fw-bold">@Model.AllAssessments.Average(a => a.Score).ToString("F1")</td>
+                                    <td class="text-center fw-bold">@Model.AllAssessments.Average(a => a.ThresholdScore).ToString("F1")</td>
+                                    <td class="text-center fw-bold">@Model.AllAssessments.Sum(a => a.Weight)%</td>
+                                    <td class="text-center fw-bold">@Model.WeightedAverageScore.ToString("F1")</td>
+                                    <td class="text-center fw-bold">
+                                        <span class="badge bg-dark">@Model.AllAssessments.Count(a => a.Score >= a.ThresholdScore)/@Model.AllAssessments.Count</span>
+                                    </td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-6">
+                        <div class="text-muted mb-3">
+                            <i class="fas fa-calculator fa-3x opacity-25"></i>
+                        </div>
+                        <h5 class="text-gray-500 mb-2">No Assessment Data</h5>
+                        <p class="text-muted mb-4">No skill assessments available for analysis.</p>
+                        <a href="@Url.Action("CompetencyEvidence", new { interviewFeedbackId = Model.Applicant.Interviews?.FirstOrDefault()?.InterviewFeedbacks?.FirstOrDefault()?.Id })"
+                           class="btn btn-primary">
+                            <i class="fas fa-clipboard-check me-2"></i>Add Assessments
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Performance Summary Card -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Performance Summary
+                </h6>
+            </div>
+            <div class="card-body">
+                <!-- Weighted Average -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted">Weighted Average Score</span>
+                        <span class="fw-bold fs-5 @(Model.WeightedAverageScore >= 70 ? "text-success" : "text-danger")">
+                            @Model.WeightedAverageScore.ToString("F1")
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar @(Model.WeightedAverageScore >= 70 ? "bg-success" : "bg-danger")"
+                             role="progressbar" style="width: @Model.WeightedAverageScore%;"></div>
+                    </div>
+                </div>
+
+                <!-- Threshold Compliance -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted">Threshold Compliance</span>
+                        <span class="fw-bold fs-5 @(Model.ThresholdComplianceRate >= 80 ? "text-success" : "text-warning")">
+                            @Model.ThresholdComplianceRate.ToString("F1")%
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar @(Model.ThresholdComplianceRate >= 80 ? "bg-success" : "bg-warning")"
+                             role="progressbar" style="width: @Model.ThresholdComplianceRate%;"></div>
+                    </div>
+                </div>
+
+                <!-- Critical Competencies -->
+                <div class="mb-4">
+                    <h6 class="small text-muted mb-3">Critical Competencies</h6>
+                    @if (Model.CriticalCompetencies.Any())
+                    {
+                        foreach (var critical in Model.CriticalCompetencies.OrderByDescending(c => c.Weight))
+                        {
+                            var status = critical.Score >= critical.ThresholdScore ? "Met" : "Below";
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <span class="fw-semibold">@critical.SkillName</span>
+                                    <small class="text-muted d-block">@critical.Weight% weight</small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="fw-bold @(critical.Score >= critical.ThresholdScore ? "text-success" : "text-danger")">
+                                        @critical.Score/@critical.ThresholdScore
+                                    </span>
+                                    <div>
+                                        <small class="badge @(critical.Score >= critical.ThresholdScore ? "bg-success" : "bg-danger") bg-opacity-10 text-@(critical.Score >= critical.ThresholdScore ? "success" : "danger")">
+                                            @status
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted small">No mandatory skills marked as critical</p>
+                    }
+                </div>
+
+                <!-- Weight Distribution -->
+                <div class="border-top pt-3">
+                    <h6 class="small text-muted mb-3">Weight Distribution</h6>
+                    @{
+                        var highWeight = Model.AllAssessments.Count(a => a.Weight >= 80);
+                        var mediumWeight = Model.AllAssessments.Count(a => a.Weight >= 50 && a.Weight < 80);
+                        var lowWeight = Model.AllAssessments.Count(a => a.Weight < 50);
+                    }
+
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between">
+                            <span>High Priority (80-100%)</span>
+                            <span class="fw-semibold">@highWeight</span>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between">
+                            <span>Medium Priority (50-79%)</span>
+                            <span class="fw-semibold">@mediumWeight</span>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between">
+                            <span>Low Priority (&lt;50%)</span>
+                            <span class="fw-semibold">@lowWeight</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>Quick Stats
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 border-end">
+                        <div class="mb-2">
+                            <div class="fw-bold fs-4 text-primary">@Model.AllAssessments.Count</div>
+                            <small class="text-muted">Total Assessments</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="mb-2">
+                            <div class="fw-bold fs-4 text-success">@Model.CriticalCompetencies.Count</div>
+                            <small class="text-muted">Critical Skills</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="row text-center border-top pt-3">
+                    <div class="col-6 border-end">
+                        <div class="mb-2">
+                            <div class="fw-bold fs-4 @(Model.AllAssessments.Average(a => a.Score) >= 70 ? "text-success" : "text-warning")">
+                                @Model.AllAssessments.Average(a => a.Score).ToString("F1")
+                            </div>
+                            <small class="text-muted">Average Score</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="mb-2">
+                            <div class="fw-bold fs-4 @(Model.AllAssessments.Count(a => a.Score >= a.ThresholdScore) >= Model.AllAssessments.Count * 0.8 ? "text-success" : "text-warning")">
+                                @Model.AllAssessments.Count(a => a.Score >= a.ThresholdScore)
+                            </div>
+                            <small class="text-muted">Met Threshold</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Threshold Modal -->
+<div class="modal fade" id="editThresholdModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="UpdateSkillThreshold" method="post" id="editThresholdForm">
+                <input type="hidden" id="thresholdAssessmentId" name="skillAssessmentId" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Update Skill Threshold</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group mb-3">
+                        <label for="newThresholdScore" class="form-label">New Threshold Score</label>
+                        <input type="number" class="form-control" id="newThresholdScore" name="thresholdScore"
+                               min="0" max="100" required>
+                        <div class="form-text">Enter a threshold score between 0 and 100</div>
+                    </div>
+                    <div class="alert alert-info">
+                        <small>
+                            <i class="fas fa-info-circle me-1"></i>
+                            This will update the minimum required score for this skill assessment.
+                        </small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Update Threshold
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Edit threshold modal
+            $('.edit-threshold').click(function() {
+                var assessmentId = $(this).data('assessment-id');
+                var currentThreshold = $(this).data('current-threshold');
+
+                $('#thresholdAssessmentId').val(assessmentId);
+                $('#newThresholdScore').val(currentThreshold);
+
+                $('#editThresholdModal').modal('show');
+            });
+
+            // Threshold form validation
+            $('#editThresholdForm').submit(function() {
+                var threshold = parseInt($('#newThresholdScore').val());
+                if (threshold < 0 || threshold > 100) {
+                    alert('Threshold score must be between 0 and 100');
+                    return false;
+                }
+                return true;
+            });
+
+            // Add confirmation for mandatory status toggle
+            $('form[asp-action="ToggleMandatoryStatus"]').submit(function(e) {
+                var isMandatory = $(this).find('input[name="isMandatory"]').val() === 'True';
+                var action = isMandatory ? 'mark as mandatory' : 'mark as optional';
+
+                if (!confirm('Are you sure you want to ' + action + ' this skill?')) {
+                    e.preventDefault();
+                }
+            });
+        });
+    </script>
+}

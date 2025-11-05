@@ -1,0 +1,242 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model Interview
+@{
+    ViewData["Title"] = "Interview Details";
+    Layout = "_ATSLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="fas fa-calendar-check me-2"></i>Interview Details
+    </h1>
+    <div>
+        <a href="@Url.Action("InterviewCalendar")" class="btn btn-outline-secondary me-2">
+            <i class="fas fa-arrow-left me-2"></i>Back to Calendar
+        </a>
+        <a href="@Url.Action("ManageInterviewPanel", new { interviewId = Model.Id })" class="btn btn-outline-primary">
+            <i class="fas fa-users me-2"></i>Manage Panel
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Main Interview Information -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-info-circle me-2"></i>Interview Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <small class="text-muted">Candidate</small>
+                        <p class="fw-semibold text-gray-800 h5">@Model.JobApplicant?.FirstName @Model.JobApplicant?.LastName</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <small class="text-muted">Position</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.JobOpening?.JobRequisition?.Title</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <small class="text-muted">Interview Round</small>
+                        <p class="fw-semibold text-gray-800">
+                            @Model.InterviewRound?.Name <span class="badge bg-primary">Round @Model.InterviewRound?.Sequence</span>
+                        </p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <small class="text-muted">Platform</small>
+                        <p class="fw-semibold text-gray-800">
+                            <span class="badge bg-light text-dark border">@Model.Platform</span>
+                        </p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <small class="text-muted">Scheduled Time</small>
+                        <p class="fw-semibold text-gray-800">
+                            @Model.ScheduledStart?.ToString("MMMM dd, yyyy 'at' hh:mm tt")
+                        </p>
+                        <p class="text-muted small mb-0">
+                            Duration: @((Model.ScheduledEnd - Model.ScheduledStart)?.TotalMinutes ?? 0) minutes
+                        </p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <small class="text-muted">Status</small>
+                        <p>
+                            @{
+                                var statusColor = Model.Status == "Scheduled" ? "bg-primary" :
+                                Model.Status == "Completed" ? "bg-success" :
+                                Model.Status == "Cancelled" ? "bg-danger" : "bg-warning";
+                            }
+                            <span class="badge @statusColor">@Model.Status</span>
+                        </p>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.MeetingUrl))
+                    {
+                        <div class="col-12 mb-3">
+                            <small class="text-muted">Meeting Details</small>
+                            <p class="fw-semibold text-gray-800">
+                                <a href="@Model.MeetingUrl" target="_blank" class="text-decoration-none">
+                                    <i class="fas fa-external-link-alt me-1"></i>@Model.MeetingUrl
+                                </a>
+                            </p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Interview Panel -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-users me-2"></i>Interview Panel
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (Model.InterviewDetails.Any())
+                {
+                    <div class="row">
+                        @foreach (var detail in Model.InterviewDetails)
+                        {
+                            var attendanceColor = detail.ConfirmedAttendance ? "text-success" : "text-warning";
+                            var attendanceIcon = detail.ConfirmedAttendance ? "fa-check-circle" : "fa-clock";
+
+                            <div class="col-md-6 mb-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center me-3"
+                                         style="width: 50px; height: 50px;">
+                                        <span class="text-primary fw-bold">@detail.InterviewerId</span>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1 text-gray-800">Interviewer @detail.InterviewerId</h6>
+                                        <p class="text-muted small mb-1">
+                                            <span class="badge bg-light text-dark border">@detail.InterviewerRole</span>
+                                        </p>
+                                        <p class="small mb-0 @attendanceColor">
+                                            <i class="fas @attendanceIcon me-1"></i>
+                                            @(detail.ConfirmedAttendance ? "Attendance Confirmed" : "Awaiting Confirmation")
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-3">
+                        <i class="fas fa-users fa-2x text-gray-300 mb-2"></i>
+                        <p class="text-muted">No interviewers assigned to this panel yet.</p>
+                        <a href="@Url.Action("ManageInterviewPanel", new { interviewId = Model.Id })" class="btn btn-primary btn-sm">
+                            <i class="fas fa-user-plus me-2"></i>Add Interviewers
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions & Status Sidebar -->
+    <div class="col-lg-4">
+        <!-- Quick Actions -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-bolt me-2"></i>Quick Actions
+                </h6>
+            </div>
+            <div class="card-body">
+                <!-- Status Update -->
+                <div class="mb-3">
+                    <label class="form-label small">Update Status</label>
+                    <div class="d-grid gap-2">
+                        <form asp-action="UpdateInterviewStatus" method="post" class="d-inline">
+                            <input type="hidden" name="interviewId" value="@Model.Id" />
+                            <input type="hidden" name="status" value="Completed" />
+                            <button type="submit" class="btn btn-success w-100 mb-2"
+                                    @(Model.Status == "Completed" ? "disabled" : "")>
+                                <i class="fas fa-check me-2"></i>Mark as Completed
+                            </button>
+                        </form>
+                        <form asp-action="UpdateInterviewStatus" method="post" class="d-inline">
+                            <input type="hidden" name="interviewId" value="@Model.Id" />
+                            <input type="hidden" name="status" value="Cancelled" />
+                            <button type="submit" class="btn btn-danger w-100"
+                                    onclick="return confirm('Are you sure you want to cancel this interview?')">
+                                <i class="fas fa-times me-2"></i>Cancel Interview
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Feedback Actions -->
+                @if (Model.Status == "Completed")
+                {
+                    <div class="border-top pt-3">
+                        <label class="form-label small">Feedback</label>
+                        <div class="d-grid gap-2">
+                            <a href="@Url.Action("SubmitFeedback", "CandidatePipeline", new { interviewId = Model.Id })"
+                               class="btn btn-primary w-100 mb-2">
+                                <i class="fas fa-comment me-2"></i>Submit Feedback
+                            </a>
+                            <a href="@Url.Action("InterviewFeedbackStatus", new { interviewId = Model.Id })"
+                               class="btn btn-outline-primary w-100">
+                                <i class="fas fa-chart-bar me-2"></i>View Feedback Status
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Interview Metrics -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-chart-bar me-2"></i>Interview Metrics
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="p-2 border rounded">
+                            <div class="h5 text-primary mb-1">@Model.InterviewDetails.Count</div>
+                            <small class="text-muted">Panel Size</small>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="p-2 border rounded">
+                            <div class="h5 text-success mb-1">@Model.InterviewDetails.Count(d => d.ConfirmedAttendance)</div>
+                            <small class="text-muted">Confirmed</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 border rounded">
+                            <div class="h5 text-info mb-1">@Model.InterviewFeedbacks.Count</div>
+                            <small class="text-muted">Feedbacks</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 border rounded">
+                            @{
+                                var daysUntil = (Model.ScheduledStart - DateTime.Now)?.Days ?? 0;
+                                var daysColor = daysUntil <= 1 ? "text-warning" : "text-success";
+                            }
+                            <div class="h5 @daysColor mb-1">@daysUntil</div>
+                            <small class="text-muted">Days Until</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-refresh page every minute for real-time updates
+        setInterval(function() {
+            window.location.reload();
+        }, 60000);
+    </script>
+}

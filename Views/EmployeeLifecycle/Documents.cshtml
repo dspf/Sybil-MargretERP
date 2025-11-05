@@ -1,0 +1,358 @@
+﻿@using Microsoft.AspNetCore.Html
+@model List<Sybil_MargretERP.Models.HRMS.EmployeeDocument>
+@{
+    ViewData["Title"] = "Employee Documents";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var employeeId = ViewBag.EmployeeId;
+    var documentTypes = ViewBag.DocumentTypes as SelectList;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })">Employee Details</a></li>
+                    <li class="breadcrumb-item active">Documents</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-folder me-2"></i>Employee Documents
+                    </h5>
+                    <div>
+                        <a href="@Url.Action("UploadDocument", new { employeeId = employeeId })" class="btn btn-primary btn-sm">
+                            <i class="fas fa-upload me-1"></i>Upload Document
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <!-- Documents Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center py-3">
+                                    <h4 class="text-primary mb-1">@Model.Count</h4>
+                                    <small class="text-muted">Total Documents</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center py-3">
+                                    <h4 class="text-success mb-1">@Model.Count(d => d.Status == DocumentStatus.Valid)</h4>
+                                    <small class="text-muted">Valid Documents</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center py-3">
+                                    <h4 class="text-warning mb-1">@Model.Count(d => d.Status == DocumentStatus.Expired)</h4>
+                                    <small class="text-muted">Expired Documents</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center py-3">
+                                    <h4 class="text-danger mb-1">@Model.Count(d => d.Status == DocumentStatus.inValid)</h4>
+                                    <small class="text-muted">Invalid Documents</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (!Model.Any())
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Documents Found</h5>
+                            <p class="text-muted">No documents have been uploaded for this employee.</p>
+                            <a href="@Url.Action("UploadDocument", new { employeeId = employeeId })" class="btn btn-primary">
+                                <i class="fas fa-upload me-1"></i>Upload First Document
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Document</th>
+                                        <th>Type</th>
+                                        <th>Status</th>
+                                        <th>Expiry Date</th>
+                                        <th>File Size</th>
+                                        <th>Uploaded</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var document in Model)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="document-icon me-3">
+                                                        <i class="fas @GetFileIcon(document.MimeType) fa-2x text-primary"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h6 class="mb-0">@document.OriginalFilename</h6>
+                                                        <small class="text-muted">@document.DocumentName</small>
+                                                        @if (!string.IsNullOrEmpty(document.Comments))
+                                                        {
+                                                            <div class="mt-1">
+                                                                <small class="text-muted"><i class="fas fa-comment me-1"></i>@document.Comments</small>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-secondary">@document.DocumentType?.Name</span>
+                                            </td>
+                                            <td>
+                                                @GetStatusBadge(document.Status)
+                                            </td>
+                                            <td>
+                                                @if (document.ExpiryDate.HasValue)
+                                                {
+                                                    if (document.ExpiryDate.Value < DateTime.Now)
+                                                    {
+                                                        <span class="text-danger"><i class="fas fa-exclamation-triangle me-1"></i>@document.ExpiryDate.Value.ToString("dd MMM yyyy")</span>
+                                                    }
+                                                    else if (document.ExpiryDate.Value < DateTime.Now.AddDays(30))
+                                                    {
+                                                        <span class="text-warning"><i class="fas fa-clock me-1"></i>@document.ExpiryDate.Value.ToString("dd MMM yyyy")</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-success">@document.ExpiryDate.Value.ToString("dd MMM yyyy")</span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="text-muted">@FormatFileSize(document.FileSizeBytes)</span>
+                                            </td>
+                                            <td>
+                                                <small class="text-muted">@document.CreatedAt.ToString("dd MMM yyyy")</small>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <a href="@document.StoragePath" target="_blank" class="btn btn-outline-primary" data-bs-toggle="tooltip" title="View Document">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <a href="@document.StoragePath" download class="btn btn-outline-secondary" data-bs-toggle="tooltip" title="Download">
+                                                        <i class="fas fa-download"></i>
+                                                    </a>
+                                                    <button type="button" class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#documentModal@(document.Id)" title="Details">
+                                                        <i class="fas fa-info-circle"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-danger" onclick="confirmDelete('@document.Id', '@document.OriginalFilename')" title="Delete">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+
+                                        <!-- Document Details Modal -->
+                                        <div class="modal fade" id="documentModal@(document.Id)" tabindex="-1" aria-hidden="true">
+                                            <div class="modal-dialog modal-lg">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Document Details</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="row g-3">
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Document Name</label>
+                                                                <p>@document.DocumentName</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Original Filename</label>
+                                                                <p>@document.OriginalFilename</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Document Type</label>
+                                                                <p>@document.DocumentType?.Name</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Status</label>
+                                                                <p>@GetStatusBadge(document.Status)</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">File Size</label>
+                                                                <p>@FormatFileSize(document.FileSizeBytes)</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">MIME Type</label>
+                                                                <p>@document.MimeType</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Upload Date</label>
+                                                                <p>@document.CreatedAt.ToString("dd MMM yyyy HH:mm")</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Expiry Date</label>
+                                                                <p>@(document.ExpiryDate?.ToString("dd MMM yyyy") ?? "-")</p>
+                                                            </div>
+                                                            @if (!string.IsNullOrEmpty(document.Comments))
+                                                            {
+                                                                <div class="col-12">
+                                                                    <label class="form-label fw-medium">Comments</label>
+                                                                    <p class="border rounded p-2 bg-light">@document.Comments</p>
+                                                                </div>
+                                                            }
+                                                            <div class="col-12">
+                                                                <label class="form-label fw-medium">Document Actions</label>
+                                                                <div class="d-flex gap-2">
+                                                                    <a href="@document.StoragePath" target="_blank" class="btn btn-outline-primary btn-sm">
+                                                                        <i class="fas fa-eye me-1"></i>View
+                                                                    </a>
+                                                                    <a href="@document.StoragePath" download class="btn btn-outline-secondary btn-sm">
+                                                                        <i class="fas fa-download me-1"></i>Download
+                                                                    </a>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+                <div class="card-footer">
+                    <a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Employee
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the document <strong id="deleteDocumentName"></strong>?</p>
+                <p class="text-muted small">This action will permanently remove the document from the system.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="post" style="display: inline;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Delete Document</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    private string GetFileIcon(string mimeType)
+    {
+        if (string.IsNullOrEmpty(mimeType)) return "fa-file";
+
+        return mimeType.ToLower() switch
+        {
+            var t when t.Contains("pdf") => "fa-file-pdf",
+            var t when t.Contains("word") || t.Contains("document") => "fa-file-word",
+            var t when t.Contains("excel") || t.Contains("spreadsheet") => "fa-file-excel",
+            var t when t.Contains("image") => "fa-file-image",
+            var t when t.Contains("zip") || t.Contains("compressed") => "fa-file-archive",
+            var t when t.Contains("text") => "fa-file-text",
+            _ => "fa-file"
+        };
+    }
+
+    private Microsoft.AspNetCore.Html.IHtmlContent GetStatusBadge(DocumentStatus status)
+    {
+        var badgeClass = status switch
+        {
+            DocumentStatus.Valid => "bg-success",
+            DocumentStatus.Expired => "bg-warning",
+            DocumentStatus.inValid => "bg-danger",
+            DocumentStatus.PendingReview => "bg-info",
+            _ => "bg-secondary"
+        };
+
+        var badgeText = status switch
+        {
+            DocumentStatus.Valid => "Valid",
+            DocumentStatus.Expired => "Expired",
+            DocumentStatus.inValid => "Invalid",
+            DocumentStatus.PendingReview => "Pending Review",
+            _ => status.ToString()
+        };
+
+        return new HtmlString($"<span class=\"badge {badgeClass}\">{badgeText}</span>");
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        int order = 0;
+        double len = bytes;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+}
+
+@section Scripts {
+    <script>
+        function confirmDelete(documentId, documentName) {
+            document.getElementById('deleteDocumentName').textContent = documentName;
+            document.getElementById('deleteForm').action = '@Url.Action("DeleteDocument", "EmployeeLifecycle")/' + documentId;
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        }
+
+        $(document).ready(function () {
+            // Auto-dismiss alerts after 5 seconds
+            setTimeout(function () {
+                $('.alert').alert('close');
+            }, 5000);
+
+            // Initialize tooltips
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+        });
+    </script>
+}

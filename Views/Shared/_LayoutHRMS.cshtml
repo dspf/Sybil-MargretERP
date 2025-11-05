@@ -1,0 +1,1114 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - HR Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 280px;
+            --sidebar-collapsed-width: 70px;
+            --header-height: 64px;
+            --primary-color: #1e40af;
+            --secondary-color: #dc2626;
+            --success-color: #059669;
+            --warning-color: #d97706;
+            --info-color: #0891b2;
+            --border-color: #e5e7eb;
+            --sidebar-bg: #1e293b;
+            --sidebar-hover: #334155;
+            --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            --hover-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f8fafc;
+            color: #374151;
+            line-height: 1.6;
+            transition: all 0.3s ease;
+        }
+
+        /* Header */
+        .hrms-header {
+            height: var(--header-height);
+            background: linear-gradient(135deg, #1e40af 0%, #3730a3 100%);
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            position: fixed;
+            top: 0;
+            right: 0;
+            left: var(--sidebar-width);
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--sidebar-bg);
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 1001;
+            transition: all 0.3s ease;
+            overflow-y: auto;
+        }
+
+            .sidebar.collapsed {
+                width: var(--sidebar-collapsed-width);
+            }
+
+        .sidebar-brand {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            padding: 0 1.5rem;
+            background: #1e293b;
+            border-bottom: 1px solid #374151;
+            color: #f9fafb;
+            font-weight: 700;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .sidebar-brand {
+            padding: 0 0.75rem;
+            justify-content: center;
+        }
+
+        .sidebar.collapsed .sidebar-brand-text {
+            display: none;
+        }
+
+        .sidebar-nav {
+            padding: 1rem 0;
+        }
+
+        .nav-section {
+            padding: 0.5rem 1.5rem;
+            color: #9ca3af;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: 1rem;
+            white-space: nowrap;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .nav-section {
+            padding: 0.5rem 0.75rem;
+            text-align: center;
+            font-size: 0.6rem;
+        }
+
+        .nav-link {
+            color: #d1d5db;
+            padding: 0.75rem 1.5rem;
+            margin: 0.125rem 0.75rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .nav-link {
+            padding: 0.75rem;
+            justify-content: center;
+            margin: 0.125rem 0.5rem;
+        }
+
+        .nav-link:hover {
+            color: #ffffff;
+            background: var(--sidebar-hover);
+            transform: translateX(4px);
+        }
+
+        .sidebar.collapsed .nav-link:hover {
+            transform: none;
+        }
+
+        .nav-link.active {
+            color: #ffffff;
+            background: var(--primary-color);
+            box-shadow: 0 4px 6px -1px rgba(30, 64, 175, 0.3);
+        }
+
+        .nav-link i {
+            width: 20px;
+            margin-right: 0.75rem;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .sidebar.collapsed .nav-link i {
+            margin-right: 0;
+        }
+
+        .nav-text {
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .nav-text {
+            display: none;
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 12px;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .nav-badge {
+            display: none;
+        }
+
+        /* Dropdown Navigation */
+        .nav-dropdown {
+            position: relative;
+        }
+
+        .nav-dropdown-toggle {
+            cursor: pointer;
+        }
+
+            .nav-dropdown-toggle::after {
+                content: '\f078';
+                font-family: 'Font Awesome 5 Free';
+                font-weight: 900;
+                border: none;
+                margin-left: auto;
+                transition: transform 0.3s ease;
+            }
+
+            .nav-dropdown-toggle[aria-expanded="true"]::after {
+                transform: rotate(180deg);
+            }
+
+        .sidebar.collapsed .nav-dropdown-toggle::after {
+            display: none;
+        }
+
+        .nav-dropdown-menu {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin: 0.25rem 0.75rem;
+            padding: 0.5rem 0;
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height 0.3s ease;
+        }
+
+        .nav-dropdown.show .nav-dropdown-menu {
+            max-height: 500px;
+        }
+
+        .sidebar.collapsed .nav-dropdown-menu {
+            position: absolute;
+            left: 100%;
+            top: 0;
+            width: 200px;
+            background: var(--sidebar-bg);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border-radius: 8px;
+            z-index: 1002;
+            margin: 0;
+            display: none;
+        }
+
+        .sidebar.collapsed .nav-dropdown:hover .nav-dropdown-menu {
+            display: block;
+        }
+
+        .nav-dropdown-link {
+            color: #d1d5db;
+            padding: 0.5rem 1.5rem 0.5rem 3rem;
+            display: block;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+        }
+
+            .nav-dropdown-link:hover {
+                color: #ffffff;
+                background: rgba(255, 255, 255, 0.1);
+            }
+
+            .nav-dropdown-link.active {
+                color: #ffffff;
+                background: var(--primary-color);
+            }
+
+        .sidebar.collapsed .nav-dropdown-link {
+            padding: 0.5rem 1rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            margin-top: var(--header-height);
+            padding: 2rem;
+            min-height: calc(100vh - var(--header-height));
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed ~ .hrms-header {
+            left: var(--sidebar-collapsed-width);
+        }
+
+        .sidebar.collapsed ~ .main-content {
+            margin-left: var(--sidebar-collapsed-width);
+        }
+
+        /* Cards */
+        .card {
+            border: none;
+            box-shadow: var(--card-shadow);
+            border-radius: 12px;
+            background: #ffffff;
+            transition: all 0.3s ease;
+            margin-bottom: 1.5rem;
+        }
+
+            .card:hover {
+                box-shadow: var(--hover-shadow);
+                transform: translateY(-2px);
+            }
+
+        .card-header {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #1f2937;
+        }
+
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        /* Tables */
+        .table {
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 0;
+        }
+
+            .table thead th {
+                background: #f8fafc;
+                border-bottom: 2px solid var(--border-color);
+                font-weight: 600;
+                color: #374151;
+                padding: 1rem 1.25rem;
+                font-size: 0.875rem;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+            }
+
+            .table tbody td {
+                padding: 1rem 1.25rem;
+                vertical-align: middle;
+                border-color: var(--border-color);
+            }
+
+        .table-hover tbody tr:hover {
+            background-color: #f8fafc;
+            transform: scale(1.01);
+            transition: all 0.2s ease;
+        }
+
+        /* Buttons */
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+            padding: 0.625rem 1.25rem;
+            transition: all 0.2s ease;
+            border: none;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+        }
+
+            .btn-primary:hover {
+                background: #1e3a8a;
+                transform: translateY(-1px);
+                box-shadow: 0 4px 6px -1px rgba(30, 64, 175, 0.3);
+            }
+
+        .btn-success {
+            background: var(--success-color);
+        }
+
+        .btn-warning {
+            background: var(--warning-color);
+        }
+
+        .btn-danger {
+            background: var(--secondary-color);
+        }
+
+        .btn-outline-primary {
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+            background: transparent;
+        }
+
+            .btn-outline-primary:hover {
+                background: var(--primary-color);
+                color: white;
+            }
+
+        /* Badges */
+        .badge {
+            font-weight: 600;
+            padding: 0.5em 0.75em;
+            font-size: 0.75em;
+            border-radius: 8px;
+        }
+
+        .badge-success {
+            background: var(--success-color);
+        }
+
+        .badge-warning {
+            background: var(--warning-color);
+        }
+
+        .badge-danger {
+            background: var(--secondary-color);
+        }
+
+        .badge-info {
+            background: var(--info-color);
+        }
+
+        .badge-secondary {
+            background: #6b7280;
+        }
+
+        /* User Info */
+        .user-info {
+            display: flex;
+            align-items: center;
+            color: white;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-right: 0.75rem;
+        }
+
+        /* Form Controls */
+        .form-control, .form-select {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            transition: all 0.2s ease;
+        }
+
+            .form-control:focus, .form-select:focus {
+                border-color: var(--primary-color);
+                box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
+            }
+
+        /* Modal */
+        .modal-content {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .modal-header {
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem;
+            background: #f8fafc;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .modal-footer {
+            border-top: 1px solid var(--border-color);
+            padding: 1.5rem;
+        }
+
+        /* Alerts */
+        .alert {
+            border: none;
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            box-shadow: var(--card-shadow);
+        }
+
+        /* Progress Bars */
+        .progress {
+            height: 8px;
+            border-radius: 4px;
+            background: #e5e7eb;
+        }
+
+        .progress-bar {
+            border-radius: 4px;
+        }
+
+        /* Stats Cards */
+        .stat-card {
+            text-align: center;
+            padding: 1.5rem;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #6b7280;
+            font-weight: 500;
+            text-transform: uppercase;
+            font-size: 0.875rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+                .sidebar.mobile-open {
+                    transform: translateX(0);
+                }
+
+            .hrms-header {
+                left: 0;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+            }
+        }
+
+        /* DataTables Customization */
+        .dataTables_wrapper {
+            margin-top: 1rem;
+        }
+
+        .dataTables_length select {
+            border-radius: 6px;
+            padding: 0.375rem 2rem 0.375rem 0.75rem;
+        }
+
+        .dataTables_filter input {
+            border-radius: 6px;
+            padding: 0.375rem 0.75rem;
+        }
+
+        /* Select2 Customization */
+        .select2-container--default .select2-selection--single {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            height: calc(2.25rem + 2px);
+            padding: 0.375rem 0.75rem;
+        }
+
+        /* Loading Spinner */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @@keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-users-cog me-3"></i>
+            <span class="sidebar-brand-text">HR Management System</span>
+        </div>
+        <div class="sidebar-nav">
+            <!-- Dashboard -->
+            <div class="nav-section">Dashboard</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"].ToString() == "Home" && ViewContext.RouteData.Values["action"].ToString() == "Index" ? "active" : "")"
+                       href="/">
+                        <i class="fas fa-home"></i>
+                        <span class="nav-text">Dashboard</span>
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Employee Lifecycle Management -->
+            <div class="nav-section">Employee Lifecycle</div>
+            <ul class="nav flex-column">
+                <li class="nav-item nav-dropdown">
+                    <a class="nav-link nav-dropdown-toggle" data-bs-toggle="collapse" href="#employeeLifecycleDropdown" role="button" aria-expanded="false">
+                        <i class="fas fa-user-tie"></i>
+                        <span class="nav-text">Employee Lifecycle</span>
+                    </a>
+                    <div class="nav-dropdown-menu collapse" id="employeeLifecycleDropdown">
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "Index" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="Index">
+                            All Employees
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "Create" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="Create">
+                            Add Employee
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "Details" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="Details">
+                            Employee Details
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "Edit" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="Edit">
+                            Edit Employee
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "Profile" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="Profile">
+                            Employee Profiles
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "EmergencyContacts" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="EmergencyContacts">
+                            Emergency Contacts
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "Documents" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="Documents">
+                            Employee Documents
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "Skills" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="Skills">
+                            Employee Skills
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "Education" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="Education">
+                            Employee Education
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "Onboarding" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="Onboarding">
+                            Employee Onboarding
+                            <span class="badge badge-primary ms-2">3</span>
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "Promotions" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="Promotions">
+                            Promotions
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "Transfers" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="Transfers">
+                            Transfers
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "EmployeeLifecycle" && ViewContext.RouteData.Values["action"].ToString() == "ExitManagement" ? "active" : "")"
+                           asp-controller="EmployeeLifecycle" asp-action="ExitManagement">
+                            Exit Management
+                        </a>
+                    </div>
+                </li>
+            </ul>
+
+            <!-- Expense Management -->
+            <div class="nav-section">Expense Management</div>
+            <ul class="nav flex-column">
+                <li class="nav-item nav-dropdown">
+                    <a class="nav-link nav-dropdown-toggle" data-bs-toggle="collapse" href="#expenseManagementDropdown" role="button" aria-expanded="false">
+                        <i class="fas fa-receipt"></i>
+                        <span class="nav-text">Expense Management</span>
+                    </a>
+                    <div class="nav-dropdown-menu collapse" id="expenseManagementDropdown">
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ExpenseManagement" && ViewContext.RouteData.Values["action"].ToString() == "Index" ? "active" : "")"
+                           asp-controller="ExpenseManagement" asp-action="Index">
+                            Expense Claims
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ExpenseManagement" && ViewContext.RouteData.Values["action"].ToString() == "Create" ? "active" : "")"
+                           asp-controller="ExpenseManagement" asp-action="Create">
+                            New Claim
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ExpenseManagement" && ViewContext.RouteData.Values["action"].ToString() == "Details" ? "active" : "")"
+                           asp-controller="ExpenseManagement" asp-action="Details">
+                            Claim Details
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ExpenseManagement" && ViewContext.RouteData.Values["action"].ToString() == "Edit" ? "active" : "")"
+                           asp-controller="ExpenseManagement" asp-action="Edit">
+                            Edit Claim
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ExpenseManagement" && ViewContext.RouteData.Values["action"].ToString() == "ExpenseItems" ? "active" : "")"
+                           asp-controller="ExpenseManagement" asp-action="ExpenseItems">
+                            Expense Items
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ExpenseManagement" && ViewContext.RouteData.Values["action"].ToString() == "AdvanceRequests" ? "active" : "")"
+                           asp-controller="ExpenseManagement" asp-action="AdvanceRequests">
+                            Advance Requests
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ExpenseManagement" && ViewContext.RouteData.Values["action"].ToString() == "Approvals" ? "active" : "")"
+                           asp-controller="ExpenseManagement" asp-action="Approvals">
+                            Expense Approvals
+                            <span class="badge badge-primary ms-2">5</span>
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ExpenseManagement" && ViewContext.RouteData.Values["action"].ToString() == "Analytics" ? "active" : "")"
+                           asp-controller="ExpenseManagement" asp-action="Analytics">
+                            Expense Analytics
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ExpenseManagement" && ViewContext.RouteData.Values["action"].ToString() == "ReviewApproval" ? "active" : "")"
+                           asp-controller="ExpenseManagement" asp-action="ReviewApproval">
+                            Review Approvals
+                        </a>
+                    </div>
+                </li>
+            </ul>
+
+            <!-- Leave Management -->
+            <div class="nav-section">Leave Management</div>
+            <ul class="nav flex-column">
+                <li class="nav-item nav-dropdown">
+                    <a class="nav-link nav-dropdown-toggle" data-bs-toggle="collapse" href="#leaveManagementDropdown" role="button" aria-expanded="false">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span class="nav-text">Leave Management</span>
+                    </a>
+                    <div class="nav-dropdown-menu collapse" id="leaveManagementDropdown">
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "LeaveApplications" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="LeaveApplications">
+                            Leave Applications
+                            <span class="badge badge-primary ms-2">8</span>
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "CreateLeaveApplication" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="CreateLeaveApplication">
+                            Apply Leave
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "MyLeaveApplications" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="MyLeaveApplications">
+                            My Leave
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "LeaveApplicationDetails" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="LeaveApplicationDetails">
+                            Leave Details
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "LeaveTypes" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="LeaveTypes">
+                            Leave Types
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "LeavePolicies" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="LeavePolicies">
+                            Leave Policies
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "LeaveAllocations" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="LeaveAllocations">
+                            Leave Allocations
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "EmployeeBalances" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="EmployeeBalances">
+                            Leave Balances
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "PendingApprovals" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="PendingApprovals">
+                            Leave Approvals
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "LeaveCalendar" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="LeaveCalendar">
+                            Leave Calendar
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "TeamLeaveView" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="TeamLeaveView">
+                            Team Leave View
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "Holidays" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="Holidays">
+                            Holidays
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "BlockPeriods" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="BlockPeriods">
+                            Block Periods
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "LeaveManagement" && ViewContext.RouteData.Values["action"].ToString() == "Analytics" ? "active" : "")"
+                           asp-controller="LeaveManagement" asp-action="Analytics">
+                            Leave Analytics
+                        </a>
+                    </div>
+                </li>
+            </ul>
+
+            <!-- Payroll Management -->
+            <div class="nav-section">Payroll Management</div>
+            <ul class="nav flex-column">
+                <li class="nav-item nav-dropdown">
+                    <a class="nav-link nav-dropdown-toggle" data-bs-toggle="collapse" href="#payrollManagementDropdown" role="button" aria-expanded="false">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                        <span class="nav-text">Payroll Management</span>
+                    </a>
+                    <div class="nav-dropdown-menu collapse" id="payrollManagementDropdown">
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "Payroll" && ViewContext.RouteData.Values["action"].ToString() == "FinalSettlements" ? "active" : "")"
+                           asp-controller="Payroll" asp-action="FinalSettlements">
+                            Final Settlements
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "Payroll" && ViewContext.RouteData.Values["action"].ToString() == "Reimbursements" ? "active" : "")"
+                           asp-controller="Payroll" asp-action="Reimbursements">
+                            Reimbursements
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "Payroll" && ViewContext.RouteData.Values["action"].ToString() == "DataExports" ? "active" : "")"
+                           asp-controller="Payroll" asp-action="DataExports">
+                            Data Exports
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "Payroll" && ViewContext.RouteData.Values["action"].ToString() == "PendingApprovals" ? "active" : "")"
+                           asp-controller="Payroll" asp-action="PendingApprovals">
+                            Payroll Approvals
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "Payroll" && ViewContext.RouteData.Values["action"].ToString() == "TaxReports" ? "active" : "")"
+                           asp-controller="Payroll" asp-action="TaxReports">
+                            Tax Reports
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "Payroll" && ViewContext.RouteData.Values["action"].ToString() == "SupportingDocuments" ? "active" : "")"
+                           asp-controller="Payroll" asp-action="SupportingDocuments">
+                            Supporting Documents
+                        </a>
+                    </div>
+                </li>
+            </ul>
+
+            <!-- Payroll Tax & Reports -->
+            <div class="nav-section">Payroll Tax & Reports</div>
+            <ul class="nav flex-column">
+                <li class="nav-item nav-dropdown">
+                    <a class="nav-link nav-dropdown-toggle" data-bs-toggle="collapse" href="#payrollTaxDropdown" role="button" aria-expanded="false">
+                        <i class="fas fa-percentage"></i>
+                        <span class="nav-text">Payroll Tax & Reports</span>
+                    </a>
+                    <div class="nav-dropdown-menu collapse" id="payrollTaxDropdown">
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "PayrollTax" && ViewContext.RouteData.Values["action"].ToString() == "ExitTaxation" ? "active" : "")"
+                           asp-controller="PayrollTax" asp-action="ExitTaxation">
+                            Exit Taxation
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "PayrollTax" && ViewContext.RouteData.Values["action"].ToString() == "VATReporting" ? "active" : "")"
+                           asp-controller="PayrollTax" asp-action="VATReporting">
+                            VAT Reporting
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "PayrollTax" && ViewContext.RouteData.Values["action"].ToString() == "ReimbursementVAT" ? "active" : "")"
+                           asp-controller="PayrollTax" asp-action="ReimbursementVAT">
+                            Reimbursement VAT
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "PayrollTax" && ViewContext.RouteData.Values["action"].ToString() == "TaxExports" ? "active" : "")"
+                           asp-controller="PayrollTax" asp-action="TaxExports">
+                            Tax Exports
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "PayrollTax" && ViewContext.RouteData.Values["action"].ToString() == "TaxApprovals" ? "active" : "")"
+                           asp-controller="PayrollTax" asp-action="TaxApprovals">
+                            Tax Approvals
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "PayrollTax" && ViewContext.RouteData.Values["action"].ToString() == "AuditTrail" ? "active" : "")"
+                           asp-controller="PayrollTax" asp-action="AuditTrail">
+                            Audit Trail
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "PayrollTax" && ViewContext.RouteData.Values["action"].ToString() == "SupportingEvidence" ? "active" : "")"
+                           asp-controller="PayrollTax" asp-action="SupportingEvidence">
+                            Supporting Evidence
+                        </a>
+                    </div>
+                </li>
+            </ul>
+
+            <!-- Shift & Attendance -->
+            <div class="nav-section">Shift & Attendance</div>
+            <ul class="nav flex-column">
+                <li class="nav-item nav-dropdown">
+                    <a class="nav-link nav-dropdown-toggle" data-bs-toggle="collapse" href="#shiftAttendanceDropdown" role="button" aria-expanded="false">
+                        <i class="fas fa-user-clock"></i>
+                        <span class="nav-text">Shift & Attendance</span>
+                    </a>
+                    <div class="nav-dropdown-menu collapse" id="shiftAttendanceDropdown">
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ShiftAttendance" && ViewContext.RouteData.Values["action"].ToString() == "AttendanceExceptions" ? "active" : "")"
+                           asp-controller="ShiftAttendance" asp-action="AttendanceExceptions">
+                            Attendance Exceptions
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ShiftAttendance" && ViewContext.RouteData.Values["action"].ToString() == "EmployeeShifts" ? "active" : "")"
+                           asp-controller="ShiftAttendance" asp-action="EmployeeShifts">
+                            Employee Shifts
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ShiftAttendance" && ViewContext.RouteData.Values["action"].ToString() == "ShiftCalendar" ? "active" : "")"
+                           asp-controller="ShiftAttendance" asp-action="ShiftCalendar">
+                            Shift Calendar
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ShiftAttendance" && ViewContext.RouteData.Values["action"].ToString() == "AttendanceApprovals" ? "active" : "")"
+                           asp-controller="ShiftAttendance" asp-action="AttendanceApprovals">
+                            Attendance Approvals
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ShiftAttendance" && ViewContext.RouteData.Values["action"].ToString() == "Analytics" ? "active" : "")"
+                           asp-controller="ShiftAttendance" asp-action="Analytics">
+                            Attendance Analytics
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ShiftAttendance" && ViewContext.RouteData.Values["action"].ToString() == "ExceptionTrends" ? "active" : "")"
+                           asp-controller="ShiftAttendance" asp-action="ExceptionTrends">
+                            Exception Trends
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ShiftAttendance" && ViewContext.RouteData.Values["action"].ToString() == "PendingReminders" ? "active" : "")"
+                           asp-controller="ShiftAttendance" asp-action="PendingReminders">
+                            Pending Reminders
+                        </a>
+                        <a class="nav-dropdown-link @(ViewContext.RouteData.Values["controller"].ToString() == "ShiftAttendance" && ViewContext.RouteData.Values["action"].ToString() == "ReminderLogs" ? "active" : "")"
+                           asp-controller="ShiftAttendance" asp-action="ReminderLogs">
+                            Reminder Logs
+                        </a>
+                    </div>
+                </li>
+            </ul>
+
+            <!-- Reports & Analytics -->
+            <div class="nav-section">Reports & Analytics</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" href="#">
+                        <i class="fas fa-chart-pie"></i>
+                        <span class="nav-text">HR Analytics</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">
+                        <i class="fas fa-file-excel"></i>
+                        <span class="nav-text">Export Reports</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#">
+                        <i class="fas fa-database"></i>
+                        <span class="nav-text">Data Management</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <nav class="hrms-header">
+        <div class="container-fluid h-100">
+            <div class="d-flex align-items-center justify-content-between h-100 px-3">
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-sm btn-light d-md-none me-3" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <button class="btn btn-sm btn-light me-3 d-none d-md-block" id="sidebarCollapse">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <h5 class="mb-0 text-white">
+                        <i class="fas @GetHeaderIcon() me-2"></i>@ViewData["Title"]
+                    </h5>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="user-info me-3">
+                        <div class="user-avatar">
+                            @User.Identity.Name.Substring(0, 1).ToUpper()
+                        </div>
+                        <div class="d-none d-md-block">
+                            <div class="fw-semibold">@User.Identity.Name</div>
+                            <small class="text-white-50">HR Manager</small>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <a href="/" class="btn btn-outline-light btn-sm me-2">
+                            <i class="fas fa-home me-1"></i>Dashboard
+                        </a>
+                        <form asp-area="Identity" asp-page="/Account/Logout" method="post">
+                            <button type="submit" class="btn-icon" title="Logout">
+                                <i class="fas fa-sign-out-alt"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Alert Messages -->
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["WarningMessage"] != null)
+        {
+            <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-triangle me-2"></i>@TempData["WarningMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        // Mobile sidebar toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.toggle('mobile-open');
+        });
+
+        // Desktop sidebar collapse/expand
+        document.getElementById('sidebarCollapse').addEventListener('click', function() {
+            const sidebar = document.querySelector('.sidebar');
+            const icon = this.querySelector('i');
+
+            sidebar.classList.toggle('collapsed');
+
+            if (sidebar.classList.contains('collapsed')) {
+                icon.classList.remove('fa-chevron-left');
+                icon.classList.add('fa-chevron-right');
+            } else {
+                icon.classList.remove('fa-chevron-right');
+                icon.classList.add('fa-chevron-left');
+            }
+
+            // Store sidebar state in localStorage
+            localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed'));
+        });
+
+        // Auto-dismiss alerts after 5 seconds
+        $(document).ready(function() {
+            setTimeout(function() {
+                $('.alert').alert('close');
+            }, 5000);
+
+            // Check for saved sidebar state
+            const sidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            if (sidebarCollapsed) {
+                document.querySelector('.sidebar').classList.add('collapsed');
+                document.querySelector('#sidebarCollapse i').classList.remove('fa-chevron-left');
+                document.querySelector('#sidebarCollapse i').classList.add('fa-chevron-right');
+            }
+
+            // Initialize DataTables
+            $('.table-datatable').DataTable({
+                "pageLength": 25,
+                "responsive": true,
+                "language": {
+                    "search": "Search:",
+                    "lengthMenu": "Show _MENU_ entries",
+                    "info": "Showing _START_ to _END_ of _TOTAL_ entries",
+                    "paginate": {
+                        "previous": "<i class='fas fa-chevron-left'></i>",
+                        "next": "<i class='fas fa-chevron-right'></i>"
+                    }
+                }
+            });
+
+            // Initialize Select2
+            $('.select2').select2({
+                theme: 'bootstrap-5',
+                width: '100%'
+            });
+
+            // Add active class to current page
+            $('.nav-link').each(function() {
+                if (this.href === window.location.href) {
+                    $(this).addClass('active');
+                    $(this).closest('.nav-item').addClass('active');
+                }
+            });
+
+            // Handle dropdown navigation
+            $('.nav-dropdown-toggle').on('click', function() {
+                const sidebar = document.querySelector('.sidebar');
+                if (!sidebar.classList.contains('collapsed')) {
+                    const target = $(this).attr('href');
+                    $(target).collapse('toggle');
+                }
+            });
+        });
+
+        // Loading state for buttons
+        $(document).on('click', '.btn-loading', function() {
+            var btn = $(this);
+            var originalText = btn.html();
+            btn.html('<span class="loading-spinner me-2"></span>Loading...').prop('disabled', true);
+
+            setTimeout(function() {
+                btn.html(originalText).prop('disabled', false);
+            }, 2000);
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+
+@functions {
+    public string GetHeaderIcon()
+    {
+        var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+        return controller switch
+        {
+            "EmployeeLifecycle" => "fas fa-user-tie",
+            "ExpenseManagement" when action == "Index" => "fas fa-receipt",
+            "ExpenseManagement" when action == "Create" => "fas fa-plus-circle",
+            "ExpenseManagement" when action == "AdvanceRequests" => "fas fa-hand-holding-usd",
+            "ExpenseManagement" when action == "Approvals" => "fas fa-tasks",
+            "ExpenseManagement" when action == "Analytics" => "fas fa-chart-bar",
+            "LeaveManagement" => "fas fa-calendar-alt",
+            "Payroll" => "fas fa-file-invoice-dollar",
+            "PayrollTax" => "fas fa-percentage",
+            "ShiftAttendance" => "fas fa-user-clock",
+            _ => "fas fa-cogs"
+        };
+    }
+}

@@ -1,0 +1,309 @@
+﻿@model Sybil_MargretERP.Models.HRMS.LeaveApplication
+@{
+    ViewData["Title"] = "Leave Application Details";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var approvalInstances = ViewBag.ApprovalInstances as List<Sybil_MargretERP.Models.HRMS.ApprovalInstance>;
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Leave Application Details</h5>
+                    <div>
+                        @if (Model.Status == LeaveStatus.InProgress)
+                        {
+                            <a asp-action="EditLeaveApplication" asp-route-id="@Model.Id" class="btn btn-primary btn-sm">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                        }
+                        <a asp-action="LeaveApplications" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Application Header -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-lg bg-primary rounded-circle text-white d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                                @Model.Employee?.FirstName?[0]@Model.Employee?.LastName?[0]
+                            </div>
+                            <div>
+                                <h4 class="mb-1">@Model.Employee?.FullName</h4>
+                                <p class="text-muted mb-0">@Model.Employee?.EmployeeNumber</p>
+                                <span class="badge
+                                    @(Model.Status == LeaveStatus.InProgress ? "bg-warning" :
+                                                                            Model.Status == LeaveStatus.Approved ? "bg-success" :
+                                                                            Model.Status == LeaveStatus.Rejected ? "bg-danger" : "bg-secondary")">
+                                    @Model.Status
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <h5 class="text-primary">@Model.ApplicationNumber</h5>
+                        <p class="text-muted">Applied on @Model.CreatedAt.ToString("dd MMM yyyy")</p>
+                    </div>
+                </div>
+
+                <!-- Leave Details -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="border-bottom pb-2">Leave Details</h6>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Leave Type</label>
+                            <p class="form-control-plaintext">
+                                <span class="badge bg-info">@Model.LeaveType?.Name</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Period</label>
+                            <p class="form-control-plaintext">
+                                @Model.StartDate.ToString("dd MMM yyyy") - @Model.EndDate.ToString("dd MMM yyyy")
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Total Days</label>
+                            <p class="form-control-plaintext fw-bold fs-5">
+                                @Model.TotalDays days
+                                @if (Model.IsHalfDay)
+                                {
+                                    <span class="badge bg-warning">Half Day (@Model.IsHalfDay)</span>
+                                }
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Information -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="border-bottom pb-2">Additional Information</h6>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Reason</label>
+                            <p class="form-control-plaintext">@Model.Reason</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Replacement Employee</label>
+                            <p class="form-control-plaintext">
+                                @if (Model.ReplacementEmployee != null)
+                                {
+                                    <span class="text-success">@Model.ReplacementEmployee.FullName</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">None assigned</span>
+                                }
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Contact Number</label>
+                            <p class="form-control-plaintext">@Model.Employee.EmployeeNumber</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Medical Certificate -->
+                @if (Model.MedicalCertificate != null)
+                {
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="border-bottom pb-2">Medical Certificate</h6>
+                            <div class="alert alert-info">
+                                <i class="fas fa-file-medical me-2"></i>
+                                Medical certificate attached:
+                                <a href="@Model.MedicalCertificate.StoragePath" target="_blank" class="fw-semibold">
+                                    @Model.MedicalCertificate.OriginalFilename
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Approval Timeline Sidebar -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">Approval Timeline</h6>
+            </div>
+            <div class="card-body">
+                @if (approvalInstances != null && approvalInstances.Any())
+                {
+                    <div class="timeline">
+                        @foreach (var approval in approvalInstances.OrderBy(a => a.CreatedAt))
+                        {
+                            <div class="timeline-item @(approval.status == Status.Approved ? "timeline-success" :
+                                                                                    approval.status == Status.Rejected ? "timeline-danger" : "timeline-warning")">
+                                <div class="timeline-marker"></div>
+                                <div class="timeline-content">
+                                    <h6 class="timeline-title">@approval.Approver?.FullName</h6>
+                                    <p class="timeline-time">
+                                        @if (approval.DecisionDate.HasValue)
+                                        {
+                                            @approval.DecisionDate.Value.ToString("dd MMM yyyy HH:mm")
+                                        }
+                                        else
+                                        {
+                                            <em>Pending</em>
+                                        }
+                                    </p>
+                                    <div class="timeline-description">
+                                        <span class="badge @(approval.status == Status.Approved ? "bg-success" :
+                                                                                                     approval.status == Status.Rejected ? "bg-danger" : "bg-warning")">
+                                            @approval.status
+                                        </span>
+                                        @if (!string.IsNullOrEmpty(approval.Comments))
+                                        {
+                                            <p class="mt-1 mb-0"><small>@approval.Comments</small></p>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-3">
+                        <i class="fas fa-clock fa-2x mb-2"></i>
+                        <p>No approval instances found</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Status History -->
+        @if (!string.IsNullOrEmpty(Model.StatusHistory))
+        {
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Status History</h6>
+                </div>
+                <div class="card-body">
+                    <div id="statusHistory">
+                        <!-- Status history will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .timeline {
+            position: relative;
+            padding-left: 20px;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .timeline-marker {
+            position: absolute;
+            left: -20px;
+            top: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+        }
+
+        .timeline-success .timeline-marker {
+            background-color: #198754;
+        }
+
+        .timeline-danger .timeline-marker {
+            background-color: #dc3545;
+        }
+
+        .timeline-warning .timeline-marker {
+            background-color: #ffc107;
+        }
+
+        .timeline-content {
+            padding-bottom: 10px;
+        }
+
+        .timeline-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .timeline-time {
+            font-size: 0.8rem;
+            color: #6c757d;
+            margin-bottom: 5px;
+        }
+
+        .timeline-description {
+            font-size: 0.85rem;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Parse and display status history
+            @if (!string.IsNullOrEmpty(Model.StatusHistory))
+            {
+                    <text>
+                    try {
+                        const statusHistory = @Html.Raw(Model.StatusHistory);
+                        if (statusHistory && statusHistory.length > 0) {
+                            let html = '';
+                            statusHistory.forEach(item => {
+                                html += `
+                                    <div class="d-flex justify-content-between align-items-center mb-2 p-2 border rounded">
+                                        <div>
+                                            <span class="badge ${getStatusBadgeClass(item.Status)}">${item.Status}</span>
+                                            <small class="text-muted ms-2">${new Date(item.Timestamp).toLocaleDateString()}</small>
+                                        </div>
+                                        <small class="text-muted">By: ${item.ChangedBy}</small>
+                                    </div>
+                                `;
+                            });
+                            $('#statusHistory').html(html);
+                        }
+                    } catch (e) {
+                        console.error('Error parsing status history:', e);
+                        $('#statusHistory').html('<p class="text-muted">Unable to load status history</p>');
+                    }
+
+                    function getStatusBadgeClass(status) {
+                        switch (status) {
+                            case 'Pending': return 'bg-warning';
+                            case 'Approved': return 'bg-success';
+                            case 'Rejected': return 'bg-danger';
+                            case 'Cancelled': return 'bg-secondary';
+                            default: return 'bg-info';
+                        }
+                    }
+                    </text>
+            }
+        });
+    </script>
+}

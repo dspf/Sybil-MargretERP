@@ -1,0 +1,379 @@
+﻿@using Sybil_MargretERP.Controllers.ATS.Interview_Coordination
+@model InterviewFeedbackStatusViewModel
+@{
+    ViewData["Title"] = "Interview Feedback Status";
+    Layout = "_ATSLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="fas fa-chart-bar me-2 text-primary"></i>Feedback Status
+    </h1>
+    <div>
+        <a href="@Url.Action("PendingFeedback")" class="btn btn-outline-secondary me-2">
+            <i class="fas fa-arrow-left me-2"></i>Back to Pending
+        </a>
+        <a href="@Url.Action("InterviewDetails", new { id = Model.Interview.Id })" class="btn btn-outline-primary">
+            <i class="fas fa-calendar-check me-2"></i>Interview Details
+        </a>
+    </div>
+</div>
+
+<!-- Interview Information -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h5 class="card-title text-gray-800 mb-1">@Model.Interview.JobApplicant?.FirstName @Model.Interview.JobApplicant?.LastName</h5>
+                <p class="text-muted small mb-0">
+                    <i class="fas fa-briefcase me-1"></i>@Model.Interview.JobApplicant?.JobOpening?.JobRequisition?.Title
+                    <span class="mx-2">•</span>
+                    <i class="fas fa-calendar me-1"></i>@Model.Interview.ScheduledStart?.ToString("MMMM dd, yyyy")
+                    <span class="mx-2">•</span>
+                    <i class="fas fa-layer-group me-1"></i>@Model.Interview.InterviewRound?.Name
+                </p>
+            </div>
+            <div class="col-md-4 text-end">
+                @{
+                    var completedCount = Model.FeedbackStatus.Count(fs => fs.HasSubmittedFeedback);
+                    var totalCount = Model.FeedbackStatus.Count;
+                    var completionRate = totalCount > 0 ? (completedCount * 100 / totalCount) : 0;
+                }
+                <span class="badge bg-primary me-2">@completedCount/@totalCount feedbacks</span>
+                <span class="badge bg-success">@completionRate% complete</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Feedback Progress -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-tasks me-2"></i>Feedback Progress
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Progress Overview -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="progress flex-grow-1 me-3" style="height: 12px;">
+                                <div class="progress-bar bg-success" role="progressbar"
+                                     style="width: @completionRate%"
+                                     aria-valuenow="@completionRate" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                            <span class="fw-bold text-gray-800">@completionRate%</span>
+                        </div>
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <div class="border rounded p-2">
+                                    <div class="h4 text-success mb-1">@completedCount</div>
+                                    <small class="text-muted">Submitted</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="border rounded p-2">
+                                    <div class="h4 text-warning mb-1">@(totalCount - completedCount)</div>
+                                    <small class="text-muted">Pending</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="border rounded p-2">
+                                    <div class="h4 text-primary mb-1">@totalCount</div>
+                                    <small class="text-muted">Total</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading mb-2">
+                                <i class="fas fa-info-circle me-2"></i>Feedback Guidelines
+                            </h6>
+                            <ul class="list-unstyled small mb-0">
+                                <li><i class="fas fa-clock me-2"></i>Feedback due within 48 hours</li>
+                                <li><i class="fas fa-shield-alt me-2"></i>Use structured scoring</li>
+                                <li><i class="fas fa-balance-scale me-2"></i>Focus on job-relevant criteria</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feedback Status by Interviewer -->
+                <h6 class="text-gray-800 mb-3">Feedback Status by Panel Member</h6>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Interviewer</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Submitted</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var status in Model.FeedbackStatus)
+                            {
+                                var statusColor = status.HasSubmittedFeedback ? "text-success" : "text-warning";
+                                var statusIcon = status.HasSubmittedFeedback ? "fa-check-circle" : "fa-clock";
+                                var statusText = status.HasSubmittedFeedback ? "Submitted" : "Pending";
+                                var roleColor = status.InterviewerRole == "EE Observer" ? "bg-success" :
+                                status.InterviewerRole == "Hiring Manager" ? "bg-primary" : "bg-secondary";
+
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center me-3"
+                                                 style="width: 40px; height: 40px;">
+                                                <span class="text-primary fw-bold small">@status.InterviewerId</span>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-0 text-gray-800">Interviewer @status.InterviewerId</h6>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge @roleColor">@status.InterviewerRole</span>
+                                    </td>
+                                    <td>
+                                        <span class="@statusColor">
+                                            <i class="fas @statusIcon me-1"></i>@statusText
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if (status.SubmittedAt.HasValue)
+                                        {
+                                            <small class="text-muted">@status.SubmittedAt.Value.ToString("MMM dd, yyyy HH:mm")</small>
+                                        }
+                                        else
+                                        {
+                                            <small class="text-muted">-</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-2">
+                                            @if (!status.HasSubmittedFeedback)
+                                            {
+                                                <!-- Send Reminder -->
+                                                <form asp-action="SendFeedbackReminder" method="post" class="d-inline">
+                                                    <input type="hidden" name="interviewId" value="@Model.Interview.Id" />
+                                                    <input type="hidden" name="interviewerId" value="@status.InterviewerId" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-warning"
+                                                            data-bs-toggle="tooltip" title="Send Reminder">
+                                                        <i class="fas fa-bell"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <!-- View Feedback -->
+                                                <a href="#" class="btn btn-sm btn-outline-primary"
+                                                   data-bs-toggle="tooltip" title="View Feedback">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                            }
+
+                                            <!-- Submit Feedback Link -->
+                                            <a href="@Url.Action("SubmitFeedback", "CandidatePipeline", new { interviewId = Model.Interview.Id })"
+                                               class="btn btn-sm btn-outline-info"
+                                               data-bs-toggle="tooltip" title="Submit Feedback">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions & Statistics -->
+    <div class="col-lg-4">
+        <!-- Quick Actions -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-bolt me-2"></i>Quick Actions
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <!-- Send Bulk Reminders -->
+                    <button type="button" class="btn btn-outline-warning mb-2" id="sendBulkReminders">
+                        <i class="fas fa-bell me-2"></i>Remind All Pending
+                    </button>
+
+                    <!-- View Feedback Summary -->
+                    @if (Model.FeedbackStatus.Any(fs => fs.HasSubmittedFeedback))
+                    {
+                        <a href="@Url.Action("FeedbackSummary", new { interviewId = Model.Interview.Id })"
+                           class="btn btn-outline-primary mb-2">
+                            <i class="fas fa-file-alt me-2"></i>View Feedback Summary
+                        </a>
+                    }
+
+                    <!-- Submit Your Feedback -->
+                    <a href="@Url.Action("SubmitFeedback", "CandidatePipeline", new { interviewId = Model.Interview.Id })"
+                       class="btn btn-primary">
+                        <i class="fas fa-edit me-2"></i>Submit Your Feedback
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback Statistics -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-chart-pie me-2"></i>Feedback Statistics
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="p-2 border rounded">
+                            <div class="h4 text-success mb-1">@completedCount</div>
+                            <small class="text-muted">Submitted</small>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="p-2 border rounded">
+                            <div class="h4 text-warning mb-1">@(totalCount - completedCount)</div>
+                            <small class="text-muted">Pending</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 border rounded">
+                            @{
+                                var daysSince = (DateTime.UtcNow - Model.Interview.ScheduledStart.GetValueOrDefault()).Days;
+                                var daysColor = daysSince > 3 ? "text-danger" : "text-success";
+                            }
+                            <div class="h4 @daysColor mb-1">@daysSince</div>
+                            <small class="text-muted">Days Since</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 border rounded">
+                            <div class="h4 text-info mb-1">@completionRate%</div>
+                            <small class="text-muted">Completion</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback Timeline -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-history me-2"></i>Timeline
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    <div class="timeline-item completed">
+                        <div class="timeline-marker bg-success"></div>
+                        <div class="timeline-content">
+                            <small class="text-muted">Interview Completed</small>
+                            <p class="mb-0 small">@Model.Interview.ScheduledStart?.ToString("MMM dd, yyyy")</p>
+                        </div>
+                    </div>
+                    @foreach (var feedback in Model.Interview.InterviewFeedbacks.OrderBy(f => f.SubmittedAt).Take(3))
+                    {
+                        <div class="timeline-item completed">
+                            <div class="timeline-marker bg-primary"></div>
+                            <div class="timeline-content">
+                                <small class="text-muted">Feedback Submitted</small>
+                                <p class="mb-0 small">@feedback.SubmittedAt.ToString("MMM dd, HH:mm")</p>
+                            </div>
+                        </div>
+                    }
+                    @if (completedCount < totalCount)
+                    {
+                        <div class="timeline-item active">
+                            <div class="timeline-marker bg-warning"></div>
+                            <div class="timeline-content">
+                                <small class="text-muted">Awaiting @(totalCount - completedCount) more</small>
+                                <p class="mb-0 small">In progress</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Reminders Modal -->
+<div class="modal fade" id="bulkRemindersModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-bell me-2"></i>Send Reminders to All Pending
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Send reminder emails to all panel members who haven't submitted feedback:</p>
+                <ul class="list-group mb-3">
+                    @foreach (var status in Model.FeedbackStatus.Where(fs => !fs.HasSubmittedFeedback))
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Interviewer @status.InterviewerId
+                            <span class="badge bg-warning">Pending</span>
+                        </li>
+                    }
+                </ul>
+                <div class="form-group">
+                    <label class="form-label">Custom Message (Optional)</label>
+                    <textarea class="form-control" rows="3" placeholder="Add a custom message to the reminders..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" id="confirmBulkReminders">
+                    <i class="fas fa-paper-plane me-2"></i>Send Reminders
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Initialize tooltips
+        $(function () {
+            $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+
+        // Bulk Reminders Modal
+        document.getElementById('sendBulkReminders').addEventListener('click', function() {
+            const pendingCount = @(Model.FeedbackStatus.Count(fs => !fs.HasSubmittedFeedback));
+            if (pendingCount > 0) {
+                $('#bulkRemindersModal').modal('show');
+            } else {
+                alert('All panel members have already submitted their feedback.');
+            }
+        });
+
+        // Confirm bulk reminders
+        document.getElementById('confirmBulkReminders').addEventListener('click', function() {
+            // In a real application, this would call an API to send emails
+            alert('Reminders sent successfully to all pending panel members!');
+            $('#bulkRemindersModal').modal('hide');
+        });
+
+        // Auto-refresh every 2 minutes for real-time updates
+        setInterval(function() {
+            window.location.reload();
+        }, 120000);
+    </script>
+}

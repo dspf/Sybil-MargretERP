@@ -1,0 +1,187 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model Sybil_MargretERP.Controllers.ATS.Skills_Assessment.SkillsAnalyticsViewModel
+@{
+    ViewData["Title"] = "Skills Analytics Dashboard";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-6">
+    <div>
+        <h1 class="h3 mb-2 text-gray-800">Skills Analytics Dashboard</h1>
+        <p class="text-muted">Organization-wide skills performance and gap analysis</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="AssessmentAuditTrail" class="btn btn-outline-secondary">
+            <i class="fas fa-history me-2"></i>Audit Trail
+        </a>
+        <a asp-action="RetentionManagement" class="btn btn-outline-secondary">
+            <i class="fas fa-database me-2"></i>Data Retention
+        </a>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <i class="fas fa-clipboard-check fa-2x text-primary mb-3"></i>
+                <div class="fw-bold fs-3 text-primary">@Model.TotalAssessments.ToString("N0")</div>
+                <small class="text-muted">Total Assessments</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <i class="fas fa-comments fa-2x text-success mb-3"></i>
+                <div class="fw-bold fs-3 text-success">@Model.TotalFeedbackSessions.ToString("N0")</div>
+                <small class="text-muted">Feedback Sessions</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <i class="fas fa-chart-line fa-2x text-info mb-3"></i>
+                <div class="fw-bold fs-3 text-info">@Model.AverageOverallScore.ToString("F1")</div>
+                <small class="text-muted">Average Overall Score</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <i class="fas fa-users fa-2x text-warning mb-3"></i>
+                <div class="fw-bold fs-3 text-warning">@(Model.TotalFeedbackSessions > 0 ? (Model.TotalAssessments / Model.TotalFeedbackSessions).ToString("F1") : "0")</div>
+                <small class="text-muted">Avg Assessments per Session</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <!-- Top Performing Skills -->
+        <div class="card h-100">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-trophy me-2 text-success"></i>Top Performing Skills
+                </h6>
+            </div>
+            <div class="card-body">
+                @if (Model.TopPerformingSkills.Any())
+                {
+                    foreach (var skill in Model.TopPerformingSkills)
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-3 p-3 border rounded">
+                            <div>
+                                <div class="fw-semibold">@skill.SkillName</div>
+                                <small class="text-muted">@skill.AssessmentCount assessment(s)</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-success fs-5">@skill.AverageScore.ToString("F1")</div>
+                                <small class="text-muted">Average Score</small>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-trophy fa-2x text-muted opacity-25 mb-3"></i>
+                        <p class="text-muted mb-0">No skill performance data available</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <!-- Skill Gap Analysis -->
+        <div class="card h-100">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-exclamation-triangle me-2 text-danger"></i>Skill Gap Analysis
+                </h6>
+            </div>
+            <div class="card-body">
+                @if (Model.SkillGapAnalysis.Any())
+                {
+                    foreach (var gap in Model.SkillGapAnalysis)
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-3 p-3 border rounded">
+                            <div>
+                                <div class="fw-semibold">@gap.SkillName</div>
+                                <small class="text-muted">@gap.GapCount instance(s) below threshold</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-danger fs-5">@gap.AverageScore.ToString("F1")</div>
+                                <small class="text-muted">Avg Score vs @gap.Threshold</small>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-check-circle fa-2x text-success opacity-25 mb-3"></i>
+                        <p class="text-muted mb-0">No significant skill gaps identified</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Performance Distribution -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-chart-pie me-2"></i>Performance Distribution
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="row text-center">
+            <div class="col-md-2">
+                <div class="border rounded p-3">
+                    <div class="fw-bold fs-4 text-success">@(GetPercentage(Model.TotalAssessments, Model.TopPerformingSkills.Sum(s => s.AssessmentCount)))%</div>
+                    <small class="text-muted">Excellent (80-100)</small>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="border rounded p-3">
+                    <div class="fw-bold fs-4 text-info">@(GetPercentage(Model.TotalAssessments, Model.SkillGapAnalysis.Where(s => s.AverageScore >= 70).Sum(s => s.GapCount)))%</div>
+                    <small class="text-muted">Good (70-79)</small>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="border rounded p-3">
+                    <div class="fw-bold fs-4 text-warning">@(GetPercentage(Model.TotalAssessments, Model.SkillGapAnalysis.Where(s => s.AverageScore >= 60 && s.AverageScore < 70).Sum(s => s.GapCount)))%</div>
+                    <small class="text-muted">Average (60-69)</small>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="border rounded p-3">
+                    <div class="fw-bold fs-4 text-danger">@(GetPercentage(Model.TotalAssessments, Model.SkillGapAnalysis.Where(s => s.AverageScore < 60).Sum(s => s.GapCount)))%</div>
+                    <small class="text-muted">Needs Work (&lt;60)</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded p-3 bg-light">
+                    <div class="fw-bold text-dark">Training Recommendations</div>
+                    <small class="text-muted">
+                        Focus on: @string.Join(", ", Model.SkillGapAnalysis.Take(3).Select(g => g.SkillName))
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    public string GetPercentage(int total, int count)
+    {
+        return total > 0 ? ((count * 100) / total).ToString("F0") : "0";
+    }
+}

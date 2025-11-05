@@ -1,0 +1,296 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model IEnumerable<InterviewFeedback>
+@{
+    ViewData["Title"] = "Assessment Dashboard";
+    Layout = "_ATSLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Candidate Assessment Dashboard</h1>
+    <div>
+        <a href="@Url.Action("InterviewManagement")" class="btn btn-outline-secondary">
+            <i class="fas fa-calendar-alt me-2"></i>Interview Management
+        </a>
+    </div>
+</div>
+
+<!-- Assessment Statistics -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Assessments</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count()</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clipboard-list fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Avg. Score</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @{
+                                var avgScore = Model.Any() ? Model.Where(f => f.OverallScore.HasValue).Average(f => f.OverallScore.Value) : 0;
+                            }
+                            @avgScore.ToString("0.0")/5
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-star fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Strong Recommendations</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(f => f.Recommendation == "Strong Yes")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-thumbs-up fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 text-gray-800">
+            <i class="fas fa-chart-bar me-2"></i>Recent Candidate Assessments
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="border-0">Candidate</th>
+                            <th class="border-0">Position</th>
+                            <th class="border-0">Interview Round</th>
+                            <th class="border-0 text-center">Overall Score</th>
+                            <th class="border-0">Recommendation</th>
+                            <th class="border-0">Assessed By</th>
+                            <th class="border-0">Date</th>
+                            <th class="border-0 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var feedback in Model)
+                        {
+                            var scoreColor = feedback.OverallScore >= 4 ? "text-success" :
+                            feedback.OverallScore >= 3 ? "text-warning" : "text-danger";
+                            var recommendationColor = feedback.Recommendation == "Strong Yes" ? "bg-success" :
+                            feedback.Recommendation == "Yes" ? "bg-primary" :
+                            feedback.Recommendation == "No" ? "bg-warning" : "bg-danger";
+
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center me-3"
+                                             style="width: 40px; height: 40px;">
+                                            <span class="text-primary fw-bold small">
+                                                @feedback.Interview?.JobApplicant?.FirstName[0]@feedback.Interview?.JobApplicant?.LastName[0]
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0 text-gray-800">@feedback.Interview?.JobApplicant?.FirstName @feedback.Interview?.JobApplicant?.LastName</h6>
+                                            <small class="text-muted">@feedback.Interview?.JobApplicant?.Email</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="text-gray-800">@feedback.Interview?.JobApplicant?.JobOpening?.JobRequisition?.Title</div>
+                                    <small class="text-muted">@feedback.Interview?.JobApplicant?.JobOpening?.JobRequisition?.StaffingPlanDetail?.Department</small>
+                                </td>
+                                <td>
+                                    <span class="fw-semibold text-gray-800">@feedback.Interview?.InterviewRound?.Name</span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="@scoreColor fw-bold h5 mb-0">
+                                        @feedback.OverallScore?.ToString("0.0")
+                                    </div>
+                                    <small class="text-muted">/ 5.0</small>
+                                </td>
+                                <td>
+                                    <span class="badge @recommendationColor">
+                                        @feedback.Recommendation
+                                    </span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">@feedback.InterviewerId</small>
+                                </td>
+                                <td>
+                                    <small class="text-muted">@feedback.SubmittedAt.ToString("MMM dd, yyyy")</small>
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <!-- View Full Assessment -->
+                                        <a href="#" class="btn btn-sm btn-outline-primary"
+                                           data-bs-toggle="tooltip" title="View Full Assessment">
+                                            <i class="fas fa-file-alt"></i>
+                                        </a>
+
+                                        <!-- Make Hiring Decision -->
+                                        @if (feedback.Recommendation == "Strong Yes" || feedback.Recommendation == "Yes")
+                                        {
+                                            <form asp-action="MakeHiringDecision" method="post" class="d-inline">
+                                                <input type="hidden" name="applicantId" value="@feedback.Interview?.JobApplicantId" />
+                                                <input type="hidden" name="decision" value="Approve" />
+                                                <button type="submit" class="btn btn-sm btn-outline-success"
+                                                        data-bs-toggle="tooltip" title="Approve for Offer">
+                                                    <i class="fas fa-check"></i>
+                                                </button>
+                                            </form>
+                                        }
+
+                                        <form asp-action="MakeHiringDecision" method="post" class="d-inline">
+                                            <input type="hidden" name="applicantId" value="@feedback.Interview?.JobApplicantId" />
+                                            <input type="hidden" name="decision" value="Reject" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                    data-bs-toggle="tooltip" title="Reject Candidate">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-clipboard-list fa-3x text-gray-300 mb-3"></i>
+                <h5 class="text-gray-500">No Assessments Available</h5>
+                <p class="text-muted">Interview feedback will appear here once submitted.</p>
+                <a href="@Url.Action("InterviewManagement")" class="btn btn-primary mt-2">
+                    <i class="fas fa-calendar-alt me-2"></i>Go to Interviews
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Score Distribution Chart -->
+@if (Model.Any(f => f.OverallScore.HasValue))
+{
+    <div class="row mt-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h6 class="card-title mb-0 text-gray-800">
+                        <i class="fas fa-chart-pie me-2"></i>Recommendation Distribution
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="recommendationChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h6 class="card-title mb-0 text-gray-800">
+                        <i class="fas fa-chart-line me-2"></i>Score Distribution
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="scoreChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Initialize tooltips
+        $(function () {
+            $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+
+        // Charts
+        @if (Model.Any(f => f.OverallScore.HasValue))
+        {
+                <text>
+                // Recommendation Distribution Chart
+                const recCtx = document.getElementById('recommendationChart').getContext('2d');
+                const recChart = new Chart(recCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Strong Yes', 'Yes', 'No', 'Strong No'],
+                        datasets: [{
+                            data: [
+                                @Model.Count(f => f.Recommendation == "Strong Yes"),
+                                @Model.Count(f => f.Recommendation == "Yes"),
+                                @Model.Count(f => f.Recommendation == "No"),
+                                @Model.Count(f => f.Recommendation == "Strong No")
+                            ],
+                            backgroundColor: ['#28a745', '#007bff', '#ffc107', '#dc3545']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+
+                // Score Distribution Chart
+                const scoreCtx = document.getElementById('scoreChart').getContext('2d');
+                const scoreChart = new Chart(scoreCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['1-2', '2-3', '3-4', '4-5'],
+                        datasets: [{
+                            label: 'Number of Candidates',
+                            data: [
+                                @Model.Count(f => f.OverallScore >= 1 && f.OverallScore < 2),
+                                @Model.Count(f => f.OverallScore >= 2 && f.OverallScore < 3),
+                                @Model.Count(f => f.OverallScore >= 3 && f.OverallScore < 4),
+                                @Model.Count(f => f.OverallScore >= 4 && f.OverallScore <= 5)
+                            ],
+                            backgroundColor: '#3b82f6'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            }
+                        }
+                    }
+                });
+                </text>
+        }
+    </script>
+}

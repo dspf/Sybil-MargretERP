@@ -1,0 +1,156 @@
+﻿@model Sybil_MargretERP.Models.HRMS.LeaveType
+
+@{
+    ViewData["Title"] = "Edit Leave Type";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Edit Leave Type</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="EditLeaveType" id="editLeaveTypeForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="Code" class="form-label">Code *</label>
+                                <input asp-for="Code" class="form-control" />
+                                <span asp-validation-for="Code" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="Name" class="form-label">Name *</label>
+                                <input asp-for="Name" class="form-control" />
+                                <span asp-validation-for="Name" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label asp-for="MaxConsecutiveDays" class="form-label">Max Consecutive Days</label>
+                                <input asp-for="MaxConsecutiveDays" type="number" class="form-control" min="0" />
+                                <span asp-validation-for="MaxConsecutiveDays" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label asp-for="MaxDaysPerYear" class="form-label">Max Days Per Year</label>
+                                <input asp-for="MaxDaysPerYear" type="number" class="form-control" min="0" />
+                                <span asp-validation-for="MaxDaysPerYear" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label asp-for="AdvanceNoticeDays" class="form-label">Advance Notice (Days)</label>
+                                <input asp-for="AdvanceNoticeDays" type="number" class="form-control" min="0" />
+                                <span asp-validation-for="AdvanceNoticeDays" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <div class="form-check form-switch">
+                                    <input asp-for="IsGenderSpecific" class="form-check-input" type="checkbox" />
+                                    <label asp-for="IsGenderSpecific" class="form-check-label">Gender Specific</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <div class="form-check form-switch">
+                                    <input asp-for="IsDocumentationRequired" class="form-check-input" type="checkbox" />
+                                    <label asp-for="IsDocumentationRequired" class="form-check-label">Documentation Required</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="GenderSpecific" class="form-label">Applicable Gender</label>
+                                <select asp-for="GenderSpecific" class="form-select">
+                                    <option value="">Select Gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <span asp-validation-for="GenderSpecific" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="DocumentationThreshold" class="form-label">Documentation Threshold (Days)</label>
+                                <input asp-for="DocumentationThreshold" type="number" class="form-control" min="0" />
+                                <span asp-validation-for="DocumentationThreshold" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CarryForwardPolicy" class="form-label">Carry Forward Policy</label>
+                        <textarea asp-for="CarryForwardPolicy" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="CarryForwardPolicy" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                            <label asp-for="IsActive" class="form-check-label">Active</label>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="LeaveTypes" class="btn btn-secondary">Back to List</a>
+                        <button type="submit" class="btn btn-primary">Update Leave Type</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        $(document).ready(function () {
+            // Toggle gender field based on gender specific checkbox
+            $('#IsGenderSpecific').change(function () {
+                if ($(this).is(':checked')) {
+                    $('#ApplicableGender').closest('.mb-3').show();
+                } else {
+                    $('#ApplicableGender').closest('.mb-3').hide();
+                }
+            }).trigger('change');
+
+            // Toggle documentation threshold based on documentation required checkbox
+            $('#IsDocumentationRequired').change(function () {
+                if ($(this).is(':checked')) {
+                    $('#DocumentationThreshold').closest('.mb-3').show();
+                } else {
+                    $('#DocumentationThreshold').closest('.mb-3').hide();
+                }
+            }).trigger('change');
+        });
+    </script>
+}

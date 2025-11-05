@@ -1,0 +1,435 @@
+﻿@model Sybil_MargretERP.Controllers.HRMS.ExpenseManagement.ExpenseAnalyticsViewModel
+
+@{
+    ViewData["Title"] = "Expense Analytics & Reporting";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Expense Analytics & Reporting</h3>
+                <div class="card-tools">
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-default btn-sm" id="daterange-btn">
+                            <i class="far fa-calendar-alt"></i> Date Range
+                            <i class="fas fa-caret-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row">
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-info">
+            <div class="inner">
+                <h3>@Model.TotalClaims.ToString("N0")</h3>
+                <p>Total Claims</p>
+            </div>
+            <div class="icon">
+                <i class="fas fa-file-invoice-dollar"></i>
+            </div>
+            <a href="@Url.Action("Index")" class="small-box-footer">View All <i class="fas fa-arrow-circle-right"></i></a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-success">
+            <div class="inner">
+                <h3>R @Model.TotalAmount.ToString("N2")</h3>
+                <p>Total Amount</p>
+            </div>
+            <div class="icon">
+                <i class="fas fa-money-bill-wave"></i>
+            </div>
+            <a href="@Url.Action("Index")" class="small-box-footer">View Details <i class="fas fa-arrow-circle-right"></i></a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-warning">
+            <div class="inner">
+                <h3>@Model.PendingApprovals.ToString("N0")</h3>
+                <p>Pending Approvals</p>
+            </div>
+            <div class="icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <a href="@Url.Action("Approvals")" class="small-box-footer">Review <i class="fas fa-arrow-circle-right"></i></a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-secondary">
+            <div class="inner">
+                <h3>@Model.AverageProcessingTime.ToString("F1")</h3>
+                <p>Avg Processing (Hours)</p>
+            </div>
+            <div class="icon">
+                <i class="fas fa-tachometer-alt"></i>
+            </div>
+            <a href="#" class="small-box-footer">More Info <i class="fas fa-arrow-circle-right"></i></a>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row">
+    <!-- Category Spending Chart -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Spending by Category</h3>
+            </div>
+            <div class="card-body">
+                <div class="chart">
+                    <canvas id="categorySpendingChart" style="min-height: 250px; height: 250px; max-height: 250px; max-width: 100%;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Trends Chart -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Monthly Spending Trends</h3>
+            </div>
+            <div class="card-body">
+                <div class="chart">
+                    <canvas id="monthlyTrendsChart" style="min-height: 250px; height: 250px; max-height: 250px; max-width: 100%;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Data Tables -->
+<div class="row">
+    <!-- Category Spending Table -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Category Spending Details</h3>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Number of Claims</th>
+                                <th>Total Amount</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var category in Model.CategorySpending.OrderByDescending(c => c.Amount))
+                            {
+                                var percentage = (category.Amount / Model.TotalAmount) * 100;
+                                <tr>
+                                    <td>@category.Category</td>
+                                    <td>@category.Count.ToString("N0")</td>
+                                    <td>R @category.Amount.ToString("N2")</td>
+                                    <td>
+                                        <div class="progress progress-xs">
+                                            <div class="progress-bar bg-success" style="width: @percentage.ToString("F1")%"></div>
+                                        </div>
+                                        <span class="badge bg-success">@percentage.ToString("F1")%</span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Trends Table -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Monthly Trends Details</h3>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Period</th>
+                                <th>Number of Claims</th>
+                                <th>Total Amount</th>
+                                <th>Trend</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var trend in Model.MonthlyTrends)
+                            {
+                                var monthName = new DateTime(trend.Year, trend.Month, 1).ToString("MMM yyyy");
+                                <tr>
+                                    <td>@monthName</td>
+                                    <td>@trend.Count.ToString("N0")</td>
+                                    <td>R @trend.Amount.ToString("N2")</td>
+                                    <td>
+                                        @{
+                                            var previousTrend = Model.MonthlyTrends.FirstOrDefault(m => m.Year == trend.Year && m.Month == trend.Month - 1);
+                                            if (previousTrend != null && previousTrend.Amount > 0)
+                                            {
+                                                var change = ((trend.Amount - previousTrend.Amount) / previousTrend.Amount) * 100;
+                                                var trendClass = change >= 0 ? "text-success" : "text-danger";
+                                                var trendIcon = change >= 0 ? "fa-arrow-up" : "fa-arrow-down";
+                                                <span class="@trendClass">
+                                                    <i class="fas @trendIcon"></i> @Math.Abs(change).ToString("F1")%
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">N/A</span>
+                                            }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Additional Analytics -->
+<div class="row">
+    <!-- Status Distribution -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Claim Status Distribution</h3>
+            </div>
+            <div class="card-body">
+                <canvas id="statusDistributionChart" style="min-height: 200px; height: 200px; max-height: 200px; max-width: 100%;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Employees -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Top Employees by Spending</h3>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Amount</th>
+                                <th>Claims</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @* This would be populated by additional data from controller *@
+                            <tr>
+                                <td colspan="3" class="text-center text-muted">
+                                    <i class="fas fa-chart-bar fa-2x mb-2"></i><br>
+                                    Employee spending data<br>
+                                    <small>Would show top 5 employees</small>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Processing Time -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Processing Time Analysis</h3>
+            </div>
+            <div class="card-body">
+                <div class="text-center">
+                    <h3>@Model.AverageProcessingTime.ToString("F1") hours</h3>
+                    <p class="text-muted">Average processing time</p>
+                    <div class="progress-group">
+                        <span class="progress-text">Under 24h</span>
+                        <span class="float-right"><b>65%</b></span>
+                        <div class="progress progress-sm">
+                            <div class="progress-bar bg-success" style="width: 65%"></div>
+                        </div>
+                    </div>
+                    <div class="progress-group">
+                        <span class="progress-text">24-72h</span>
+                        <span class="float-right"><b>25%</b></span>
+                        <div class="progress progress-sm">
+                            <div class="progress-bar bg-warning" style="width: 25%"></div>
+                        </div>
+                    </div>
+                    <div class="progress-group">
+                        <span class="progress-text">Over 72h</span>
+                        <span class="float-right"><b>10%</b></span>
+                        <div class="progress progress-sm">
+                            <div class="progress-bar bg-danger" style="width: 10%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css">
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment/moment.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+
+    <script>
+        $(function () {
+            // Category Spending Chart (Pie)
+            var categoryCtx = document.getElementById('categorySpendingChart').getContext('2d');
+            var categoryChart = new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: [
+                        @foreach (var category in Model.CategorySpending.OrderByDescending(c => c.Amount).Take(8))
+                        {
+                                @Html.Raw($"'{category.Category}',")
+                        }
+                    ],
+                    datasets: [{
+                        data: [
+                            @foreach (var category in Model.CategorySpending.OrderByDescending(c => c.Amount).Take(8))
+                            {
+                                    @Html.Raw($"{category.Amount},")
+                            }
+                        ],
+                        backgroundColor: [
+                            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                            '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                        ]
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    var label = context.label || '';
+                                    var value = context.raw || 0;
+                                    var total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    var percentage = Math.round((value / total) * 100);
+                                    return `${label}: R ${value.toLocaleString()} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Monthly Trends Chart (Line)
+            var monthlyCtx = document.getElementById('monthlyTrendsChart').getContext('2d');
+            var monthlyChart = new Chart(monthlyCtx, {
+                type: 'line',
+                data: {
+                    labels: [
+                        @foreach (var trend in Model.MonthlyTrends)
+                        {
+                                var monthName = new DateTime(trend.Year, trend.Month, 1).ToString("MMM yyyy");
+                                @Html.Raw($"'{monthName}',")
+                        }
+                    ],
+                    datasets: [{
+                        label: 'Total Amount (R)',
+                        data: [
+                            @foreach (var trend in Model.MonthlyTrends)
+                            {
+                                    @Html.Raw($"{trend.Amount},")
+                            }
+                        ],
+                        borderColor: '#36A2EB',
+                        backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R ' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Status Distribution Chart (Pie)
+            var statusCtx = document.getElementById('statusDistributionChart').getContext('2d');
+            var statusChart = new Chart(statusCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Draft', 'Submitted', 'Approved', 'Rejected', 'Paid', 'Settled'],
+                    datasets: [{
+                        data: [15, 25, 35, 5, 15, 5], // Sample data - would come from controller
+                        backgroundColor: [
+                            '#6c757d', '#17a2b8', '#28a745', '#dc3545', '#007bff', '#343a40'
+                        ]
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // Date Range Picker
+            $('#daterange-btn').daterangepicker({
+                ranges: {
+                    'Today': [moment(), moment()],
+                    'Yesterday': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+                    'Last 7 Days': [moment().subtract(6, 'days'), moment()],
+                    'Last 30 Days': [moment().subtract(29, 'days'), moment()],
+                    'This Month': [moment().startOf('month'), moment().endOf('month')],
+                    'Last Month': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')]
+                },
+                startDate: moment().subtract(29, 'days'),
+                endDate: moment()
+            }, function(start, end) {
+                $('#daterange-btn span').html(start.format('MMMM D, YYYY') + ' - ' + end.format('MMMM D, YYYY'));
+                // Here you would reload the data with the selected date range
+                console.log('Date range selected:', start.format('YYYY-MM-DD'), 'to', end.format('YYYY-MM-DD'));
+            });
+
+            // Set initial date range text
+            $('#daterange-btn span').html(moment().subtract(29, 'days').format('MMMM D, YYYY') + ' - ' + moment().format('MMMM D, YYYY'));
+        });
+    </script>
+}

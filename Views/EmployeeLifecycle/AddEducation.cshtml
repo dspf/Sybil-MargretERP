@@ -1,0 +1,154 @@
+﻿@model Sybil_MargretERP.Models.HRMS.EmployeeEducation
+@{
+    ViewData["Title"] = "Add Education";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var employeeId = ViewBag.EmployeeId;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })">Employee Details</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Education", new { id = employeeId })">Education</a></li>
+                    <li class="breadcrumb-item active">Add Education</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>Add Education Record
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="AddEducation" method="post">
+                        <input type="hidden" asp-for="EmployeeId" value="@employeeId" />
+
+                        <div class="row g-3">
+                            <!-- Education Details -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-graduation-cap me-2"></i>Education Details
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label asp-for="QualificationType" class="form-label required">Qualification</label>
+                                                <input asp-for="QualificationType" class="form-control" placeholder="e.g., Bachelor of Science" />
+                                                <span asp-validation-for="QualificationType" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="InstitutionName" class="form-label required">Institution</label>
+                                                <input asp-for="InstitutionName" class="form-control" placeholder="e.g., University of Cape Town" />
+                                                <span asp-validation-for="InstitutionName" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="FieldOfStudy" class="form-label">Field of Study</label>
+                                                <input asp-for="FieldOfStudy" class="form-control" placeholder="e.g., Computer Science" />
+                                                <span asp-validation-for="FieldOfStudy" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="CompletionDate" class="form-label required">Year Completed</label>
+                                                <input asp-for="CompletionDate" type="number" class="form-control" min="1950" max="@DateTime.Now.Year" />
+                                                <span asp-validation-for="CompletionDate" class="text-danger small"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="Grade" class="form-label">Grade / GPA</label>
+                                                <input asp-for="Grade" class="form-control" placeholder="e.g., Distinction, 3.8 GPA" />
+                                                <span asp-validation-for="Grade" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Verification & Additional Info -->
+                            <div class="col-12">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-check-circle me-2"></i>Verification & Additional Information
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-12">
+                                                <div class="form-check">
+                                                    <input asp-for="IsVerified" class="form-check-input" type="checkbox" />
+                                                    <label asp-for="IsVerified" class="form-check-label fw-medium">
+                                                        This qualification has been verified
+                                                    </label>
+                                                </div>
+                                                <div class="form-text text-muted">
+                                                    Check this box if the qualification has been formally verified by HR.
+                                                </div>
+                                            </div>
+                                            <div class="col-12">
+                                                <label asp-for="Comments" class="form-label">Additional Comments</label>
+                                                <textarea asp-for="Comments" class="form-control" rows="3" placeholder="Any additional information about this qualification..."></textarea>
+                                                <span asp-validation-for="Comments" class="text-danger small"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <a href="@Url.Action("Education", new { id = employeeId })" class="btn btn-outline-secondary">
+                                        <i class="fas fa-arrow-left me-2"></i>Back to Education
+                                    </a>
+                                    <div>
+                                        <button type="reset" class="btn btn-outline-danger me-2">
+                                            <i class="fas fa-undo me-2"></i>Reset
+                                        </button>
+                                        <button type="submit" class="btn btn-primary" id="submitButton">
+                                            <i class="fas fa-save me-2"></i>Save Education
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Form submission
+            $('form').on('submit', function () {
+                if ($(this).valid()) {
+                    $('#submitButton').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Saving...');
+                }
+            });
+
+            // Set current year as default for year completed
+            const currentYear = new Date().getFullYear();
+            $('#YearCompleted').val(currentYear);
+        });
+    </script>
+
+    <style>
+        .required::after {
+            content: " *";
+            color: #dc3545;
+        }
+    </style>
+}

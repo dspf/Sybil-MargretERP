@@ -1,0 +1,302 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model IEnumerable<InterviewFeedback>
+@{
+    ViewData["Title"] = "Feedback Summary";
+    Layout = "_ATSLayout";
+
+    var interview = ViewBag.Interview as Interview;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="fas fa-file-alt me-2 text-primary"></i>Feedback Summary
+    </h1>
+    <div>
+        <a href="@Url.Action("InterviewFeedbackStatus", new { interviewId = interview.Id })" class="btn btn-outline-secondary me-2">
+            <i class="fas fa-arrow-left me-2"></i>Back to Status
+        </a>
+        <a href="@Url.Action("InterviewDetails", new { id = interview.Id })" class="btn btn-outline-primary">
+            <i class="fas fa-calendar-check me-2"></i>Interview Details
+        </a>
+    </div>
+</div>
+
+<!-- Interview Information -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h5 class="card-title text-gray-800 mb-1">@interview.JobApplicant?.FirstName @interview.JobApplicant?.LastName</h5>
+                <p class="text-muted small mb-0">
+                    <i class="fas fa-briefcase me-1"></i>@interview.JobApplicant?.JobOpening?.JobRequisition?.Title
+                    <span class="mx-2">•</span>
+                    <i class="fas fa-calendar me-1"></i>@interview.ScheduledStart?.ToString("MMMM dd, yyyy")
+                    <span class="mx-2">•</span>
+                    <i class="fas fa-layer-group me-1"></i>@interview.InterviewRound?.Name
+                </p>
+            </div>
+            <div class="col-md-4 text-end">
+                <span class="badge bg-primary me-2">@Model.Count() feedbacks</span>
+                <span class="badge bg-success">Average: @(Model.Average(f => f.OverallScore)?.ToString("0.0") ?? "0.0")/5.0</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Feedback Summary -->
+    <div class="col-lg-8">
+        <!-- Overall Scores -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-star me-2"></i>Overall Assessment
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center mb-4">
+                    <div class="col-md-3 mb-3">
+                        <div class="p-3 border rounded">
+                            <div class="h2 text-primary mb-1">@(Model.Average(f => f.OverallScore)?.ToString("0.0") ?? "0.0")</div>
+                            <small class="text-muted">Average Score</small>
+                            <div class="small text-muted">/ 5.0</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="p-3 border rounded">
+                            <div class="h2 text-success mb-1">@Model.Count(f => f.Recommendation == "Strong Yes" || f.Recommendation == "Yes")</div>
+                            <small class="text-muted">Positive</small>
+                            <div class="small text-muted">Recommendations</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="p-3 border rounded">
+                            <div class="h2 text-warning mb-1">@Model.Count(f => f.Recommendation == "No")</div>
+                            <small class="text-muted">Neutral</small>
+                            <div class="small text-muted">Recommendations</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="p-3 border rounded">
+                            <div class="h2 text-danger mb-1">@Model.Count(f => f.Recommendation == "Strong No")</div>
+                            <small class="text-muted">Negative</small>
+                            <div class="small text-muted">Recommendations</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recommendation Distribution -->
+                <h6 class="text-gray-800 mb-3">Recommendation Distribution</h6>
+                <div class="row">
+                    @{
+                        var recommendations = new[] { "Strong Yes", "Yes", "No", "Strong No" };
+                        var colors = new[] { "bg-success", "bg-primary", "bg-warning", "bg-danger" };
+                    }
+                    @for (int i = 0; i < recommendations.Length; i++)
+                    {
+                        var count = Model.Count(f => f.Recommendation == recommendations[i]);
+                        var percentage = Model.Count() > 0 ? (count * 100 / Model.Count()) : 0;
+
+                        <div class="col-md-3 mb-3">
+                            <div class="d-flex align-items-center">
+                                <span class="badge @colors[i] me-2">@count</span>
+                                <div class="flex-grow-1">
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar @colors[i]" style="width: @percentage%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <small class="text-muted">@recommendations[i]</small>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Feedback -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-comments me-2"></i>Detailed Feedback
+                </h5>
+            </div>
+            <div class="card-body">
+                @foreach (var feedback in Model.OrderByDescending(f => f.SubmittedAt))
+                {
+                    var recommendationColor = feedback.Recommendation == "Strong Yes" ? "bg-success" :
+                    feedback.Recommendation == "Yes" ? "bg-primary" :
+                    feedback.Recommendation == "No" ? "bg-warning" : "bg-danger";
+
+                    <div class="card border-0 bg-light mb-3">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h6 class="text-gray-800 mb-1">Interviewer @feedback.InterviewerId</h6>
+                                    <small class="text-muted">Submitted: @feedback.SubmittedAt.ToString("MMM dd, yyyy HH:mm")</small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge @recommendationColor me-2">@feedback.Recommendation</span>
+                                    <span class="badge bg-info">@feedback.OverallScore?.ToString("0.0")/5.0</span>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(feedback.FeedbackNotes))
+                            {
+                                <div class="mb-3">
+                                    <h6 class="text-gray-800 mb-2">Assessment Notes</h6>
+                                    <p class="text-muted">@feedback.FeedbackNotes</p>
+                                </div>
+                            }
+
+                            @if (feedback.SkillAssessments.Any())
+                            {
+                                <h6 class="text-gray-800 mb-2">Skill Assessments</h6>
+                                <div class="row">
+                                    @foreach (var assessment in feedback.SkillAssessments.Take(4))
+                                    {
+                                        <div class="col-md-6 mb-2">
+                                            <div class="d-flex justify-content-between">
+                                                <span class="text-muted small">@assessment.SkillName</span>
+                                                <span class="badge bg-primary">@assessment.Score/5</span>
+                                            </div>
+                                            <div class="progress" style="height: 4px;">
+                                                <div class="progress-bar bg-primary" style="width: @(assessment.Score * 20)%"></div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Sidebar -->
+    <div class="col-lg-4">
+        <!-- Decision Support -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-clipboard-check me-2"></i>Decision Support
+                </h6>
+            </div>
+            <div class="card-body">
+                @{
+                    var strongYesCount = Model.Count(f => f.Recommendation == "Strong Yes");
+                    var yesCount = Model.Count(f => f.Recommendation == "Yes");
+                    var noCount = Model.Count(f => f.Recommendation == "No");
+                    var strongNoCount = Model.Count(f => f.Recommendation == "Strong No");
+                    var consensus = strongYesCount + yesCount >= noCount + strongNoCount ? "Positive" : "Negative";
+                    var consensusColor = consensus == "Positive" ? "text-success" : "text-danger";
+                }
+
+                <div class="text-center mb-3">
+                    <div class="h4 @consensusColor mb-1">@consensus Consensus</div>
+                    <small class="text-muted">Based on @Model.Count() feedbacks</small>
+                </div>
+
+                <div class="d-grid gap-2">
+                    @if (consensus == "Positive")
+                    {
+                        <a href="@Url.Action("CreateJobOffer", "CandidatePipeline", new { applicantId = interview.JobApplicantId })"
+                           class="btn btn-success">
+                            <i class="fas fa-file-contract me-2"></i>Proceed to Offer
+                        </a>
+                        <a href="@Url.Action("ScheduleAdditionalRound", new { interviewId = interview.Id })"
+                           class="btn btn-outline-primary">
+                            <i class="fas fa-plus-circle me-2"></i>Schedule Next Round
+                        </a>
+                    }
+                    else
+                    {
+                        <form asp-action="MakeHiringDecision" asp-controller="CandidatePipeline" method="post" class="d-inline">
+                            <input type="hidden" name="applicantId" value="@interview.JobApplicantId" />
+                            <input type="hidden" name="decision" value="Reject" />
+                            <button type="submit" class="btn btn-danger w-100"
+                                    onclick="return confirm('Are you sure you want to reject this candidate?')">
+                                <i class="fas fa-times me-2"></i>Reject Candidate
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback Analytics -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-chart-bar me-2"></i>Analytics
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="p-2 border rounded">
+                            <div class="h5 text-primary mb-1">@(Model.Average(f => f.OverallScore)?.ToString("0.0") ?? "0.0")</div>
+                            <small class="text-muted">Avg. Score</small>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="p-2 border rounded">
+                            <div class="h5 text-success mb-1">@(Model.Max(f => f.OverallScore)?.ToString("0.0") ?? "0.0")</div>
+                            <small class="text-muted">Highest</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 border rounded">
+                            <div class="h5 text-warning mb-1">@(Model.Min(f => f.OverallScore)?.ToString("0.0") ?? "0.0")</div>
+                            <small class="text-muted">Lowest</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 border rounded">
+                            <div class="h5 text-info mb-1">@Model.Count()</div>
+                            <small class="text-muted">Total</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Options -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-download me-2"></i>Export
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-outline-primary" onclick="exportToPDF()">
+                        <i class="fas fa-file-pdf me-2"></i>Export as PDF
+                    </button>
+                    <button type="button" class="btn btn-outline-success" onclick="exportToExcel()">
+                        <i class="fas fa-file-excel me-2"></i>Export as Excel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function exportToPDF() {
+            // In a real application, this would generate a PDF report
+            alert('PDF export functionality would be implemented here.');
+        }
+
+        function exportToExcel() {
+            // In a real application, this would generate an Excel report
+            alert('Excel export functionality would be implemented here.');
+        }
+
+        // Auto-refresh every 5 minutes for new feedback
+        setInterval(function() {
+            window.location.reload();
+        }, 300000);
+    </script>
+}

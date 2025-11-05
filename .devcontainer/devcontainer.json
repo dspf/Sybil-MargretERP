@@ -1,0 +1,17 @@
+{
+  "name": "Sybil ERP with PostgreSQL",
+  "image": "mcr.microsoft.com/devcontainers/dotnet:8.0",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "forwardPorts": [ 5432, 5000, 5001 ],
+  "postCreateCommand": "docker-compose up -d && sleep 10 && dotnet ef database update",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csharp",
+        "ms-dotnettools.csdevkit"
+      ]
+    }
+  }
+}

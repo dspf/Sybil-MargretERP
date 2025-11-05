@@ -1,0 +1,318 @@
+﻿@model Sybil_MargretERP.Controllers.CRMS.Analytics___Reporting.DepartmentDashboardViewModel
+@{
+    ViewData["Title"] = "Department Dashboard";
+    Layout = "~/Views/Shared/_LayoutCRM.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3">Department Dashboard</h1>
+                <div class="form-group mb-0">
+                    <form method="get" asp-action="DepartmentDashboard" class="form-inline">
+                        <select name="department" class="form-control" onchange="this.form.submit()">
+                            @foreach (var item in (ViewBag.Departments as List<SelectListItem>) ?? new List<SelectListItem>())
+                            {
+                                <option value="@item.Value" selected="@item.Selected">@item.Text</option>
+                            }
+                        </select>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Department Header -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">@Model.Department Department Overview</h6>
+                    <div class="dropdown no-arrow">
+                        <a class="dropdown-toggle" href="#" role="button" id="dropdownMenuLink" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in" aria-labelledby="dropdownMenuLink">
+                            <a class="dropdown-item" href="#">Export Report</a>
+                            <a class="dropdown-item" href="#">Schedule Report</a>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item" href="#">Help</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-lg-8">
+                            <h4 class="text-gray-800">Key Performance Indicators</h4>
+                            <p class="mb-0">Real-time performance metrics for the @Model.Department department.</p>
+                        </div>
+                        <div class="col-lg-4 text-right">
+                            <div class="text-lg font-weight-bold text-primary" id="departmentScore">Loading...</div>
+                            <div class="text-sm text-muted">Overall Performance Score</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPIs Section -->
+    <div class="row" id="kpiSection">
+        <div class="text-center col-12 py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="sr-only">Loading KPIs...</span>
+            </div>
+            <div class="mt-2">Loading department KPIs...</div>
+        </div>
+    </div>
+
+    <!-- Trends Section -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Performance Trends</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-area">
+                        <canvas id="trendsChart" width="400" height="100"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Team Performance -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Team Performance</h6>
+                </div>
+                <div class="card-body">
+                    <div id="teamPerformance">
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="sr-only">Loading team performance...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDepartmentData('@Model.Department');
+        });
+
+        function loadDepartmentData(department) {
+            // Simulate API call delay
+            setTimeout(() => {
+                document.getElementById('departmentScore').textContent = getDepartmentScore(department);
+
+                loadKPIs(department);
+                loadTrendsChart(department);
+                loadTeamPerformance(department);
+            }, 1500);
+        }
+
+        function getDepartmentScore(department) {
+            const scores = {
+                'Sales': '87%',
+                'Marketing': '92%',
+                'CustomerService': '84%'
+            };
+            return scores[department] || '85%';
+        }
+
+        function loadKPIs(department) {
+            const kpiSection = document.getElementById('kpiSection');
+            const kpis = getDepartmentKPIs(department);
+
+            let kpiHTML = '';
+            kpis.forEach((kpi, index) => {
+                kpiHTML += `
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="card border-left-${kpi.color} shadow h-100 py-2">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-${kpi.color} text-uppercase mb-1">${kpi.title}</div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800">${kpi.value}</div>
+                                        <div class="text-xs text-muted">${kpi.subtitle}</div>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="fas ${kpi.icon} fa-2x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            kpiSection.innerHTML = kpiHTML;
+        }
+
+        function getDepartmentKPIs(department) {
+            const kpis = {
+                'Sales': [
+                    { title: 'Pipeline Value', value: 'R 2.5M', subtitle: 'Active Opportunities', color: 'primary', icon: 'fa-funnel-dollar' },
+                    { title: 'Win Rate', value: '42%', subtitle: 'Conversion Rate', color: 'success', icon: 'fa-trophy' },
+                    { title: 'Avg Deal Size', value: 'R 45,200', subtitle: 'Per Closed Deal', color: 'info', icon: 'fa-chart-line' },
+                    { title: 'Sales Cycle', value: '45 days', subtitle: 'Average Duration', color: 'warning', icon: 'fa-clock' }
+                ],
+                'Marketing': [
+                    { title: 'Active Campaigns', value: '8', subtitle: 'Running Campaigns', color: 'primary', icon: 'fa-bullhorn' },
+                    { title: 'Leads Generated', value: '1,245', subtitle: 'This Month', color: 'success', icon: 'fa-users' },
+                    { title: 'MQL Rate', value: '25.5%', subtitle: 'Conversion Rate', color: 'info', icon: 'fa-filter' },
+                    { title: 'Cost Per Lead', value: 'R 85', subtitle: 'Average Cost', color: 'warning', icon: 'fa-money-bill-wave' }
+                ],
+                'CustomerService': [
+                    { title: 'Open Tickets', value: '45', subtitle: 'Active Support Cases', color: 'primary', icon: 'fa-ticket-alt' },
+                    { title: 'Avg Response Time', value: '2.4h', subtitle: 'First Response', color: 'success', icon: 'fa-clock' },
+                    { title: 'Satisfaction', value: '4.2/5.0', subtitle: 'Customer Rating', color: 'info', icon: 'fa-smile' },
+                    { title: 'SLA Performance', value: '94%', subtitle: 'Meeting Targets', color: 'warning', icon: 'fa-check-circle' }
+                ]
+            };
+
+            return kpis[department] || [];
+        }
+
+        function loadTrendsChart(department) {
+            const ctx = document.getElementById('trendsChart').getContext('2d');
+
+            const data = getTrendsData(department);
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'],
+                    datasets: data
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function getTrendsData(department) {
+            const trends = {
+                'Sales': [{
+                    label: 'Pipeline Value (R)',
+                    data: [1200000, 1350000, 1500000, 1800000, 2200000, 2500000],
+                    borderColor: '#4e73df',
+                    backgroundColor: 'rgba(78, 115, 223, 0.1)',
+                    fill: true
+                }],
+                'Marketing': [{
+                    label: 'Leads Generated',
+                    data: [280, 320, 410, 380, 450, 520],
+                    borderColor: '#1cc88a',
+                    backgroundColor: 'rgba(28, 200, 138, 0.1)',
+                    fill: true
+                }],
+                'CustomerService': [{
+                    label: 'Tickets Resolved',
+                    data: [45, 52, 48, 55, 60, 65],
+                    borderColor: '#36b9cc',
+                    backgroundColor: 'rgba(54, 185, 204, 0.1)',
+                    fill: true
+                }]
+            };
+
+            return trends[department] || [];
+        }
+
+        function loadTeamPerformance(department) {
+            const teamPerformance = document.getElementById('teamPerformance');
+            const teamData = getTeamData(department);
+
+            let tableHTML = `
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Team Member</th>
+                                <th>Performance</th>
+                                <th>Target</th>
+                                <th>Status</th>
+                                <th>Trend</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            teamData.forEach(member => {
+                tableHTML += `
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm bg-${member.avatarColor} rounded-circle me-2 d-flex align-items-center justify-content-center">
+                                    <span class="text-white font-weight-bold">${member.initials}</span>
+                                </div>
+                                <div>
+                                    <div class="font-weight-bold">${member.name}</div>
+                                    <div class="text-xs text-muted">${member.role}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="font-weight-bold">${member.performance}</div>
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar bg-${member.performanceColor}" style="width: ${member.performancePercent}%"></div>
+                            </div>
+                        </td>
+                        <td>${member.target}</td>
+                        <td>
+                            <span class="badge badge-${member.statusColor}">${member.status}</span>
+                        </td>
+                        <td>
+                            <i class="fas fa-arrow-${member.trend} text-${member.trend === 'up' ? 'success' : 'danger'}"></i>
+                            ${member.trendValue}
+                        </td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            teamPerformance.innerHTML = tableHTML;
+        }
+
+        function getTeamData(department) {
+            const teams = {
+                'Sales': [
+                    { name: 'John Smith', role: 'Senior Sales Rep', initials: 'JS', avatarColor: 'primary', performance: 'R 450K', performancePercent: 90, performanceColor: 'success', target: 'R 500K', status: 'On Track', statusColor: 'success', trend: 'up', trendValue: '12%' },
+                    { name: 'Sarah Johnson', role: 'Account Executive', initials: 'SJ', avatarColor: 'success', performance: 'R 380K', performancePercent: 76, performanceColor: 'info', target: 'R 500K', status: 'Needs Attention', statusColor: 'warning', trend: 'up', trendValue: '8%' },
+                    { name: 'Mike Wilson', role: 'Sales Representative', initials: 'MW', avatarColor: 'info', performance: 'R 420K', performancePercent: 84, performanceColor: 'success', target: 'R 500K', status: 'On Track', statusColor: 'success', trend: 'down', trendValue: '5%' }
+                ],
+                'Marketing': [
+                    { name: 'Emily Davis', role: 'Marketing Manager', initials: 'ED', avatarColor: 'warning', performance: '245 Leads', performancePercent: 98, performanceColor: 'success', target: '250 Leads', status: 'Exceeding', statusColor: 'success', trend: 'up', trendValue: '15%' },
+                    { name: 'David Brown', role: 'Content Specialist', initials: 'DB', avatarColor: 'danger', performance: '180 Leads', performancePercent: 72, performanceColor: 'warning', target: '250 Leads', status: 'Behind', statusColor: 'danger', trend: 'down', trendValue: '8%' }
+                ],
+                'CustomerService': [
+                    { name: 'Lisa Anderson', role: 'Support Lead', initials: 'LA', avatarColor: 'primary', performance: '98%', performancePercent: 98, performanceColor: 'success', target: '95%', status: 'Exceeding', statusColor: 'success', trend: 'up', trendValue: '3%' },
+                    { name: 'Tom Roberts', role: 'Support Agent', initials: 'TR', avatarColor: 'success', performance: '92%', performancePercent: 92, performanceColor: 'info', target: '95%', status: 'On Track', statusColor: 'success', trend: 'up', trendValue: '5%' }
+                ]
+            };
+
+            return teams[department] || [];
+        }
+    </script>
+}

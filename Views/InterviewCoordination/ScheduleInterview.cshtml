@@ -1,0 +1,246 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model Interview
+@{
+    ViewData["Title"] = "Schedule Interview";
+    Layout = "_ATSLayout";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-calendar-plus me-2 text-primary"></i>
+                    Schedule Interview
+                </h5>
+                <p class="text-muted small mb-0 mt-1">
+                    Candidate: <strong>@Model.JobApplicant?.FirstName @Model.JobApplicant?.LastName</strong> |
+                    Position: <strong>@Model.JobApplicant?.JobOpening?.JobRequisition?.Title</strong>
+                </p>
+            </div>
+            <div class="card-body">
+                <form asp-action="ScheduleInterview" method="post" id="scheduleForm">
+                    <input type="hidden" asp-for="JobApplicantId" />
+                    <input type="hidden" asp-for="Status" value="Scheduled" />
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <!-- Interview Round -->
+                            <div class="form-group mb-3">
+                                <label asp-for="InterviewRoundId" class="form-label">Interview Round *</label>
+                                <select asp-for="InterviewRoundId" class="form-select" required>
+                                    <option value="">Select Interview Round</option>
+                                    @foreach (var round in ViewBag.InterviewRounds)
+                                    {
+                                        <option value="@round.Id" data-description="@round.Description">
+                                            @round.Name (Round @round.Sequence)
+                                        </option>
+                                    }
+                                </select>
+                                <div id="roundDescription" class="form-text text-muted mt-1" style="display: none;"></div>
+                                <span asp-validation-for="InterviewRoundId" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <!-- Platform -->
+                            <div class="form-group mb-3">
+                                <label asp-for="Platform" class="form-label">Interview Platform *</label>
+                                <select asp-for="Platform" class="form-select" required>
+                                    <option value="">Select Platform</option>
+                                    <option value="Microsoft Teams">Microsoft Teams</option>
+                                    <option value="Zoom">Zoom</option>
+                                    <option value="Google Meet">Google Meet</option>
+                                    <option value="In-Person">In-Person</option>
+                                    <option value="Phone">Phone</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <span asp-validation-for="Platform" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <!-- Start Date & Time -->
+                            <div class="form-group mb-3">
+                                <label asp-for="ScheduledStart" class="form-label">Start Date & Time *</label>
+                                <input asp-for="ScheduledStart" type="datetime-local" class="form-control" required />
+                                <span asp-validation-for="ScheduledStart" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <!-- End Date & Time -->
+                            <div class="form-group mb-3">
+                                <label asp-for="ScheduledEnd" class="form-label">End Date & Time *</label>
+                                <input asp-for="ScheduledEnd" type="datetime-local" class="form-control" required />
+                                <span asp-validation-for="ScheduledEnd" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Meeting Details -->
+                    <div class="form-group mb-4">
+                        <label asp-for="MeetingUrl" class="form-label">Meeting Link/Details</label>
+                        <input asp-for="MeetingUrl" class="form-control" placeholder="https://teams.microsoft.com/... or Physical location details" />
+                        <small class="form-text text-muted">
+                            For virtual interviews: meeting link. For in-person: location details.
+                        </small>
+                        <span asp-validation-for="MeetingUrl" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Interview Panel Selection -->
+                    <div class="form-group mb-4">
+                        <label class="form-label">Interview Panel *</label>
+                        <div class="border rounded p-3 bg-light">
+                            <div class="row" id="interviewerSelection">
+                                @foreach (var interviewer in ViewBag.Interviewers)
+                                {
+                                    <div class="col-md-6 mb-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input interviewer-checkbox" type="checkbox"
+                                                   value="@interviewer.Id" id="interviewer-@interviewer.Id">
+                                            <label class="form-check-label" for="interviewer-@interviewer.Id">
+                                                @interviewer.Name
+                                            </label>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                            <input type="hidden" name="selectedInterviewers" id="selectedInterviewers" />
+                            <small class="form-text text-muted">Select interviewers who will be part of the panel</small>
+                        </div>
+                    </div>
+
+                    <!-- Employment Equity Observer -->
+                    <div class="form-group mb-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="includeEEObserver" name="includeEEObserver" value="true">
+                            <label class="form-check-label" for="includeEEObserver">
+                                <strong>Include Employment Equity Observer</strong>
+                            </label>
+                        </div>
+                        <small class="form-text text-muted">
+                            Adds an EE Observer to ensure compliance with employment equity requirements and bias controls.
+                        </small>
+                    </div>
+
+                    <!-- Interview Guidelines -->
+                    <div class="alert alert-info">
+                        <h6 class="alert-heading mb-2">
+                            <i class="fas fa-info-circle me-2"></i>Interview Scheduling Guidelines
+                        </h6>
+                        <ul class="list-unstyled small mb-0">
+                            <li><i class="fas fa-clock text-warning me-2"></i>Standard interview duration: 45-60 minutes</li>
+                            <li><i class="fas fa-users text-primary me-2"></i>Include 2-3 interviewers for balanced assessment</li>
+                            <li><i class="fas fa-shield-alt text-success me-2"></i>EE Observers help ensure unbiased evaluation</li>
+                            <li><i class="fas fa-calendar text-info me-2"></i>Schedule with sufficient notice (2-3 business days)</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="@Url.Action("ScreeningQueue", "CandidatePipeline")" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Screening
+                        </a>
+                        <button type="submit" class="btn btn-primary" onclick="prepareFormData()">
+                            <i class="fas fa-calendar-check me-2"></i>Schedule Interview
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Candidate Information Card -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-light py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-user-tie me-2"></i>Candidate Information
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <small class="text-muted">Full Name</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.FirstName @Model.JobApplicant?.LastName</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Email</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.Email</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Position</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.JobOpening?.JobRequisition?.Title</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Department</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.JobOpening?.JobRequisition?.StaffingPlanDetail?.Department</p>
+                    </div>
+                    <div class="col-12">
+                        <small class="text-muted">Application Date</small>
+                        <p class="fw-semibold text-gray-800">@Model.JobApplicant?.AppliedAt.ToString("MMMM dd, yyyy")</p>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.JobApplicant?.ResumeUrl))
+                    {
+                        <div class="col-12">
+                            <small class="text-muted">Resume</small>
+                            <p class="fw-semibold text-gray-800">
+                                <a href="@Model.JobApplicant.ResumeUrl" target="_blank" class="text-decoration-none">
+                                    <i class="fas fa-external-link-alt me-1"></i>View Resume
+                                </a>
+                            </p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // Show round description when round is selected
+        document.getElementById('InterviewRoundId').addEventListener('change', function() {
+            const descriptionDiv = document.getElementById('roundDescription');
+            const selectedOption = this.options[this.selectedIndex];
+
+            if (selectedOption.value && selectedOption.dataset.description) {
+                descriptionDiv.textContent = selectedOption.dataset.description;
+                descriptionDiv.style.display = 'block';
+            } else {
+                descriptionDiv.style.display = 'none';
+            }
+        });
+
+        // Set default end time to 1 hour after start time
+        document.getElementById('ScheduledStart').addEventListener('change', function() {
+            const startTime = new Date(this.value);
+            if (!isNaN(startTime.getTime())) {
+                const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // Add 1 hour
+                document.getElementById('ScheduledEnd').value = endTime.toISOString().slice(0, 16);
+            }
+        });
+
+        // Prepare form data before submission
+        function prepareFormData() {
+            // Collect selected interviewers
+            const selectedInterviewers = Array.from(document.querySelectorAll('.interviewer-checkbox:checked'))
+                .map(checkbox => checkbox.value)
+                .join(',');
+            document.getElementById('selectedInterviewers').value = selectedInterviewers;
+
+            // Validate at least one interviewer is selected
+            if (!selectedInterviewers) {
+                alert('Please select at least one interviewer for the panel.');
+                event.preventDefault();
+                return false;
+            }
+        }
+
+        // Set minimum datetime to current time
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        document.getElementById('ScheduledStart').min = now.toISOString().slice(0, 16);
+        document.getElementById('ScheduledEnd').min = now.toISOString().slice(0, 16);
+    </script>
+}

@@ -1,0 +1,77 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model JobApplicant
+@{
+    ViewData["Title"] = "Application Submitted";
+    Layout = "_ATSLayout";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                    <h2 class="text-gray-800">Application Submitted!</h2>
+                    <p class="text-muted">Thank you for applying to join our team.</p>
+                </div>
+
+                <div class="card bg-light border-0 mb-4">
+                    <div class="card-body">
+                        <h5 class="text-gray-800 mb-3">Application Details</h5>
+                        <div class="row text-start">
+                            <div class="col-md-6 mb-2">
+                                <small class="text-muted">Candidate Name</small>
+                                <p class="fw-semibold mb-0">@Model.FirstName @Model.LastName</p>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <small class="text-muted">Position Applied For</small>
+                                <p class="fw-semibold mb-0">@Model.JobOpening?.JobRequisition?.Title</p>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <small class="text-muted">Application Date</small>
+                                <p class="fw-semibold mb-0">@Model.AppliedAt.ToString("MMMM dd, yyyy 'at' hh:mm tt")</p>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <small class="text-muted">Application Reference</small>
+                                <p class="fw-semibold mb-0">APP-@Model.Id.ToString("D6")</p>
+                            </div>
+                            <div class="col-12 mb-2">
+                                <small class="text-muted">Email</small>
+                                <p class="fw-semibold mb-0">@Model.Email</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    <h6 class="alert-heading mb-2">
+                        <i class="fas fa-info-circle me-2"></i>What Happens Next?
+                    </h6>
+                    <ul class="list-unstyled small mb-0">
+                        <li><i class="fas fa-check text-success me-2"></i>Your application has been received</li>
+                        <li><i class="fas fa-clock text-warning me-2"></i>Our team will review your application</li>
+                        <li><i class="fas fa-envelope text-primary me-2"></i>You'll hear from us within 5-7 business days</li>
+                    </ul>
+                </div>
+
+                <div class="mt-4">
+                    <a href="@Url.Action("JobOpenings")" class="btn btn-primary me-2">
+                        <i class="fas fa-briefcase me-2"></i>View Other Positions
+                    </a>
+                    <a href="/" class="btn btn-outline-secondary">
+                        <i class="fas fa-home me-2"></i>Return to Home
+                    </a>
+                </div>
+
+                <!-- POPIA Compliance Notice -->
+                <div class="mt-4 pt-3 border-top">
+                    <small class="text-muted">
+                        <i class="fas fa-shield-alt me-1"></i>
+                        Your personal information is protected under POPIA and will only be used for recruitment purposes.
+                        Data retention period: 12 months.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

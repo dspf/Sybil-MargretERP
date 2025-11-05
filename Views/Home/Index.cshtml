@@ -1,0 +1,249 @@
+﻿@{
+    ViewData["Title"] = "Enterprise Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<!-- System Panels Section -->
+<div class="container-full py-5">
+    @if (User.Identity.IsAuthenticated)
+    {
+        <div class="row mb-4">
+            <div class="col-12">
+                <h3 class="fw-bold mb-1 text-dark">Business Systems</h3>
+                <p class="text-muted">Access all enterprise modules from your dashboard</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row mb-4">
+            <div class="col-12 text-center">
+                <h3 class="fw-bold mb-1 text-dark">Integrated Business Solutions</h3>
+                <p class="text-muted">Sign in to access all enterprise modules</p>
+            </div>
+        </div>
+    }
+
+    <!-- System Cards -->
+    <div class="row g-4">
+        @* ATS Card *@
+        <div class="col-xl-3 col-lg-4 col-md-6">
+            <a asp-controller="ATS" asp-action="Dashboard" class="text-decoration-none">
+                <div class="system-card" data-system="ats">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="system-name">Application Tracking System</div>
+                            <div class="system-abbr text-secondary">ATS</div>
+                            <div class="system-description">
+                                Manage recruitment, candidate pipeline, interviews, and hiring processes.
+                            </div>
+                        </div>
+                        <i class="fas fa-user-tie system-icon"></i>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        @* HRMS Card *@
+        <div class="col-xl-3 col-lg-4 col-md-6">
+            <a asp-controller="HRMSDashboard" asp-action="Index" class="text-decoration-none">
+                <div class="system-card" data-system="hrms">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="system-name">Human Resource Management</div>
+                            <div class="system-abbr text-secondary">HRMS</div>
+                            <div class="system-description">
+                                Employee lifecycle, payroll, attendance, and performance management.
+                            </div>
+                        </div>
+                        <i class="fas fa-users system-icon"></i>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        @* CRMS Card *@
+        <div class="col-xl-3 col-lg-4 col-md-6">
+            <a asp-controller="CRMDashboard" asp-action="Index" class="text-decoration-none">
+            <div class="system-card" data-system="crms">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="system-name">Customer Relationship Management</div>
+                        <div class="system-abbr text-secondary">CRMS</div>
+                        <div class="system-description">
+                            Client management, sales pipeline, and customer service operations.
+                        </div>
+                    </div>
+                    <i class="fas fa-handshake system-icon"></i>
+                </div>
+            </div>
+			</a>
+        </div>
+
+        @* Books Card *@
+        <div class="col-xl-3 col-lg-4 col-md-6">
+			<a asp-controller="Dashboard" asp-action="Index" class="text-decoration-none">
+            <div class="system-card" data-system="ams">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="system-name">File Management System</div>
+                        <div class="system-abbr text-secondary">FMS</div>
+                        <div class="system-description">
+                            Company assets tracking, maintenance, and depreciation management.
+                        </div>
+                    </div>
+                    <i class="fas fa-laptop-house system-icon"></i>
+                </div>
+            </div>
+			</a>
+        </div>
+
+        @* AMS Card *@
+        <div class="col-xl-3 col-lg-4 col-md-6">
+            <div class="system-card" data-system="books">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="system-name">Accounting System</div>
+                        <div class="system-abbr text-secondary">Books</div>
+                        <div class="system-description">
+                            Financial management, invoicing, expenses, and financial reporting.
+                        </div>
+                    </div>
+                    <i class="fas fa-book system-icon"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .system-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 1.5rem;
+        transition: all 0.25s ease;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        cursor: pointer;
+    }
+
+        .system-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+        }
+
+    .system-name {
+        font-weight: 600;
+        color: #2d2d2d;
+        font-size: 1.05rem;
+    }
+
+    .system-abbr {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #6b7280;
+        margin-top: 2px;
+    }
+
+    .system-description {
+        font-size: 0.9rem;
+        color: #6b7280;
+        margin-top: 6px;
+        line-height: 1.4;
+    }
+
+    .system-icon {
+        font-size: 1.8rem;
+        color: #4b5563;
+        opacity: 0.85;
+    }
+
+    [data-bs-theme="dark"] .system-card {
+        background: #1f2937;
+        border-color: #374151;
+    }
+
+        [data-bs-theme="dark"] .system-card:hover {
+            border-color: #4b5563;
+            box-shadow: 0 4px 10px rgba(255, 255, 255, 0.08);
+        }
+
+    [data-bs-theme="dark"] .system-name {
+        color: #e5e7eb;
+    }
+
+    [data-bs-theme="dark"] .system-description {
+        color: #9ca3af;
+    }
+
+    [data-bs-theme="dark"] .system-icon {
+        color: #d1d5db;
+    }
+</style>
+
+<script>
+    // Handle card navigation like before
+    document.querySelectorAll('.system-card').forEach(card => {
+        card.addEventListener('click', function() {
+            const system = this.getAttribute('data-system');
+            const isAuthenticated = @User.Identity.IsAuthenticated.ToString().ToLower();
+
+            if (!isAuthenticated) {
+                window.location.href = '/Identity/Account/Login';
+                return;
+            }
+
+            switch (system) {
+                case 'ats':
+                    window.location.href = '/ATS/Dashboard';
+                    break;
+                case 'hrms':
+                    window.location.href = '/HRMS/Dashboard';
+                    break;
+                case 'crms':
+                    window.location.href = '/CRMS/Dashboard';
+                    break;
+                case 'books':
+                    window.location.href = '/Books/Dashboard';
+                    break;
+                case 'ams':
+                    window.location.href = '/AMS/Dashboard';
+                    break;
+                default:
+                    alert('System under development');
+            }
+        });
+    });
+</script>
+
+<!-- Features Section for Non-Authenticated Users -->
+@if (!User.Identity.IsAuthenticated)
+{
+    <div class="bg-light border-top">
+        <div class="container-full py-5">
+            <div class="row text-center">
+                <div class="col-lg-4 mb-4">
+                    <div class="system-icon mx-auto mb-3">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h5>Enterprise Security</h5>
+                    <p class="text-muted">Bank-level security with role-based access control and audit trails.</p>
+                </div>
+                <div class="col-lg-4 mb-4">
+                    <div class="system-icon mx-auto mb-3">
+                        <i class="fas fa-sync-alt"></i>
+                    </div>
+                    <h5>Real-time Integration</h5>
+                    <p class="text-muted">Seamless data flow between all business modules and departments.</p>
+                </div>
+                <div class="col-lg-4 mb-4">
+                    <div class="system-icon mx-auto mb-3">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h5>Advanced Analytics</h5>
+                    <p class="text-muted">Comprehensive reporting and business intelligence capabilities.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+}

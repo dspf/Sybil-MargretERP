@@ -1,0 +1,422 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model IEnumerable<JobApplicant>
+@{
+    ViewData["Title"] = "POPIA Compliance Audit";
+    Layout = "_ATSLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">POPIA Compliance Audit</h1>
+    <div>
+        <a href="@Url.Action("PipelineOverview")" class="btn btn-outline-secondary">
+            <i class="fas fa-stream me-2"></i>Pipeline Overview
+        </a>
+    </div>
+</div>
+
+<!-- POPIA Compliance Statistics -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Expiring Soon (≤30 days)</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count()</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-danger shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Expired Consent</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @{
+                                var expiredCount = await ViewBag.ExpiredCount ?? 0;
+                            }
+                            @expiredCount
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-ban fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Active Consent</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @{
+                                var activeCount = await ViewBag.ActiveCount ?? 0;
+                            }
+                            @activeCount
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-shield-alt fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow-sm h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Compliance Rate</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @{
+                                var totalApplicants = await ViewBag.TotalApplicants ?? 0;
+                                var complianceRate = totalApplicants > 0 ? (activeCount * 100 / totalApplicants) : 100;
+                            }
+                            @complianceRate%
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-chart-pie fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- POPIA Compliance Alert -->
+<div class="alert alert-warning mb-4">
+    <div class="d-flex align-items-center">
+        <i class="fas fa-shield-alt fa-2x me-3"></i>
+        <div>
+            <h6 class="alert-heading mb-1">POPIA Compliance Monitoring</h6>
+            <p class="mb-0 small">
+                Under the Protection of Personal Information Act (POPIA), candidate data must be securely deleted after the retention period expires.
+                Monitor expiring consents and take appropriate action to maintain compliance.
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 text-gray-800">
+            <i class="fas fa-clock me-2 text-warning"></i>Consent Expiring Within 30 Days
+        </h5>
+        <p class="text-muted small mb-0 mt-1">Monitor and manage candidate data retention periods</p>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="border-0">Candidate</th>
+                            <th class="border-0">Position Applied</th>
+                            <th class="border-0">Application Date</th>
+                            <th class="border-0">Consent Given</th>
+                            <th class="border-0">Retention Expiry</th>
+                            <th class="border-0">Days Remaining</th>
+                            <th class="border-0">Current Status</th>
+                            <th class="border-0 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var applicant in Model)
+                        {
+                            var daysRemaining = (applicant.PopiaRetentionExpiry.Value - DateTime.UtcNow).Days;
+                            var statusColor = daysRemaining <= 7 ? "bg-danger" :
+                            daysRemaining <= 14 ? "bg-warning" :
+                            daysRemaining <= 30 ? "bg-info" : "bg-success";
+
+                            var applicantStatusColor = applicant.Status == "Hired" ? "bg-success" :
+                            applicant.Status == "Offer" ? "bg-primary" :
+                            applicant.Status == "Interview" ? "bg-warning" :
+                            applicant.Status == "Screening" ? "bg-info" : "bg-secondary";
+
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center me-3"
+                                             style="width: 40px; height: 40px;">
+                                            <span class="text-primary fw-bold small">
+                                                @applicant.FirstName[0]@applicant.LastName[0]
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0 text-gray-800">@applicant.FirstName @applicant.LastName</h6>
+                                            <small class="text-muted">@applicant.Email</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="text-gray-800 small">@applicant.JobOpening?.JobRequisition?.Title</div>
+                                    <small class="text-muted">@applicant.JobOpening?.JobRequisition?.StaffingPlanDetail?.Department</small>
+                                </td>
+                                <td>
+                                    <small class="text-muted">@applicant.AppliedAt.ToString("MMM dd, yyyy")</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check me-1"></i>Yes
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="text-gray-800">@applicant.PopiaRetentionExpiry?.ToString("MMM dd, yyyy")</div>
+                                    <small class="text-muted">@applicant.PopiaRetentionExpiry?.ToString("hh:mm tt")</small>
+                                </td>
+                                <td>
+                                    <span class="badge @statusColor">
+                                        @daysRemaining days
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge @applicantStatusColor">@applicant.Status</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <!-- Extend Consent -->
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-primary dropdown-toggle"
+                                                    type="button" data-bs-toggle="dropdown">
+                                                <i class="fas fa-calendar-plus"></i>
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                <li>
+                                                    <form asp-action="ExtendPopiaConsent" method="post" class="d-inline">
+                                                        <input type="hidden" name="applicantId" value="@applicant.Id" />
+                                                        <input type="hidden" name="additionalMonths" value="6" />
+                                                        <button type="submit" class="dropdown-item">
+                                                            <i class="fas fa-plus-circle me-2 text-info"></i>Extend 6 Months
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                                <li>
+                                                    <form asp-action="ExtendPopiaConsent" method="post" class="d-inline">
+                                                        <input type="hidden" name="applicantId" value="@applicant.Id" />
+                                                        <input type="hidden" name="additionalMonths" value="12" />
+                                                        <button type="submit" class="dropdown-item">
+                                                            <i class="fas fa-plus-circle me-2 text-primary"></i>Extend 12 Months
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                                <li>
+                                                    <form asp-action="ExtendPopiaConsent" method="post" class="d-inline">
+                                                        <input type="hidden" name="applicantId" value="@applicant.Id" />
+                                                        <input type="hidden" name="additionalMonths" value="24" />
+                                                        <button type="submit" class="dropdown-item">
+                                                            <i class="fas fa-plus-circle me-2 text-success"></i>Extend 24 Months
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            </ul>
+                                        </div>
+
+                                        <!-- View Details -->
+                                        <a href="#" class="btn btn-sm btn-outline-info"
+                                           data-bs-toggle="tooltip" title="View Candidate Details">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+
+                                        <!-- Data Deletion -->
+                                        @if (daysRemaining <= 0)
+                                        {
+                                            <button class="btn btn-sm btn-outline-danger"
+                                                    data-bs-toggle="tooltip" title="Initiate Data Deletion"
+                                                    onclick="initiateDataDeletion(@applicant.Id, '@applicant.FirstName @applicant.LastName')">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                <h5 class="text-gray-500">No Expiring Consents</h5>
+                <p class="text-muted">All POPIA consents are currently valid with more than 30 days remaining.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Data Retention Policy Card -->
+<div class="row mt-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-file-contract me-2"></i>POPIA Retention Policy
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6 class="text-gray-800 mb-2">Standard Retention Periods</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2">
+                            <i class="fas fa-circle text-success me-2 small"></i>
+                            <strong>Successful Candidates:</strong> Retained for duration of employment + 7 years
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-circle text-primary me-2 small"></i>
+                            <strong>Unsuccessful Candidates:</strong> 12 months from application date
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-circle text-warning me-2 small"></i>
+                            <strong>Withdrawn Applications:</strong> 6 months from withdrawal date
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="alert alert-info small">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Note:</strong> Candidates must provide explicit consent for data processing.
+                    Data must be securely destroyed upon expiry of retention periods.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-tachometer-alt me-2"></i>Compliance Dashboard
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="p-3 border rounded">
+                            <div class="h4 text-success mb-1">@complianceRate%</div>
+                            <small class="text-muted">Overall Compliance</small>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="p-3 border rounded">
+                            <div class="h4 text-warning mb-1">@Model.Count(a => (a.PopiaRetentionExpiry.Value - DateTime.UtcNow).Days <= 7)</div>
+                            <small class="text-muted">Critical (≤7 days)</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 border rounded">
+                            <div class="h4 text-info mb-1">@Model.Count(a => (a.PopiaRetentionExpiry.Value - DateTime.UtcNow).Days <= 30)</div>
+                            <small class="text-muted">Warning (≤30 days)</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 border rounded">
+                            <div class="h4 text-danger mb-1">@expiredCount</div>
+                            <small class="text-muted">Expired</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Data Deletion Confirmation Modal -->
+<div class="modal fade" id="dataDeletionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Confirm Data Deletion
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>You are about to permanently delete all personal data for:</p>
+                <p class="fw-bold text-gray-800" id="candidateName"></p>
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <strong>This action cannot be undone.</strong> All candidate information, including applications,
+                    interviews, and feedback will be permanently deleted in compliance with POPIA regulations.
+                </div>
+                <p class="small text-muted">
+                    A deletion audit trail will be maintained for compliance purposes.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeletion">
+                    <i class="fas fa-trash-alt me-2"></i>Permanently Delete Data
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Initialize tooltips
+        $(function () {
+            $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+
+        // Data deletion confirmation
+        let currentApplicantId = null;
+
+        function initiateDataDeletion(applicantId, candidateName) {
+            currentApplicantId = applicantId;
+            document.getElementById('candidateName').textContent = candidateName;
+            $('#dataDeletionModal').modal('show');
+        }
+
+        document.getElementById('confirmDeletion').addEventListener('click', function() {
+            if (currentApplicantId) {
+                // Implement data deletion logic here
+                console.log('Deleting data for applicant:', currentApplicantId);
+
+                // Show success message
+                showToast('Data deletion initiated for candidate', 'success');
+
+                // Close modal
+                $('#dataDeletionModal').modal('hide');
+
+                // Reload page after a short delay
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
+            }
+        });
+
+        function showToast(message, type) {
+            const toast = document.createElement('div');
+            toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+            toast.style.cssText = 'top: 20px; right: 20px; z-index: 1060; min-width: 300px;';
+            toast.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 5000);
+        }
+
+        // Auto-refresh audit page every 5 minutes
+        setInterval(() => {
+            window.location.reload();
+        }, 300000);
+    </script>
+}

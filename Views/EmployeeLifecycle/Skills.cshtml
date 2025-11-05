@@ -1,0 +1,351 @@
+﻿@model List<Sybil_MargretERP.Models.HRMS.EmployeeSkill>
+@{
+    ViewData["Title"] = "Employee Skills";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var employeeId = ViewBag.EmployeeId;
+    var skills = ViewBag.Skills as SelectList;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })">Employee Details</a></li>
+                    <li class="breadcrumb-item active">Skills</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-tools me-2"></i>Employee Skills
+                    </h5>
+                    <a href="@Url.Action("AddSkill", new { employeeId = employeeId })" class="btn btn-primary btn-sm">
+                        <i class="fas fa-plus me-1"></i>Add Skill
+                    </a>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <!-- Skills Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center py-3">
+                                    <h4 class="text-primary mb-1">@Model.Count</h4>
+                                    <small class="text-muted">Total Skills</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center py-3">
+                                    <h4 class="text-success mb-1">@Model.Count(s => s.ProficiencyLevels >= 8)</h4>
+                                    <small class="text-muted">Expert Skills</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center py-3">
+                                    <h4 class="text-warning mb-1">@Model.Count(s => s.ProficiencyLevels >= 5 && s.ProficiencyLevels < 8)</h4>
+                                    <small class="text-muted">Proficient Skills</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center py-3">
+                                    <h4 class="text-info mb-1">@Model.Count(s => s.YearsOfExperience >= 3)</h4>
+                                    <small class="text-muted">3+ Years Experience</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (!Model.Any())
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-tools fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Skills Added</h5>
+                            <p class="text-muted">No skills have been added for this employee.</p>
+                            <a href="@Url.Action("AddSkill", new { employeeId = employeeId })" class="btn btn-primary">
+                                <i class="fas fa-plus me-1"></i>Add First Skill
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Skill</th>
+                                        <th>Category</th>
+                                        <th>Proficiency Level</th>
+                                        <th>Years of Experience</th>
+                                        <th>Last Used</th>
+                                        <th>Certified</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var skill in Model)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="skill-icon me-3">
+                                                        <i class="fas fa-code fa-2x text-primary"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h6 class="mb-0">@skill.Skill?.Name</h6>
+                                                        <small class="text-muted">@skill.Skill?.Description</small>
+                                                        @if (!string.IsNullOrEmpty(skill.Comments))
+                                                        {
+                                                            <div class="mt-1">
+                                                                <small class="text-muted"><i class="fas fa-comment me-1"></i>@skill.Comments</small>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-secondary">@skill.Skill?.Category</span>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                                        <div class="progress-bar @GetProficiencyClass(skill.ProficiencyLevels)"
+                                                             role="progressbar"
+                                                             style="width: @(skill.ProficiencyLevels * 10)%"
+                                                             aria-valuenow="@skill.ProficiencyLevels"
+                                                             aria-valuemin="1"
+                                                             aria-valuemax="10">
+                                                        </div>
+                                                    </div>
+                                                    <small class="text-muted">@skill.ProficiencyLevels/10</small>
+                                                </div>
+                                                <small class="text-muted">@GetProficiencyText(skill.ProficiencyLevels)</small>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <i class="fas fa-calendar-alt text-muted me-2"></i>
+                                                    <span>@skill.YearsOfExperience years</span>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                @if (skill.LastUsedDate.HasValue)
+                                                {
+                                                    <small class="text-muted">@skill.LastUsedDate.Value.ToString("MMM yyyy")</small>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (skill.IsCertified)
+                                                {
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-certificate me-1"></i>Yes
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-light text-dark">No</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#skillModal@(skill.Id)">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <a href="#" class="btn btn-outline-secondary">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                    <button type="button" class="btn btn-outline-danger" onclick="confirmDelete('@skill.Id', '@skill.Skill?.Name')">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+
+                                        <!-- Skill Details Modal -->
+                                        <div class="modal fade" id="skillModal@(skill.Id)" tabindex="-1" aria-hidden="true">
+                                            <div class="modal-dialog modal-lg">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Skill Details</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="row g-3">
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Skill Name</label>
+                                                                <p>@skill.Skill?.Name</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Category</label>
+                                                                <p>@skill.Skill?.Category</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Proficiency Level</label>
+                                                                <div class="d-flex align-items-center">
+                                                                    <div class="progress flex-grow-1 me-2" style="height: 10px;">
+                                                                        <div class="progress-bar @GetProficiencyClass(skill.ProficiencyLevels)"
+                                                                             style="width: @(skill.ProficiencyLevels * 10)%">
+                                                                        </div>
+                                                                    </div>
+                                                                    <span class="fw-medium">@skill.ProficiencyLevels/10</span>
+                                                                </div>
+                                                                <small class="text-muted">@GetProficiencyText(skill.ProficiencyLevels)</small>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Years of Experience</label>
+                                                                <p>@skill.YearsOfExperience years</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Last Used</label>
+                                                                <p>@(skill.LastUsedDate?.ToString("dd MMM yyyy") ?? "Not specified")</p>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label fw-medium">Certified</label>
+                                                                <p>
+                                                                    @if (skill.IsCertified)
+                                                                    {
+                                                                        <span class="badge bg-success">Yes</span>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <span class="badge bg-light text-dark">No</span>
+                                                                    }
+                                                                </p>
+                                                            </div>
+                                                            @if (!string.IsNullOrEmpty(skill.CertificationReference))
+                                                            {
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">Certification Authority</label>
+                                                                    <p>@skill.CertificationAuthoritys</p>
+                                                                </div>
+                                                            }
+                                                            @if (skill.CertificationDate.HasValue)
+                                                            {
+                                                                <div class="col-md-6">
+                                                                    <label class="form-label fw-medium">Certification Date</label>
+                                                                    <p>@skill.CertificationDate.Value.ToString("dd MMM yyyy")</p>
+                                                                </div>
+                                                            }
+                                                            @if (!string.IsNullOrEmpty(skill.Comments))
+                                                            {
+                                                                <div class="col-12">
+                                                                    <label class="form-label fw-medium">Comments</label>
+                                                                    <p class="border rounded p-2 bg-light">@skill.Comments</p>
+                                                                </div>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+                <div class="card-footer">
+                    <a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employeeId })" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Employee
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to remove the skill <strong id="deleteSkillName"></strong>?</p>
+                <p class="text-muted small">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="post" style="display: inline;">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Remove Skill</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    private string GetProficiencyClass(int proficiency)
+    {
+        return proficiency switch
+        {
+            >= 9 => "bg-success",
+            >= 7 => "bg-info",
+            >= 5 => "bg-warning",
+            _ => "bg-danger"
+        };
+    }
+
+    private string GetProficiencyText(int proficiency)
+    {
+        return proficiency switch
+        {
+            10 => "Expert",
+            9 => "Advanced",
+            8 => "Proficient",
+            7 => "Competent",
+            6 => "Intermediate",
+            5 => "Developing",
+            <= 4 => "Beginner",
+            _ => "Unknown"
+        };
+    }
+}
+
+@section Scripts {
+    <script>
+        function confirmDelete(skillId, skillName) {
+            document.getElementById('deleteSkillName').textContent = skillName;
+            document.getElementById('deleteForm').action = '@Url.Action("DeleteSkill", "EmployeeLifecycle")/' + skillId;
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        }
+
+        $(document).ready(function () {
+            // Auto-dismiss alerts after 5 seconds
+            setTimeout(function () {
+                $('.alert').alert('close');
+            }, 5000);
+
+            // Initialize tooltips
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+        });
+    </script>
+}

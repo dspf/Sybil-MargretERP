@@ -1,0 +1,222 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model List<InterviewFeedback>
+@{
+    ViewData["Title"] = "Assessment Audit Trail";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var applicants = ViewBag.Applicants as List<JobApplicant> ?? new List<JobApplicant>();
+    var selectedApplicantId = Context.Request.Query["applicantId"];
+    var fromDate = Context.Request.Query["fromDate"];
+    var toDate = Context.Request.Query["toDate"];
+}
+
+<div class="d-flex justify-content-between align-items-center mb-6">
+    <div>
+        <h1 class="h3 mb-2 text-gray-800">Assessment Audit Trail</h1>
+        <p class="text-muted">Comprehensive tracking and audit history of all skill assessments</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="SkillsAnalyticsDashboard" class="btn btn-outline-secondary">
+            <i class="fas fa-chart-bar me-2"></i>Analytics Dashboard
+        </a>
+        <a asp-action="RetentionManagement" class="btn btn-outline-secondary">
+            <i class="fas fa-database me-2"></i>Retention Management
+        </a>
+    </div>
+</div>
+
+<!-- Filter Card -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-filter me-2"></i>Filter Audit Trail
+        </h6>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label for="applicantId" class="form-label">Candidate</label>
+                <select class="form-select" id="applicantId" name="applicantId">
+                    <option value="">All Candidates</option>
+                    @foreach (var applicant in applicants)
+                    {
+                        <option value="@applicant.Id" selected="@(selectedApplicantId == applicant.Id.ToString())">
+                            @applicant.FullName - @applicant.JobOpening?.JobRequisition?.Title
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="fromDate" class="form-label">From Date</label>
+                <input type="date" class="form-control" id="fromDate" name="fromDate" value="@fromDate">
+            </div>
+            <div class="col-md-3">
+                <label for="toDate" class="form-label">To Date</label>
+                <input type="date" class="form-control" id="toDate" name="toDate" value="@toDate">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search me-2"></i>Filter
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Audit Trail Card -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-history me-2"></i>Assessment History
+            <span class="badge bg-primary ms-2">@Model.Count</span>
+        </h6>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="exportAllBtn">
+                <i class="fas fa-download me-1"></i>Export All
+            </button>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th class="border-0">Candidate & Position</th>
+                            <th class="border-0">Interview Round</th>
+                            <th class="border-0 text-center">Assessments</th>
+                            <th class="border-0 text-center">Overall Score</th>
+                            <th class="border-0">Submitted By</th>
+                            <th class="border-0">Submitted Date</th>
+                            <th class="border-0 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var feedback in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@feedback.Interview?.JobApplicant?.FullName</div>
+                                    <small class="text-muted">@feedback.Interview?.JobApplicant?.JobOpening?.JobRequisition?.Title</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-dark bg-opacity-10 text-dark">@feedback.Interview?.InterviewRound?.Name</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="fw-semibold">@feedback.SkillAssessments?.Count</span>
+                                </td>
+                                <td class="text-center">
+                                    @if (feedback.OverallScore.HasValue)
+                                    {
+                                        <span class="fw-bold @(feedback.OverallScore >= 70 ? "text-success" : "text-danger")">
+                                            @feedback.OverallScore.Value.ToString("F1")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    <small class="text-muted">@feedback.SubmittedBy</small>
+                                </td>
+                                <td>
+                                    <div class="text-sm">@feedback.SubmittedAt.ToString("dd MMM yyyy")</div>
+                                    <small class="text-muted">@feedback.SubmittedAt.ToString("HH:mm")</small>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <a href="@Url.Action("CompetencyEvidence", new { interviewFeedbackId = feedback.Id })"
+                                           class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <form asp-action="ExportAssessmentData" method="post" class="d-inline">
+                                            <input type="hidden" name="applicantId" value="@feedback.Interview?.JobApplicantId" />
+                                            <input type="hidden" name="exportType" value="PDF" />
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm" title="Export as PDF">
+                                                <i class="fas fa-file-pdf"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-6">
+                <div class="text-muted mb-3">
+                    <i class="fas fa-history fa-3x opacity-25"></i>
+                </div>
+                <h5 class="text-gray-500 mb-2">No Audit Records Found</h5>
+                <p class="text-muted mb-4">No assessment data matches your current filters.</p>
+                <a href="@Url.Action("AssessmentAuditTrail")" class="btn btn-primary">
+                    <i class="fas fa-refresh me-2"></i>Clear Filters
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Statistics Summary -->
+@if (Model.Any())
+{
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="fw-bold fs-4 text-primary">@Model.Count</div>
+                    <small class="text-muted">Total Feedback Sessions</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="fw-bold fs-4 text-success">@Model.Sum(f => f.SkillAssessments?.Count ?? 0)</div>
+                    <small class="text-muted">Total Assessments</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="fw-bold fs-4 text-info">@Model.Where(f => f.OverallScore.HasValue).Average(f => f.OverallScore)?.ToString("F1")</div>
+                    <small class="text-muted">Average Score</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="fw-bold fs-4 text-warning">@Model.Select(f => f.Interview?.JobApplicantId).Distinct().Count()</div>
+                    <small class="text-muted">Unique Candidates</small>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Export all functionality
+            $('#exportAllBtn').click(function() {
+                if (confirm('Export all filtered assessment data as PDF?')) {
+                    // This would typically call an API endpoint to generate and download the export
+                    alert('Export functionality would be implemented here');
+                }
+            });
+
+            // Auto-submit form when dates change
+            $('#fromDate, #toDate').change(function() {
+                if ($(this).val()) {
+                    $(this).closest('form').submit();
+                }
+            });
+        });
+    </script>
+}

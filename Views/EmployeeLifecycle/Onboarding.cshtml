@@ -1,0 +1,594 @@
+﻿@using Microsoft.AspNetCore.Html
+@model Sybil_MargretERP.Models.HRMS.EmployeeOnboarding
+@{
+    ViewData["Title"] = "Employee Onboarding";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var employee = ViewBag.Employee as Sybil_MargretERP.Models.HRMS.Employee;
+    var onboardingTemplates = ViewBag.OnboardingTemplates as SelectList;
+    var hasActiveOnboarding = Model != null;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "EmployeeLifecycle")">Employees</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employee.Id })">@employee.FullName</a></li>
+                    <li class="breadcrumb-item active">Onboarding</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-user-plus me-2"></i>Onboarding - @employee.FullName
+                    </h5>
+                    <span class="badge bg-secondary">@employee.EmployeeNumber</span>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (!hasActiveOnboarding)
+                    {
+                        <!-- Start Onboarding Section -->
+                        <div class="text-center py-5">
+                            <i class="fas fa-user-plus fa-3x text-muted mb-3"></i>
+                            <h4 class="text-muted">Start Onboarding Process</h4>
+                            <p class="text-muted mb-4">Begin the onboarding process for @employee.FullName by selecting an appropriate template.</p>
+
+                            <form asp-action="StartOnboarding" method="post" class="row justify-content-center">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="employeeId" value="@employee.Id" />
+
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header bg-light">
+                                            <h6 class="card-title mb-0">Select Onboarding Template</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="mb-3">
+                                                <label for="templateId" class="form-label required">Onboarding Template</label>
+                                                <select name="templateId" id="templateId" class="form-select" required>
+                                                    <option value="">Select a template...</option>
+                                                    @foreach (var item in onboardingTemplates)
+                                                    {
+                                                        <option value="@item.Value">@item.Text</option>
+                                                    }
+                                                </select>
+                                            </div>
+                                            <button type="submit" class="btn btn-primary w-100">
+                                                <i class="fas fa-play me-2"></i>Start Onboarding
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <!-- Onboarding Progress -->
+                        <div class="row">
+                            <div class="col-lg-8">
+                                <!-- Progress Overview -->
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-tasks me-2"></i>Onboarding Progress
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row mb-4">
+                                            <div class="col-md-3 text-center">
+                                                <div class="border rounded p-3">
+                                                    <h3 class="text-primary mb-1">@Model.TaskStatuses.Count</h3>
+                                                    <small class="text-muted">Total Tasks</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 text-center">
+                                                <div class="border rounded p-3">
+                                                    <h3 class="text-success mb-1">@Model.TaskStatuses.Count(ts => ts.Status == Sybil_MargretERP.Models.HRMS.TaskStatus.Completed)</h3>
+                                                    <small class="text-muted">Completed</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 text-center">
+                                                <div class="border rounded p-3">
+                                                    <h3 class="text-warning mb-1">@Model.TaskStatuses.Count(ts => ts.Status == Sybil_MargretERP.Models.HRMS.TaskStatus.InProgress)</h3>
+                                                    <small class="text-muted">In Progress</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 text-center">
+                                                <div class="border rounded p-3">
+                                                    <h3 class="text-danger mb-1">@Model.TaskStatuses.Count(ts => ts.Status == Sybil_MargretERP.Models.HRMS.TaskStatus.Pending)</h3>
+                                                    <small class="text-muted">Pending</small>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Overall Progress Bar -->
+                                        <div class="mb-4">
+                                            <div class="d-flex justify-content-between mb-2">
+                                                <span class="fw-medium">Overall Progress</span>
+                                                <span class="text-muted">
+                                                    @{
+                                                        var completedTasks = Model.TaskStatuses.Count(ts => ts.Status == Sybil_MargretERP.Models.HRMS.TaskStatus.Completed);
+                                                        var totalTasks = Model.TaskStatuses.Count;
+                                                        var progressPercentage = totalTasks > 0 ? (completedTasks * 100) / totalTasks : 0;
+                                                    }
+                                                    @progressPercentage%
+                                                </span>
+                                            </div>
+                                            <div class="progress" style="height: 12px;">
+                                                <div class="progress-bar bg-success" role="progressbar"
+                                                     style="width: @progressPercentage%"
+                                                     aria-valuenow="@progressPercentage"
+                                                     aria-valuemin="0"
+                                                     aria-valuemax="100">
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Onboarding Details -->
+                                        <div class="row g-3">
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-medium">Template</label>
+                                                <p>@Model.Template?.Name</p>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-medium">Start Date</label>
+                                                <p>@Model.StartDate.ToString("dd MMM yyyy")</p>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-medium">Status</label>
+                                                <p>@GetOnboardingStatusBadge(Model.Status)</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Tasks List -->
+                                <div class="card">
+                                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-list-check me-2"></i>Onboarding Tasks
+                                        </h6>
+                                        <span class="badge bg-primary">@Model.TaskStatuses.Count tasks</span>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="table-responsive">
+                                            <table class="table table-hover">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th>Task</th>
+                                                        <th>Assigned To</th>
+                                                        <th>Due Date</th>
+                                                        <th>Status</th>
+                                                        <th>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach (var taskStatus in Model.TaskStatuses.OrderBy(ts => ts.Task.TaskOrder))
+                                                    {
+                                                        <tr>
+                                                            <td>
+                                                                <div>
+                                                                    <h6 class="mb-1">@taskStatus.Task.Name</h6>
+                                                                    <small class="text-muted">@taskStatus.Task.Description</small>
+                                                                    @if (!string.IsNullOrEmpty(taskStatus.Comments))
+                                                                    {
+                                                                        <div class="mt-1">
+                                                                            <small class="text-muted"><i class="fas fa-comment me-1"></i>@taskStatus.Comments</small>
+                                                                        </div>
+                                                                    }
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                @if (taskStatus.AssignedToEmployee != null)
+                                                                {
+                                                                    <span class="badge bg-info">@taskStatus.AssignedToEmployee.FullName</span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="text-muted">-</span>
+                                                                }
+                                                            </td>
+                                                            <td>
+                                                                @if (taskStatus.DueDate.HasValue)
+                                                                {
+                                                                    if (taskStatus.DueDate.Value < DateTime.Now && taskStatus.Status != Sybil_MargretERP.Models.HRMS.TaskStatus.Completed)
+                                                                    {
+                                                                        <span class="text-danger"><i class="fas fa-clock me-1"></i>@taskStatus.DueDate.Value.ToString("dd MMM yyyy")</span>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <span class="text-muted">@taskStatus.DueDate.Value.ToString("dd MMM yyyy")</span>
+                                                                    }
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="text-muted">-</span>
+                                                                }
+                                                            </td>
+                                                            <td>
+                                                                @GetTaskStatusBadge(taskStatus.Status)
+                                                            </td>
+                                                            <td>
+                                                                <div class="btn-group btn-group-sm">
+                                                                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#taskModal@(taskStatus.Id)">
+                                                                        <i class="fas fa-eye"></i>
+                                                                    </button>
+                                                                    <button type="button" class="btn btn-outline-success" onclick="updateTaskStatus('@taskStatus.Id', '@Sybil_MargretERP.Models.HRMS.TaskStatus.Completed')"
+                                                                            @(taskStatus.Status == Sybil_MargretERP.Models.HRMS.TaskStatus.Completed ? "disabled" : "")>
+                                                                        <i class="fas fa-check"></i>
+                                                                    </button>
+                                                                    <button type="button" class="btn btn-outline-warning" onclick="updateTaskStatus('@taskStatus.Id', '@Sybil_MargretERP.Models.HRMS.TaskStatus.InProgress')"
+                                                                            @(taskStatus.Status == Sybil_MargretERP.Models.HRMS.TaskStatus.InProgress ? "disabled" : "")>
+                                                                        <i class="fas fa-play"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+
+                                                        <!-- Task Details Modal -->
+                                                        <div class="modal fade" id="taskModal@(taskStatus.Id)" tabindex="-1" aria-hidden="true">
+                                                            <div class="modal-dialog modal-lg">
+                                                                <div class="modal-content">
+                                                                    <div class="modal-header">
+                                                                        <h5 class="modal-title">Task Details</h5>
+                                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                                    </div>
+                                                                    <div class="modal-body">
+                                                                        <div class="row g-3">
+                                                                            <div class="col-md-6">
+                                                                                <label class="form-label fw-medium">Task Name</label>
+                                                                                <p>@taskStatus.Task.Name</p>
+                                                                            </div>
+                                                                            <div class="col-md-6">
+                                                                                <label class="form-label fw-medium">Status</label>
+                                                                                <p>@GetTaskStatusBadge(taskStatus.Status)</p>
+                                                                            </div>
+                                                                            <div class="col-12">
+                                                                                <label class="form-label fw-medium">Description</label>
+                                                                                <p class="border rounded p-2 bg-light">@taskStatus.Task.Description</p>
+                                                                            </div>
+                                                                            <div class="col-md-6">
+                                                                                <label class="form-label fw-medium">Assigned To</label>
+                                                                                <p>@(taskStatus.AssignedToEmployee?.FullName ?? "-")</p>
+                                                                            </div>
+                                                                            <div class="col-md-6">
+                                                                                <label class="form-label fw-medium">Due Date</label>
+                                                                                <p>@(taskStatus.DueDate?.ToString("dd MMM yyyy") ?? "-")</p>
+                                                                            </div>
+                                                                            @if (!string.IsNullOrEmpty(taskStatus.Comments))
+                                                                            {
+                                                                                <div class="col-12">
+                                                                                    <label class="form-label fw-medium">Comments</label>
+                                                                                    <p class="border rounded p-2 bg-light">@taskStatus.Comments</p>
+                                                                                </div>
+                                                                            }
+                                                                            @if (taskStatus.CompletionDate.HasValue)
+                                                                            {
+                                                                                <div class="col-md-6">
+                                                                                    <label class="form-label fw-medium">Completed Date</label>
+                                                                                    <p>@taskStatus.CompletionDate.Value.ToString("dd MMM yyyy HH:mm")</p>
+                                                                                </div>
+                                                                            }
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="modal-footer">
+                                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sidebar - Quick Actions & Timeline -->
+                            <div class="col-lg-4">
+                                <!-- Quick Actions -->
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-bolt me-2"></i>Quick Actions
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="d-grid gap-2">
+                                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="markAllTasksComplete()">
+                                                <i class="fas fa-check-double me-2"></i>Mark All Complete
+                                            </button>
+                                            <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#reassignModal">
+                                                <i class="fas fa-user-edit me-2"></i>Reassign Tasks
+                                            </button>
+                                            <button type="button" class="btn btn-outline-info btn-sm" data-bs-toggle="modal" data-bs-target="#timelineModal">
+                                                <i class="fas fa-history me-2"></i>View Timeline
+                                            </button>
+                                            @if (Model.Status == OnboardingStatus.InProgress && progressPercentage == 100)
+                                            {
+                                                <button type="button" class="btn btn-success btn-sm" onclick="completeOnboarding()">
+                                                    <i class="fas fa-flag-checkered me-2"></i>Complete Onboarding
+                                                </button>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Timeline -->
+                                <div class="card">
+                                    <div class="card-header bg-light">
+                                        <h6 class="card-title mb-0">
+                                            <i class="fas fa-stream me-2"></i>Recent Activity
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="timeline">
+                                            @foreach (var activity in GetRecentActivities(Model).Take(5))
+                                            {
+                                                <div class="timeline-item mb-3">
+                                                    <div class="d-flex">
+                                                        <div class="timeline-marker bg-@activity.Color me-3"></div>
+                                                        <div class="flex-grow-1">
+                                                            <h6 class="mb-1">@activity.Title</h6>
+                                                            <p class="text-muted small mb-1">@activity.Description</p>
+                                                            <small class="text-muted">@activity.Timestamp.ToString("MMM dd, yyyy HH:mm")</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="card-footer">
+                    <a href="@Url.Action("Details", "EmployeeLifecycle", new { id = employee.Id })" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Employee
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reassign Tasks Modal -->
+<div class="modal fade" id="reassignModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Reassign Tasks</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted">Bulk reassign tasks to different team members.</p>
+                <!-- Reassign form would go here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary">Reassign</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Timeline Modal -->
+<div class="modal fade" id="timelineModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Onboarding Timeline</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="timeline">
+                    @foreach (var activity in GetRecentActivities(Model))
+                    {
+                        <div class="timeline-item mb-4">
+                            <div class="d-flex">
+                                <div class="timeline-marker bg-@activity.Color me-3"></div>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">@activity.Title</h6>
+                                    <p class="text-muted mb-1">@activity.Description</p>
+                                    <small class="text-muted">@activity.Timestamp.ToString("MMM dd, yyyy HH:mm")</small>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    private Microsoft.AspNetCore.Html.IHtmlContent GetOnboardingStatusBadge(OnboardingStatus status)
+    {
+        var badgeClass = status switch
+        {
+            OnboardingStatus.NotStarted => "bg-secondary",
+            OnboardingStatus.InProgress => "bg-primary",
+            OnboardingStatus.Completed => "bg-success",
+            OnboardingStatus.OnHold => "bg-warning",
+            OnboardingStatus.Cancelled => "bg-danger",
+            _ => "bg-secondary"
+        };
+
+        var badgeText = status.ToString();
+        return new HtmlString($"<span class=\"badge {badgeClass}\">{badgeText}</span>");
+    }
+
+    private Microsoft.AspNetCore.Html.IHtmlContent GetTaskStatusBadge(Sybil_MargretERP.Models.HRMS.TaskStatus status)
+    {
+        var badgeClass = status switch
+        {
+            Sybil_MargretERP.Models.HRMS.TaskStatus.Pending => "bg-secondary",
+            Sybil_MargretERP.Models.HRMS.TaskStatus.InProgress => "bg-primary",
+            Sybil_MargretERP.Models.HRMS.TaskStatus.Completed => "bg-success",
+            Sybil_MargretERP.Models.HRMS.TaskStatus.OnHold => "bg-warning",
+            Sybil_MargretERP.Models.HRMS.TaskStatus.Cancelled => "bg-danger",
+            _ => "bg-secondary"
+        };
+
+        var badgeText = status.ToString();
+        return new HtmlString($"<span class=\"badge {badgeClass}\">{badgeText}</span>");
+    }
+
+    private List<ActivityItem> GetRecentActivities(EmployeeOnboarding onboarding)
+    {
+        var activities = new List<ActivityItem>();
+
+        if (onboarding != null)
+        {
+            // Add onboarding start
+            activities.Add(new ActivityItem
+            {
+                Title = "Onboarding Started",
+                Description = $"Onboarding process initiated with template: {onboarding.Template?.Name}",
+                Timestamp = onboarding.StartDate,
+                Color = "primary"
+            });
+
+            // Add task completions
+            foreach (var task in onboarding.TaskStatuses.Where(ts => ts.CompletionDate.HasValue).OrderByDescending(ts => ts.CompletionDate))
+            {
+                activities.Add(new ActivityItem
+                {
+                    Title = "Task Completed",
+                    Description = $"Completed: {task.Task.Name}",
+                    Timestamp = task.CompletionDate.Value,
+                    Color = "success"
+                });
+            }
+
+            // Add task assignments
+            foreach (var task in onboarding.TaskStatuses.Where(ts => ts.AssignedToEmployee != null).OrderByDescending(ts => ts.ModifiedAt))
+            {
+                activities.Add(new ActivityItem
+                {
+                    Title = "Task Assigned",
+                    Description = $"{task.Task.Name} assigned to {task.AssignedToEmployee.FullName}",
+                    Timestamp = task.ModifiedAt,
+                    Color = "info"
+                });
+            }
+        }
+
+        return activities.OrderByDescending(a => a.Timestamp).ToList();
+    }
+
+    private class ActivityItem
+    {
+        public string Title { get; set; }
+        public string Description { get; set; }
+        public DateTime Timestamp { get; set; }
+        public string Color { get; set; }
+    }
+}
+
+@section Scripts {
+    <script>
+        function updateTaskStatus(taskStatusId, newStatus) {
+            if (confirm('Are you sure you want to update this task status?')) {
+                // In a real implementation, this would call an API endpoint
+                console.log(`Updating task ${taskStatusId} to ${newStatus}`);
+                // Reload the page to show updated status
+                location.reload();
+            }
+        }
+
+        function markAllTasksComplete() {
+            if (confirm('Are you sure you want to mark all tasks as complete?')) {
+                // In a real implementation, this would call an API endpoint
+                console.log('Marking all tasks complete');
+                // Reload the page to show updated status
+                location.reload();
+            }
+        }
+
+        function completeOnboarding() {
+            if (confirm('Are you sure you want to mark this onboarding as complete?')) {
+                // In a real implementation, this would call an API endpoint
+                console.log('Completing onboarding');
+                // Reload the page to show updated status
+                location.reload();
+            }
+        }
+
+        $(document).ready(function () {
+            // Auto-dismiss alerts after 5 seconds
+            setTimeout(function () {
+                $('.alert').alert('close');
+            }, 5000);
+
+            // Initialize tooltips
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+        });
+    </script>
+
+    <style>
+        .required::after {
+            content: " *";
+            color: #dc3545;
+        }
+
+        .timeline {
+            position: relative;
+        }
+
+        .timeline-item {
+            position: relative;
+        }
+
+        .timeline-marker {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 6px;
+        }
+
+        .timeline-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 24px;
+            bottom: -20px;
+            width: 2px;
+            background-color: #e9ecef;
+        }
+
+        .progress {
+            background-color: #e9ecef;
+        }
+
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: #495057;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+}

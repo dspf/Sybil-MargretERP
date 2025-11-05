@@ -1,0 +1,226 @@
+﻿@model Sybil_MargretERP.Models.HRMS.ExpenseClaim
+
+@{
+    ViewData["Title"] = "Expense Claim Details";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Expense Claim Details - @Model.ClaimNumber</h3>
+                <div class="card-tools">
+                    <a asp-action="Index" class="btn btn-secondary btn-sm">
+                        <i class="fas fa-arrow-left"></i> Back to List
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible">
+                        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                        @TempData["SuccessMessage"]
+                    </div>
+                }
+
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible">
+                        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
+                        @TempData["ErrorMessage"]
+                    </div>
+                }
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h4>Claim Information</h4>
+                        <dl class="row">
+                            <dt class="col-sm-4">Claim Number:</dt>
+                            <dd class="col-sm-8">@Model.ClaimNumber</dd>
+
+                            <dt class="col-sm-4">Employee:</dt>
+                            <dd class="col-sm-8">@Model.Employee?.FullName</dd>
+
+                            <dt class="col-sm-4">Company:</dt>
+                            <dd class="col-sm-8">@Model.Company?.LegalName</dd>
+
+                            <dt class="col-sm-4">Purpose:</dt>
+                            <dd class="col-sm-8">@Model.Purpose</dd>
+
+                            <dt class="col-sm-4">Business Purpose:</dt>
+                            <dd class="col-sm-8">@Model.Purpose</dd>
+
+                            <dt class="col-sm-4">Claim Date:</dt>
+                            <dd class="col-sm-8">@Model.ClaimDate.ToString("dd MMM yyyy")</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h4>Financial Information</h4>
+                        <dl class="row">
+                            <dt class="col-sm-4">Total Amount:</dt>
+                            <dd class="col-sm-8">R @Model.TotalAmount.ToString("N2")</dd>
+
+                            <dt class="col-sm-4">Currency:</dt>
+                            <dd class="col-sm-8">@Model.Currency</dd>
+
+                            <dt class="col-sm-4">Status:</dt>
+                            <dd class="col-sm-8">
+                                <span class="badge badge-@GetStatusBadgeClass(Model.Status)">@Model.Status</span>
+                            </dd>
+
+                            <dt class="col-sm-4">Submitted Date:</dt>
+                            <dd class="col-sm-8">@Model.SubmissionDate?.ToString("dd MMM yyyy HH:mm")</dd>
+
+                            <dt class="col-sm-4">Created Date:</dt>
+                            <dd class="col-sm-8">@Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</dd>
+                        </dl>
+                    </div>
+                </div>
+
+                <!-- Expense Items Section -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <h4>Expense Items</h4>
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Date</th>
+                                        <th>Description</th>
+                                        <th>Amount</th>
+                                        <th>VAT Amount</th>
+                                        <th>Total</th>
+                                        <th>Receipt</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.ExpenseItems)
+                                    {
+                                        <tr>
+                                            <td>@item.ClaimCategory?.Name</td>
+                                            <td>@item.ExpenseDate.ToString("dd MMM yyyy")</td>
+                                            <td>@item.Description</td>
+                                            <td>R @item.Amount.ToString("N2")</td>
+                                            <td>R @item.VatAmount.ToString("N2")</td>
+                                            <td>R @((item.Amount + item.VatAmount).ToString("N2"))</td>
+                                            <td>
+                                                @if (item.Document != null)
+                                                {
+                                                    <a href="@item.Document.StoragePath" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-receipt"></i> View
+                                                    </a>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">No receipt</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr class="font-weight-bold">
+                                        <td colspan="3" class="text-right">Total:</td>
+                                        <td>R @Model.ExpenseItems.Sum(ei => ei.Amount).ToString("N2")</td>
+                                        <td>R @Model.ExpenseItems.Sum(ei => ei.VatAmount).ToString("N2")</td>
+                                        <td>R @Model.TotalAmount.ToString("N2")</td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Approval History Section -->
+                @if (Model.ApprovalInstances.Any())
+                {
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h4>Approval History</h4>
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Approver</th>
+                                            <th>Level</th>
+                                            <th>Status</th>
+                                            <th>Comments</th>
+                                            <th>Action Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var approval in Model.ApprovalInstances.OrderBy(a => a.CreatedAt))
+                                        {
+                                            <tr>
+                                                <td>@approval.Approver?.FullName</td>
+                                                <td>@approval.ApprovalLevel?.LevelOrder</td>
+                                                <td>
+                                                    <span class="badge badge-@GetApprovalStatusBadgeClass(approval.status)">
+														@approval.status
+                                                    </span>
+                                                </td>
+                                                <td>@approval.Comments</td>
+                                                <td>@approval.DecisionDate?.ToString("dd MMM yyyy HH:mm")</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Action Buttons -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="btn-group">
+                            <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+                            @if (Model.Status == ClaimStatus.Draft)
+                            {
+                                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
+                                <form asp-action="Submit" asp-route-id="@Model.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-success"
+                                            onclick="return confirm('Are you sure you want to submit this claim for approval?')">
+                                        Submit for Approval
+                                    </button>
+                                </form>
+                            }
+                            <a asp-action="ExpenseItems" asp-route-claimId="@Model.Id" class="btn btn-info">Manage Items</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    public string GetStatusBadgeClass(ClaimStatus status)
+    {
+        return status switch
+        {
+            ClaimStatus.Draft => "secondary",
+            ClaimStatus.Submitted => "info",
+            ClaimStatus.Approved => "success",
+            ClaimStatus.Rejected => "danger",
+            ClaimStatus.Paid => "primary",
+            ClaimStatus.Settled => "dark",
+            _ => "secondary"
+        };
+    }
+
+    public string GetApprovalStatusBadgeClass(Status status)
+    {
+        return status switch
+        {
+            Status.Pending => "warning",
+            Status.Approved => "success",
+            Status.Rejected => "danger",
+            _ => "secondary"
+        };
+    }
+}

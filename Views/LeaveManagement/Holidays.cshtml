@@ -1,0 +1,157 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.HolidayList>
+
+@{
+    ViewData["Title"] = "Holiday Lists";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Holiday Lists</h5>
+            <a asp-action="CreateHolidayList" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Create Holiday List
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+                <h4 class="text-muted">No Holiday Lists</h4>
+                <p class="text-muted">Get started by creating your first holiday list.</p>
+                <a asp-action="CreateHolidayList" class="btn btn-primary mt-2">
+                    <i class="fas fa-plus"></i> Create Holiday List
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-striped table-hover" id="holidaysTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Company</th>
+                            <th>Description</th>
+                            <th>Year</th>
+                            <th>Holidays Count</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@item.Name</div>
+                                    <small class="text-muted">@item.Code</small>
+                                </td>
+                                <td>@item.Company?.LegalName</td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.Description))
+                                    {
+                                        <span class="text-truncate" style="max-width: 200px;" title="@item.Description">
+                                            @item.Description
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No description</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">@item.Year</span>
+                                </td>
+                                <td>
+                                    <span class="fw-bold">@item.HolidayEntries?.Count ?? 0</span>
+                                    <small class="text-muted">holidays</small>
+                                </td>
+                                <td>
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Inactive</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a asp-action="HolidayEntries" asp-route-holidayListId="@item.Id" class="btn btn-sm btn-outline-info">
+                                            <i class="fas fa-eye"></i> View
+                                        </a>
+                                        <a asp-action="EditHolidayList" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-edit"></i> Edit
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-@item.Id">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                    </div>
+
+                                    <!-- Delete Confirmation Modal -->
+                                    <div class="modal fade" id="deleteModal-@item.Id" tabindex="-1" aria-labelledby="deleteModalLabel-@item.Id" aria-hidden="true">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title" id="deleteModalLabel-@item.Id">Confirm Delete</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    Are you sure you want to delete the holiday list <strong>@item.Name</strong>?
+                                                    @if (item.HolidayEntries?.Count > 0)
+                                                    {
+                                                        <div class="alert alert-warning mt-2">
+                                                            <i class="fas fa-exclamation-triangle"></i>
+                                                            This will also delete <strong>@item.HolidayEntries.Count</strong> holiday entries.
+                                                        </div>
+                                                    }
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                    <form asp-action="DeleteHolidayList" method="post" style="display: inline;">
+                                                        <input type="hidden" name="id" value="@item.Id" />
+                                                        <button type="submit" class="btn btn-danger">Delete</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#holidaysTable').DataTable({
+                responsive: true,
+                order: [[3, 'desc']], // Sort by year descending
+                columnDefs: [
+                    { orderable: false, targets: -1 } // Disable sorting for actions column
+                ],
+                language: {
+                    search: "Search holiday lists:",
+                    lengthMenu: "Show _MENU_ entries"
+                }
+            });
+        });
+    </script>
+}

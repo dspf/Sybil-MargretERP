@@ -1,0 +1,347 @@
+﻿@using Humanizer
+@using Sybil_MargretERP.Controllers.HRMS.Payroll
+@model ReimbursementBatchViewModel
+
+@{
+    ViewData["Title"] = "Process Reimbursement Batch";
+    Layout = "_Layout";
+}
+
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Process Reimbursement Batch</h1>
+        <div>
+            <a asp-action="Reimbursements" class="btn btn-secondary btn-icon-split me-2">
+                <span class="icon text-white-50">
+                    <i class="fas fa-arrow-left"></i>
+                </span>
+                <span class="text">Back to List</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Alert Messages -->
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row">
+        <!-- Batch Summary -->
+        <div class="col-lg-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-primary text-white">
+                    <h6 class="m-0 font-weight-bold">Batch Summary</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="display-4 text-primary mb-2">@Model.TotalCount</div>
+                        <div class="text-muted">Reimbursements Ready</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Total Amount:</span>
+                            <strong class="text-success">R @Model.TotalAmount.ToString("N2")</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Batch Date:</span>
+                            <strong>@Model.BatchDate.ToString("dd MMM yyyy HH:mm")</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Average per Claim:</span>
+                            <strong>R @((Model.TotalAmount / (Model.TotalCount == 0 ? 1 : Model.TotalCount)).ToString("N2"))</strong>
+                        </div>
+                    </div>
+
+                    @if (Model.TotalCount > 0)
+                    {
+                        <form asp-action="ProcessReimbursementBatch" method="post" id="batchForm">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-success w-100 btn-icon-split"
+                                    onclick="return confirm('Are you sure you want to process all @Model.TotalCount reimbursements through payroll?')">
+                                <span class="icon text-white-50">
+                                    <i class="fas fa-bolt"></i>
+                                </span>
+                                <span class="text">Process Entire Batch</span>
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-secondary w-100" disabled>
+                            No Reimbursements to Process
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Quick Statistics</h6>
+                </div>
+                <div class="card-body">
+                    <div class="small">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Companies:</span>
+                            <strong>@Model.Reimbursements.Select(ec => ec.CompanyId).Distinct().Count()</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Employees:</span>
+                            <strong>@Model.Reimbursements.Select(ec => ec.EmployeeId).Distinct().Count()</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Total Items:</span>
+                            <strong>@Model.Reimbursements.Sum(ec => ec.ExpenseItems.Count)</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Batch Details -->
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">Reimbursements in Batch</h6>
+                    <span class="badge bg-primary">@Model.TotalCount Claims</span>
+                </div>
+                <div class="card-body">
+                    @if (Model.Reimbursements.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover" id="batchTable" width="100%" cellspacing="0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Claim #</th>
+                                        <th>Employee</th>
+                                        <th>Company</th>
+                                        <th>Amount</th>
+                                        <th>Items</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var claim in Model.Reimbursements)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="fw-bold">@claim.ClaimNumber</div>
+                                                <small class="text-muted">@claim.Purpose.Truncate(30)</small>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                        <span class="text-white fw-bold">@claim.Employee?.FirstName?[0]@claim.Employee?.LastName?[0]</span>
+                                                    </div>
+                                                    <div>
+                                                        <div class="fw-bold small">@claim.Employee?.FullName</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="small">@claim.Company?.LegalName.Truncate(20)</span>
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold text-success">R @claim.TotalAmount.ToString("N2")</span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-info">@claim.ExpenseItems.Count</span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <a href="#" class="btn btn-outline-primary" title="View Details"
+                                                       data-bs-toggle="modal" data-bs-target="#batchDetailModal@(claim.Id)">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <form asp-action="ProcessReimbursement" asp-route-id="@claim.Id" method="post" class="d-inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit" class="btn btn-outline-success" title="Process Individual"
+                                                                onclick="return confirm('Process this reimbursement through payroll?')">
+                                                            <i class="fas fa-check"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+
+                                                <!-- Batch Detail Modal -->
+                                                <div class="modal fade" id="batchDetailModal@(claim.Id)" tabindex="-1" aria-hidden="true">
+                                                    <div class="modal-dialog modal-lg">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title">@claim.ClaimNumber - Details</h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <div class="row">
+                                                                    <div class="col-md-6">
+                                                                        <h6>Claim Information</h6>
+                                                                        <table class="table table-sm table-borderless">
+                                                                            <tr>
+                                                                                <td class="text-muted">Employee:</td>
+                                                                                <td class="fw-bold">@claim.Employee?.FullName</td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td class="text-muted">Company:</td>
+                                                                                <td class="fw-bold">@claim.Company?.LegalName</td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td class="text-muted">Purpose:</td>
+                                                                                <td class="fw-bold">@claim.Purpose</td>
+                                                                            </tr>
+                                                                        </table>
+                                                                    </div>
+                                                                    <div class="col-md-6">
+                                                                        <h6>Financial Details</h6>
+                                                                        <table class="table table-sm table-borderless">
+                                                                            <tr>
+                                                                                <td class="text-muted">Total Amount:</td>
+                                                                                <td class="fw-bold text-success">R @claim.TotalAmount.ToString("N2")</td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td class="text-muted">Currency:</td>
+                                                                                <td class="fw-bold">@claim.Currency</td>
+                                                                            </tr>
+                                                                            <tr>
+                                                                                <td class="text-muted">Items:</td>
+                                                                                <td class="fw-bold">@claim.ExpenseItems.Count</td>
+                                                                            </tr>
+                                                                        </table>
+                                                                    </div>
+                                                                </div>
+
+                                                                <h6 class="mt-4 border-bottom pb-2">Expense Items</h6>
+                                                                <div class="table-responsive">
+                                                                    <table class="table table-sm table-bordered">
+                                                                        <thead>
+                                                                            <tr>
+                                                                                <th>Description</th>
+                                                                                <th>Category</th>
+                                                                                <th>Date</th>
+                                                                                <th>Amount</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            @foreach (var item in claim.ExpenseItems)
+                                                                            {
+                                                                                <tr>
+                                                                                    <td>@item.Description</td>
+                                                                                    <td>@item.ClaimCategory?.Name</td>
+                                                                                    <td>@item.ExpenseDate.ToString("dd MMM yyyy")</td>
+                                                                                    <td>R @item.Amount.ToString("N2")</td>
+                                                                                </tr>
+                                                                            }
+                                                                        </tbody>
+                                                                        <tfoot>
+                                                                            <tr class="table-light">
+                                                                                <td colspan="3" class="text-end fw-bold">Total:</td>
+                                                                                <td class="fw-bold text-success">R @claim.TotalAmount.ToString("N2")</td>
+                                                                            </tr>
+                                                                        </tfoot>
+                                                                    </table>
+                                                                </div>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                                <form asp-action="ProcessReimbursement" asp-route-id="@claim.Id" method="post" class="d-inline">
+                                                                    @Html.AntiForgeryToken()
+                                                                    <button type="submit" class="btn btn-success">
+                                                                        <i class="fas fa-check me-1"></i>Process This Claim
+                                                                    </button>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-light">
+                                        <td colspan="3" class="text-end fw-bold">Batch Total:</td>
+                                        <td class="fw-bold text-success">R @Model.TotalAmount.ToString("N2")</td>
+                                        <td colspan="2"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-receipt fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Reimbursements Ready for Processing</h5>
+                            <p class="text-muted">All approved payroll reimbursements have been processed.</p>
+                            <a asp-action="Reimbursements" class="btn btn-primary">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Reimbursements
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Processing Instructions -->
+            @if (Model.Reimbursements.Any())
+            {
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 bg-warning">
+                        <h6 class="m-0 font-weight-bold text-white">Processing Instructions</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>What happens when you process:</h6>
+                                <ul class="small">
+                                    <li>Accounting entries will be created for each reimbursement</li>
+                                    <li>Claim status will be updated to "Paid"</li>
+                                    <li>Reimbursements will be included in the next payroll run</li>
+                                    <li>Employees will receive payment in their salary</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Before processing, ensure:</h6>
+                                <ul class="small">
+                                    <li>All claims are properly approved</li>
+                                    <li>Amounts are correctly calculated</li>
+                                    <li>Tax calculations are accurate</li>
+                                    <li>Employee bank details are up to date</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Initialize DataTable
+            $('#batchTable').DataTable({
+                "pageLength": 10,
+                "order": [[3, 'desc']],
+                "language": {
+                    "search": "",
+                    "searchPlaceholder": "Search in batch..."
+                }
+            });
+
+            // Batch processing confirmation
+            $('#batchForm').on('submit', function (e) {
+                if (!confirm('This will process all @Model.TotalCount reimbursements through payroll. This action cannot be undone. Continue?')) {
+                    e.preventDefault();
+                    return false;
+                }
+
+                // Show processing indicator
+                $('button[type="submit"]').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Processing...');
+            });
+        });
+    </script>
+}

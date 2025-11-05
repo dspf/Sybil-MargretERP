@@ -1,0 +1,284 @@
+﻿@model Sybil_MargretERP.Models.HRMS.ExpenseItem
+
+@{
+    ViewData["Title"] = "Add Expense Item";
+    Layout = "~/Views/Shared/_LayoutHRMS.cshtml";
+    var claimId = ViewBag.ClaimId;
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Add Expense Item</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddExpenseItem" id="expenseItemForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="ClaimId" value="@claimId" />
+
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="ClaimCategoryId" class="control-label">Category *</label>
+                                <select asp-for="ClaimCategoryId" class="form-control" asp-items="ViewBag.ClaimCategories" required>
+                                    <option value="">-- Select Category --</option>
+                                </select>
+                                <span asp-validation-for="ClaimCategoryId" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="ExpenseDate" class="control-label">Expense Date *</label>
+                                <input asp-for="ExpenseDate" type="date" class="form-control" required />
+                                <span asp-validation-for="ExpenseDate" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Description" class="control-label">Description *</label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Enter expense description..." required></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label asp-for="Amount" class="control-label">Amount (R) *</label>
+                                <input asp-for="Amount" type="number" step="0.01" class="form-control" placeholder="0.00" required />
+                                <span asp-validation-for="Amount" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label asp-for="VATRate" class="control-label">VAT Rate (%)</label>
+                                <input asp-for="VATRate" type="number" step="0.01" class="form-control" value="15" />
+                                <span asp-validation-for="VATRate" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="control-label">VAT Amount</label>
+                                <input type="text" id="vatAmountDisplay" class="form-control" readonly value="R 0.00" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="Attendees" class="control-label">Attendees</label>
+                                <input asp-for="Attendees" class="form-control" placeholder="Names of attendees (comma separated)" />
+                                <small class="form-text text-muted">For entertainment expenses, list all attendees</small>
+                                <span asp-validation-for="Attendees" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label asp-for="MileageRateId" class="control-label">Mileage Rate</label>
+                                <select asp-for="MileageRateId" class="form-control" asp-items="ViewBag.MileageRates">
+                                    <option value="">-- Select Mileage Rate --</option>
+                                </select>
+                                <span asp-validation-for="MileageRateId" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label asp-for="MileageKm" class="control-label">Distance (km)</label>
+                                <input asp-for="MileageKm" type="number" step="0.1" class="form-control" placeholder="0.0" />
+                                <span asp-validation-for="MileageKm" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label class="control-label">Mileage Amount</label>
+                                <input type="text" id="mileageAmountDisplay" class="form-control" readonly value="R 0.00" />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <div class="form-check pt-4">
+                                    <input asp-for="isVatRateApplied" class="form-check-input" checked="checked" />
+                                    <label asp-for="isVatRateApplied" class="form-check-label">VAT Applicable</label>
+                                </div>
+                                <div class="form-check">
+                                    <input asp-for="isVatRateApplied" class="form-check-input" checked="checked" />
+                                    <label asp-for="isVatRateApplied" class="form-check-label">Receipt Required</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Receipt Upload Section -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label class="control-label">Receipt Upload</label>
+                                <div class="custom-file">
+                                    <input type="file" class="custom-file-input" id="receiptFile" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx">
+                                    <label class="custom-file-label" for="receiptFile">Choose receipt file</label>
+                                </div>
+                                <small class="form-text text-muted">Supported formats: JPG, PNG, PDF, DOC (Max: 5MB)</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calculation Summary -->
+                    <div class="row mt-4">
+                        <div class="col-md-6 offset-md-6">
+                            <div class="card bg-light">
+                                <div class="card-header">
+                                    <h5 class="card-title mb-0">Amount Summary</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-6">Base Amount:</div>
+                                        <div class="col-6 text-right" id="baseAmountDisplay">R 0.00</div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-6">VAT Amount:</div>
+                                        <div class="col-6 text-right" id="totalVatDisplay">R 0.00</div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-6">Mileage Amount:</div>
+                                        <div class="col-6 text-right" id="totalMileageDisplay">R 0.00</div>
+                                    </div>
+                                    <hr>
+                                    <div class="row font-weight-bold">
+                                        <div class="col-6">Total Amount:</div>
+                                        <div class="col-6 text-right" id="totalAmountDisplay">R 0.00</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Add Expense Item
+                        </button>
+                        <a asp-action="ExpenseItems" asp-route-claimId="@claimId" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            // Update file input label
+            $('#receiptFile').on('change', function () {
+                var fileName = $(this).val().split('\\').pop();
+                $(this).next('.custom-file-label').html(fileName);
+            });
+
+            // Calculate VAT and update displays
+            function calculateAmounts() {
+                const amount = parseFloat($('#Amount').val()) || 0;
+                const vatRate = parseFloat($('#VATRate').val()) || 0;
+                const distance = parseFloat($('#Distance').val()) || 0;
+                const isVatApplicable = $('#IsVATApplicable').is(':checked');
+
+                // Get selected mileage rate
+                const mileageRateId = $('#MileageRateId').val();
+                let mileageRate = 0;
+                if (mileageRateId) {
+                    // In a real application, you'd fetch the rate value from the server
+                    // For now, we'll use a placeholder
+                    mileageRate = 3.5; // Default rate per km
+                }
+
+                // Calculate VAT
+                let vatAmount = 0;
+                if (isVatApplicable && vatRate > 0) {
+                    vatAmount = amount * (vatRate / 100);
+                }
+
+                // Calculate mileage amount
+                const mileageAmount = distance * mileageRate;
+
+                // Update displays
+                $('#vatAmountDisplay').val('R ' + vatAmount.toFixed(2));
+                $('#mileageAmountDisplay').val('R ' + mileageAmount.toFixed(2));
+                $('#baseAmountDisplay').text('R ' + amount.toFixed(2));
+                $('#totalVatDisplay').text('R ' + vatAmount.toFixed(2));
+                $('#totalMileageDisplay').text('R ' + mileageAmount.toFixed(2));
+
+                const totalAmount = amount + vatAmount + mileageAmount;
+                $('#totalAmountDisplay').text('R ' + totalAmount.toFixed(2));
+            }
+
+            // Bind calculation events
+            $('#Amount, #VATRate, #Distance, #MileageRateId').on('input change', calculateAmounts);
+            $('#IsVATApplicable').on('change', calculateAmounts);
+
+            // Initial calculation
+            calculateAmounts();
+
+            // Form validation
+            $('#expenseItemForm').submit(function (e) {
+                const amount = parseFloat($('#Amount').val());
+                if (!amount || amount <= 0) {
+                    e.preventDefault();
+                    alert('Please enter a valid amount greater than 0.');
+                    return false;
+                }
+
+                const category = $('#ClaimCategoryId').val();
+                if (!category) {
+                    e.preventDefault();
+                    alert('Please select a category.');
+                    return false;
+                }
+
+                const expenseDate = $('#ExpenseDate').val();
+                if (!expenseDate) {
+                    e.preventDefault();
+                    alert('Please select an expense date.');
+                    return false;
+                }
+
+                const description = $('#Description').val();
+                if (!description.trim()) {
+                    e.preventDefault();
+                    alert('Please enter a description.');
+                    return false;
+                }
+
+                // Check if receipt is required but not uploaded
+                const isReceiptRequired = $('#IsReceiptRequired').is(':checked');
+                const receiptFile = $('#receiptFile')[0].files[0];
+                if (isReceiptRequired && !receiptFile) {
+                    if (!confirm('Receipt is marked as required but no file has been uploaded. Continue anyway?')) {
+                        e.preventDefault();
+                        return false;
+                    }
+                }
+            });
+
+            // Auto-fill today's date if empty
+            if (!$('#ExpenseDate').val()) {
+                const today = new Date().toISOString().split('T')[0];
+                $('#ExpenseDate').val(today);
+            }
+
+            // Category change handler for dynamic rules
+            $('#ClaimCategoryId').change(function () {
+                const categoryId = $(this).val();
+                // In a real application, you might fetch category-specific rules from the server
+                // and adjust form behavior accordingly
+                console.log('Category changed to:', categoryId);
+            });
+        });
+    </script>
+}

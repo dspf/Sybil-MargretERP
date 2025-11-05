@@ -1,0 +1,202 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model List<Sybil_MargretERP.Controllers.ATS.Skills_Assessment.ThresholdComplianceViewModel>
+@{
+    ViewData["Title"] = "Threshold Compliance";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-6">
+    <div>
+        <h1 class="h3 mb-2 text-gray-800">Threshold Compliance</h1>
+        <p class="text-muted">Organization-wide skill threshold compliance analysis</p>
+    </div>
+    <div>
+        <a asp-action="WeightedScoringAnalysis" asp-route-applicantId="@Context.Request.Query["applicantId"]" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Analysis
+        </a>
+    </div>
+</div>
+
+<!-- Summary Stats Card -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 text-center border-end">
+                <div class="mb-2">
+                    <div class="fw-bold fs-3 text-primary">@Model.Sum(m => m.TotalAssessments)</div>
+                    <small class="text-muted">Total Assessments</small>
+                </div>
+            </div>
+            <div class="col-md-3 text-center border-end">
+                <div class="mb-2">
+                    <div class="fw-bold fs-3 text-success">@Model.Sum(m => m.MetThreshold)</div>
+                    <small class="text-muted">Met Threshold</small>
+                </div>
+            </div>
+            <div class="col-md-3 text-center border-end">
+                <div class="mb-2">
+                    <div class="fw-bold fs-3 text-info">@Model.Count</div>
+                    <small class="text-muted">Unique Skills</small>
+                </div>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="mb-2">
+                    <div class="fw-bold fs-3 @(Model.Average(m => m.ComplianceRate) >= 80 ? "text-success" : "text-warning")">
+                        @Model.Average(m => m.ComplianceRate).ToString("F1")%
+                    </div>
+                    <small class="text-muted">Avg Compliance Rate</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-list-check me-2"></i>Skill Compliance Details
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th class="border-0">Skill Name</th>
+                            <th class="border-0 text-center">Threshold</th>
+                            <th class="border-0 text-center">Assessments</th>
+                            <th class="border-0 text-center">Met Threshold</th>
+                            <th class="border-0 text-center">Compliance Rate</th>
+                            <th class="border-0 text-center">Performance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@item.SkillName</td>
+                                <td class="text-center">
+                                    <span class="badge bg-dark bg-opacity-10 text-dark">@item.ThresholdScore</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="fw-semibold">@item.TotalAssessments</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="fw-semibold @(item.MetThreshold == item.TotalAssessments ? "text-success" : item.MetThreshold == 0 ? "text-danger" : "text-warning")">
+                                        @item.MetThreshold
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="fw-bold @(item.ComplianceRate >= 90 ? "text-success" : item.ComplianceRate >= 70 ? "text-warning" : "text-danger")">
+                                        @item.ComplianceRate.ToString("F1")%
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex align-items-center justify-content-center">
+                                        <div class="progress flex-grow-1 me-2" style="height: 6px; width: 80px;">
+                                            <div class="progress-bar @GetProgressBarClass(item.ComplianceRate)"
+                                                 role="progressbar" style="width: @item.ComplianceRate%;"></div>
+                                        </div>
+                                        <small class="text-muted">@item.ComplianceRate.ToString("F0")%</small>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-6">
+                <div class="text-muted mb-3">
+                    <i class="fas fa-chart-line fa-3x opacity-25"></i>
+                </div>
+                <h5 class="text-gray-500 mb-2">No Compliance Data</h5>
+                <p class="text-muted mb-4">No threshold compliance data available for analysis.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Performance Legend -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-info-circle me-2"></i>Performance Legend
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="progress me-3" style="height: 8px; width: 60px;">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: 100%;"></div>
+                    </div>
+                    <div>
+                        <small class="fw-semibold text-success">Excellent (90-100%)</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="progress me-3" style="height: 8px; width: 60px;">
+                        <div class="progress-bar bg-warning" role="progressbar" style="width: 100%;"></div>
+                    </div>
+                    <div>
+                        <small class="fw-semibold text-warning">Good (70-89%)</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="progress me-3" style="height: 8px; width: 60px;">
+                        <div class="progress-bar bg-danger" role="progressbar" style="width: 100%;"></div>
+                    </div>
+                    <div>
+                        <small class="fw-semibold text-danger">Needs Improvement (&lt;70%)</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    public string GetProgressBarClass(decimal complianceRate)
+    {
+        return complianceRate >= 90 ? "bg-success" : complianceRate >= 70 ? "bg-warning" : "bg-danger";
+    }
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Add sorting functionality
+            $('th').click(function() {
+                var table = $(this).parents('table').eq(0);
+                var rows = table.find('tr:gt(0)').toArray().sort(comparer($(this).index()));
+                this.asc = !this.asc;
+                if (!this.asc) {
+                    rows = rows.reverse();
+                }
+                for (var i = 0; i < rows.length; i++) {
+                    table.append(rows[i]);
+                }
+            });
+
+            function comparer(index) {
+                return function(a, b) {
+                    var valA = getCellValue(a, index), valB = getCellValue(b, index);
+                    return $.isNumeric(valA) && $.isNumeric(valB) ? valA - valB : valA.toString().localeCompare(valB);
+                };
+            }
+
+            function getCellValue(row, index) {
+                return $(row).children('td').eq(index).text();
+            }
+        });
+    </script>
+}

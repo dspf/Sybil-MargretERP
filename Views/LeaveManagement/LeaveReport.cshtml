@@ -1,0 +1,308 @@
+﻿@model IEnumerable<Sybil_MargretERP.Models.HRMS.LeaveApplication>
+@{
+    ViewData["Title"] = "Leave Report";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Leave Report - Approved Leaves</h5>
+            <div>
+                <button class="btn btn-success btn-sm" onclick="exportToExcel()">
+                    <i class="fas fa-file-excel"></i> Export Excel
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="exportToPDF()">
+                    <i class="fas fa-file-pdf"></i> Export PDF
+                </button>
+                <button class="btn btn-primary btn-sm" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Report Filters -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <label class="form-label">Date Range</label>
+                <select class="form-select" id="dateRangeFilter">
+                    <option value="all">All Time</option>
+                    <option value="month">This Month</option>
+                    <option value="quarter">This Quarter</option>
+                    <option value="year">This Year</option>
+                    <option value="custom">Custom Range</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Leave Type</label>
+                <select class="form-select" id="leaveTypeFilter">
+                    <option value="all">All Types</option>
+                    @foreach (var leaveType in Model.Select(la => la.LeaveType?.Name).Distinct())
+                    {
+                        <option value="@leaveType">@leaveType</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Department</label>
+                <select class="form-select" id="departmentFilter">
+                    <option value="all">All Departments</option>
+                    @foreach (var dept in Model.Where(la => la.Employee?.CurrentDepartment != null).Select(la => la.Employee.CurrentDepartment.Name).Distinct())
+                    {
+                        <option value="@dept">@dept</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Search</label>
+                <input type="text" class="form-control" id="searchFilter" placeholder="Search employees...">
+            </div>
+        </div>
+
+        <!-- Report Summary -->
+        <div class="row mb-4">
+            <div class="col-md-2">
+                <div class="card bg-light">
+                    <div class="card-body text-center p-2">
+                        <h6 class="card-title mb-1">Total Leaves</h6>
+                        <p class="card-text fw-bold fs-5 mb-0">@Model.Count()</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card bg-light">
+                    <div class="card-body text-center p-2">
+                        <h6 class="card-title mb-1">Total Days</h6>
+                        <p class="card-text fw-bold fs-5 mb-0">@Model.Sum(la => la.TotalDays)</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card bg-light">
+                    <div class="card-body text-center p-2">
+                        <h6 class="card-title mb-1">Avg. Duration</h6>
+                        <p class="card-text fw-bold fs-5 mb-0">@(Model.Any() ? (Model.Sum(la => la.TotalDays) / Model.Count()).ToString("0.0") : "0")</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card bg-light">
+                    <div class="card-body text-center p-2">
+                        <h6 class="card-title mb-1">Employees</h6>
+                        <p class="card-text fw-bold fs-5 mb-0">@Model.Select(la => la.EmployeeId).Distinct().Count()</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card bg-light">
+                    <div class="card-body text-center p-2">
+                        <h6 class="card-title mb-1">Departments</h6>
+                        <p class="card-text fw-bold fs-5 mb-0">@Model.Where(la => la.Employee?.CurrentDepartment != null).Select(la => la.Employee.CurrentDepartment.Name).Distinct().Count()</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card bg-light">
+                    <div class="card-body text-center p-2">
+                        <h6 class="card-title mb-1">Leave Types</h6>
+                        <p class="card-text fw-bold fs-5 mb-0">@Model.Select(la => la.LeaveTypeId).Distinct().Count()</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Table -->
+        <div class="table-responsive">
+            <table class="table table-striped table-hover" id="leaveReportTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Application #</th>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Leave Type</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th>Replacement</th>
+                        <th>Applied On</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-semibold">@item.ApplicationNumber</span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-sm bg-primary rounded-circle text-white d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                                        @item.Employee?.FirstName?[0]@item.Employee?.LastName?[0]
+                                    </div>
+                                    <div>
+                                        <div class="fw-semibold">@item.Employee?.FullName</div>
+                                        <small class="text-muted">@item.Employee?.EmployeeNumber</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>@item.Employee?.CurrentDepartment?.Name</td>
+                            <td>
+                                <span class="badge bg-info">@item.LeaveType?.Name</span>
+                            </td>
+                            <td>@item.StartDate.ToString("dd MMM yyyy")</td>
+                            <td>@item.EndDate.ToString("dd MMM yyyy")</td>
+                            <td>
+                                <span class="fw-bold @(item.TotalDays > 10 ? "text-warning" : "text-dark")">
+                                    @item.TotalDays days
+                                </span>
+                                @if (item.IsHalfDay)
+                                {
+                                    <br />
+                            
+                                    <small class="text-muted">Half day</small>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge bg-success">Approved</span>
+                            </td>
+                            <td>
+                                @if (item.ReplacementEmployee != null)
+                                {
+                                    <span class="text-success">@item.ReplacementEmployee.FullName</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">None</span>
+                                }
+                            </td>
+                            <td>@item.CreatedAt.ToString("dd MMM yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Report Footer -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="card-title">Report Summary</h6>
+                        <ul class="list-unstyled mb-0">
+                            <li><strong>Generated:</strong> @DateTime.Now.ToString("dd MMM yyyy HH:mm")</li>
+                            <li><strong>Total Records:</strong> @Model.Count()</li>
+                            <li><strong>Date Range:</strong> All Approved Leaves</li>
+                            <li><strong>Report Type:</strong> Comprehensive Leave Report</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="card-title">Quick Stats</h6>
+                        <ul class="list-unstyled mb-0">
+                            <li><strong>Most Used Leave Type:</strong> @(Model.GroupBy(la => la.LeaveType?.Name).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key ?? "N/A")</li>
+                            <li><strong>Department with Most Leaves:</strong> @(Model.Where(la => la.Employee?.CurrentDepartment != null).GroupBy(la => la.Employee.CurrentDepartment.Name).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key ?? "N/A")</li>
+                            <li><strong>Average Leave Duration:</strong> @(Model.Any() ? (Model.Sum(la => la.TotalDays) / Model.Count()).ToString("0.0") : "0") days</li>
+                            <li><strong>Longest Leave:</strong> @(Model.Any() ? Model.Max(la => la.TotalDays) : 0) days</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        @@media print {
+            .card-header .btn {
+                display: none !important;
+            }
+
+            .row.mb-4:first-child {
+                display: none !important;
+            }
+
+            .card {
+                border: none !important;
+                box-shadow: none !important;
+            }
+        }
+
+        .avatar-sm {
+            flex-shrink: 0;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Initialize DataTable
+            var table = $('#leaveReportTable').DataTable({
+                responsive: true,
+                order: [[4, 'desc']], // Sort by start date descending
+                dom: 'Bfrtip',
+                buttons: [
+                    'copy', 'csv', 'excel', 'pdf', 'print'
+                ],
+                language: {
+                    search: "Search report:",
+                    lengthMenu: "Show _MENU_ entries"
+                }
+            });
+
+            // Date range filter
+            $('#dateRangeFilter').on('change', function () {
+                const range = $(this).val();
+                if (range === 'custom') {
+                    // Show custom date inputs
+                    alert('Custom date range selection would be implemented here');
+                } else {
+                    table.draw();
+                }
+            });
+
+            // Leave type filter
+            $('#leaveTypeFilter').on('change', function () {
+                const type = $(this).val();
+                if (type === 'all') {
+                    table.column(3).search('').draw();
+                } else {
+                    table.column(3).search(type).draw();
+                }
+            });
+
+            // Department filter
+            $('#departmentFilter').on('change', function () {
+                const dept = $(this).val();
+                if (dept === 'all') {
+                    table.column(2).search('').draw();
+                } else {
+                    table.column(2).search(dept).draw();
+                }
+            });
+
+            // Search filter
+            $('#searchFilter').on('keyup', function () {
+                table.search(this.value).draw();
+            });
+        });
+
+        function exportToExcel() {
+            // This would typically call a server-side endpoint to generate Excel
+            alert('Excel export functionality would be implemented here');
+            // window.location.href = '/LeaveManagement/ExportToExcel';
+        }
+
+        function exportToPDF() {
+            // This would typically call a server-side endpoint to generate PDF
+            alert('PDF export functionality would be implemented here');
+            // window.location.href = '/LeaveManagement/ExportToPDF';
+        }
+    </script>
+}

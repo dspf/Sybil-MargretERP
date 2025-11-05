@@ -1,0 +1,244 @@
+﻿@using Sybil_MargretERP.Models.ATS.Candidate_Pipeline
+@model InterviewFeedback
+@{
+    ViewData["Title"] = "Submit Interview Feedback";
+    Layout = "_ATSLayout";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-comment-dots me-2 text-primary"></i>
+                    Submit Interview Feedback
+                </h5>
+                <p class="text-muted small mb-0 mt-1">
+                    Candidate: <strong>@Model.Interview?.JobApplicant?.FirstName @Model.Interview?.JobApplicant?.LastName</strong> |
+                    Position: <strong>@Model.Interview?.JobApplicant?.JobOpening?.JobRequisition?.Title</strong> |
+                    Round: <strong>@Model.Interview?.InterviewRound?.Name</strong>
+                </p>
+            </div>
+            <div class="card-body">
+                <form asp-action="SubmitFeedback" method="post">
+                    <input type="hidden" asp-for="InterviewId" />
+                    <input type="hidden" asp-for="SubmittedAt" />
+
+                    <!-- Competency Scoring Section -->
+                    <div class="mb-4">
+                        <h6 class="text-gray-800 mb-3">
+                            <i class="fas fa-chart-bar me-2"></i>Competency Assessment
+                        </h6>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Technical Skills</label>
+                                <select class="form-select competency-score" data-competency="technical">
+                                    <option value="">Select Score</option>
+                                    <option value="1">1 - Needs Development</option>
+                                    <option value="2">2 - Basic</option>
+                                    <option value="3">3 - Competent</option>
+                                    <option value="4">4 - Advanced</option>
+                                    <option value="5">5 - Expert</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Communication Skills</label>
+                                <select class="form-select competency-score" data-competency="communication">
+                                    <option value="">Select Score</option>
+                                    <option value="1">1 - Needs Development</option>
+                                    <option value="2">2 - Basic</option>
+                                    <option value="3">3 - Competent</option>
+                                    <option value="4">4 - Advanced</option>
+                                    <option value="5">5 - Expert</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Problem Solving</label>
+                                <select class="form-select competency-score" data-competency="problem_solving">
+                                    <option value="">Select Score</option>
+                                    <option value="1">1 - Needs Development</option>
+                                    <option value="2">2 - Basic</option>
+                                    <option value="3">3 - Competent</option>
+                                    <option value="4">4 - Advanced</option>
+                                    <option value="5">5 - Expert</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Team Collaboration</label>
+                                <select class="form-select competency-score" data-competency="teamwork">
+                                    <option value="">Select Score</option>
+                                    <option value="1">1 - Needs Development</option>
+                                    <option value="2">2 - Basic</option>
+                                    <option value="3">3 - Competent</option>
+                                    <option value="4">4 - Advanced</option>
+                                    <option value="5">5 - Expert</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Cultural Fit</label>
+                                <select class="form-select competency-score" data-competency="cultural_fit">
+                                    <option value="">Select Score</option>
+                                    <option value="1">1 - Poor Fit</option>
+                                    <option value="2">2 - Some Concerns</option>
+                                    <option value="3">3 - Adequate Fit</option>
+                                    <option value="4">4 - Good Fit</option>
+                                    <option value="5">5 - Excellent Fit</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <input type="hidden" asp-for="CompetencyScores" id="CompetencyScores" />
+                        <div id="scoreSummary" class="alert alert-info d-none">
+                            <strong>Overall Score: <span id="overallScore">0</span>/5</strong>
+                            <div id="scoreBreakdown" class="small mt-1"></div>
+                        </div>
+                    </div>
+
+                    <!-- Overall Assessment -->
+                    <div class="mb-4">
+                        <h6 class="text-gray-800 mb-3">
+                            <i class="fas fa-clipboard-check me-2"></i>Overall Assessment
+                        </h6>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="OverallScore" class="form-label">Overall Rating *</label>
+                            <input asp-for="OverallScore" type="number" min="1" max="5" step="0.1" class="form-control" required />
+                            <small class="form-text text-muted">Rate the candidate overall (1-5 scale)</small>
+                            <span asp-validation-for="OverallScore" class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="Recommendation" class="form-label">Recommendation *</label>
+                            <select asp-for="Recommendation" class="form-select" required>
+                                <option value="">Select Recommendation</option>
+                                <option value="Strong Yes">Strong Yes - Definitely Hire</option>
+                                <option value="Yes">Yes - Recommended</option>
+                                <option value="No">No - Not Recommended</option>
+                                <option value="Strong No">Strong No - Definitely Do Not Hire</option>
+                            </select>
+                            <span asp-validation-for="Recommendation" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Feedback -->
+                    <div class="mb-4">
+                        <h6 class="text-gray-800 mb-3">
+                            <i class="fas fa-edit me-2"></i>Detailed Feedback
+                        </h6>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="FeedbackNotes" class="form-label">Feedback Notes *</label>
+                            <textarea asp-for="FeedbackNotes" class="form-control" rows="6"
+                                      placeholder="Provide detailed feedback about the candidate's performance, strengths, areas for improvement, and specific examples..."></textarea>
+                            <span asp-validation-for="FeedbackNotes" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <!-- Bias Control Section -->
+                    <div class="alert alert-warning">
+                        <h6 class="alert-heading mb-2">
+                            <i class="fas fa-balance-scale me-2"></i>Bias Control Measures
+                        </h6>
+                        <p class="small mb-0">
+                            Ensure feedback is based on job-relevant criteria only. Avoid subjective language and focus on observable behaviors and competencies.
+                        </p>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="@Url.Action("InterviewManagement")" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Interviews
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane me-2"></i>Submit Feedback
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Interview Details Card -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-light py-3">
+                <h6 class="card-title mb-0 text-gray-800">
+                    <i class="fas fa-info-circle me-2"></i>Interview Details
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <small class="text-muted">Candidate</small>
+                        <p class="fw-semibold text-gray-800">@Model.Interview?.JobApplicant?.FirstName @Model.Interview?.JobApplicant?.LastName</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Interview Round</small>
+                        <p class="fw-semibold text-gray-800">@Model.Interview?.InterviewRound?.Name</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Interview Date</small>
+                        <p class="fw-semibold text-gray-800">@Model.Interview?.ScheduledStart?.ToString("MMMM dd, yyyy")</p>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">Interview Platform</small>
+                        <p class="fw-semibold text-gray-800">@Model.Interview?.Platform</p>
+                    </div>
+                    <div class="col-12">
+                        <small class="text-muted">Position</small>
+                        <p class="fw-semibold text-gray-800">@Model.Interview?.JobApplicant?.JobOpening?.JobRequisition?.Title</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // Competency scoring logic
+        const competencyScores = {};
+
+        $('.competency-score').change(function() {
+            const competency = $(this).data('competency');
+            const score = $(this).val();
+
+            if (score) {
+                competencyScores[competency] = parseInt(score);
+            } else {
+                delete competencyScores[competency];
+            }
+
+            updateScoreSummary();
+            updateCompetencyScoresField();
+        });
+
+        function updateScoreSummary() {
+            const scores = Object.values(competencyScores);
+            if (scores.length > 0) {
+                const average = scores.reduce((a, b) => a + b, 0) / scores.length;
+                $('#overallScore').text(average.toFixed(1));
+
+                let breakdown = '';
+                Object.keys(competencyScores).forEach(comp => {
+                    const name = comp.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    breakdown += `${name}: ${competencyScores[comp]}/5<br>`;
+                });
+
+                $('#scoreBreakdown').html(breakdown);
+                $('#scoreSummary').removeClass('d-none');
+
+                // Auto-fill overall score if not set
+                if (!$('#OverallScore').val()) {
+                    $('#OverallScore').val(average.toFixed(1));
+                }
+            } else {
+                $('#scoreSummary').addClass('d-none');
+            }
+        }
+
+        function updateCompetencyScoresField() {
+            $('#CompetencyScores').val(JSON.stringify(competencyScores));
+        }
+    </script>
+}

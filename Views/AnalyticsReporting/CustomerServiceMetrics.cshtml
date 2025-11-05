@@ -1,0 +1,153 @@
+﻿@using Sybil_MargretERP.Models.CRMS.Customer_Service___Support_Models
+@model Sybil_MargretERP.Controllers.CRMS.Analytics___Reporting.CustomerServiceMetricsViewModel
+@{
+    ViewData["Title"] = "Customer Service Metrics";
+	Layout = "~/Views/Shared/_LayoutCRM.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h3 mb-4">Customer Service Metrics</h1>
+        </div>
+    </div>
+
+    <!-- Date Filter Form -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Filter Report</h6>
+        </div>
+        <div class="card-body">
+            <form method="post" asp-action="CustomerServiceMetrics">
+                <div class="form-row">
+                    <div class="form-group col-md-3">
+                        <label asp-for="StartDate" class="control-label"></label>
+                        <input asp-for="StartDate" class="form-control" />
+                        <span asp-validation-for="StartDate" class="text-danger"></span>
+                    </div>
+                    <div class="form-group col-md-3">
+                        <label asp-for="EndDate" class="control-label"></label>
+                        <input asp-for="EndDate" class="form-control" />
+                        <span asp-validation-for="EndDate" class="text-danger"></span>
+                    </div>
+                    <div class="form-group col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary">Generate Report</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Ticket Volume -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Ticket Volume</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Period</th>
+                            <th>Total Tickets</th>
+                            <th>Resolved</th>
+                            <th>Resolution Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var volume in Model.TicketVolume)
+                        {
+                            <tr>
+                                <td>@volume.Period</td>
+                                <td>@volume.Volume</td>
+                                <td>@volume.Resolved</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar @GetResolutionRateClass(volume.ResolutionRate)"
+                                             role="progressbar"
+                                             style="width: @volume.ResolutionRate%;"
+                                             aria-valuenow="@volume.ResolutionRate" aria-valuemin="0" aria-valuemax="100">
+                                            @volume.ResolutionRate.ToString("F1")%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Response Times -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Response Time Performance</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Priority</th>
+                            <th>Average Response Time (Hours)</th>
+                            <th>SLA Performance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var response in Model.ResponseTimes)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="badge badge-@GetPriorityBadgeClass(response.Priority)">
+                                        @response.Priority
+                                    </span>
+                                </td>
+                                <td>@response.AverageResponseTime.ToString("F2")</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar @GetSLAClass(response.SLAPerformance)"
+                                             role="progressbar"
+                                             style="width: @response.SLAPerformance%;"
+                                             aria-valuenow="@response.SLAPerformance" aria-valuemin="0" aria-valuemax="100">
+                                            @response.SLAPerformance.ToString("F1")%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    private string GetResolutionRateClass(double rate)
+    {
+        return rate >= 90 ? "bg-success" : rate >= 80 ? "bg-warning" : "bg-danger";
+    }
+
+    private string GetPriorityBadgeClass(TPriority priority)
+    {
+        return priority switch
+        {
+            TPriority.Critical => "danger",
+            TPriority.High => "warning",
+            TPriority.Medium => "info",
+            _ => "secondary"
+        };
+    }
+
+    private string GetSLAClass(double performance)
+    {
+        return performance >= 95 ? "bg-success" : performance >= 80 ? "bg-warning" : "bg-danger";
+    }
+}
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

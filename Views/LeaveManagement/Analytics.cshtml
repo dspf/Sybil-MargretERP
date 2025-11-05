@@ -1,0 +1,444 @@
+﻿@model Sybil_MargretERP.Controllers.HRMS.LeaveManagement.LeaveAnalyticsViewModel
+@{
+    ViewData["Title"] = "Leave Analytics";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Leave Analytics & Insights</h5>
+            <div>
+                <a asp-action="LeaveReport" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-file-alt"></i> Detailed Report
+                </a>
+                <button class="btn btn-primary btn-sm" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Key Metrics -->
+        <div class="row mb-5">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Total Applications</h6>
+                        <p class="card-text fw-bold fs-2">@Model.TotalApplications</p>
+                        <small>All time</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Pending Approval</h6>
+                        <p class="card-text fw-bold fs-2">@Model.PendingApprovals</p>
+                        <small>Awaiting decision</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Approved</h6>
+                        <p class="card-text fw-bold fs-2">@Model.ApprovedLeaves</p>
+                        <small>Granted leaves</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-danger text-white">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">Rejected</h6>
+                        <p class="card-text fw-bold fs-2">@Model.RejectedLeaves</p>
+                        <small>Not approved</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Monthly Leave Trends</h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="monthlyTrendsChart" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Application Status</h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="statusDistributionChart" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row 2 -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Leave Type Distribution</h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="leaveTypeChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Department-wise Usage</h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="departmentUsageChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Statistics -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Leave Type Statistics</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Leave Type</th>
+                                        <th>Applications</th>
+                                        <th>Total Days</th>
+                                        <th>Avg. Duration</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.LeaveTypeDistribution)
+                                    {
+                                        <tr>
+                                            <td>@item.LeaveType</td>
+                                            <td>@item.Count</td>
+                                            <td>@item.TotalDays</td>
+                                            <td>@((item.TotalDays / (item.Count > 0 ? item.Count : 1)).ToString("0.0"))</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Department Statistics</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Department</th>
+                                        <th>Applications</th>
+                                        <th>Total Days</th>
+                                        <th>Avg. per Employee</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.DepartmentUsage)
+                                    {
+                                        <tr>
+                                            <td>@item.Department</td>
+                                            <td>@item.Applications</td>
+                                            <td>@item.TotalDays</td>
+                                            <td>@((item.TotalDays / (item.Applications > 0 ? item.Applications : 1)).ToString("0.0"))</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Insights -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card border-info">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="card-title mb-0">
+                            <i class="fas fa-lightbulb me-2"></i>Quick Insights
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="text-center">
+                                    <h4 class="text-primary">@Model.LeaveTypeDistribution.Sum(lt => lt.TotalDays)</h4>
+                                    <small class="text-muted">Total Leave Days Used</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center">
+                                    <h4 class="text-success">@((Model.TotalApplications > 0 ? (Model.ApprovedLeaves * 100.0 / Model.TotalApplications) : 0).ToString("0.0"))%</h4>
+                                    <small class="text-muted">Approval Rate</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center">
+                                    <h4 class="text-warning">@(Model.MonthlyTrends.Any() ? Model.MonthlyTrends.Average(mt => mt.Applications).ToString("0.0") : "0")</h4>
+                                    <small class="text-muted">Avg. Monthly Applications</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .card {
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .table-sm th, .table-sm td {
+            padding: 0.5rem;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            // Initialize all charts
+            initializeMonthlyTrendsChart();
+            initializeStatusDistributionChart();
+            initializeLeaveTypeChart();
+            initializeDepartmentUsageChart();
+        });
+
+        function initializeMonthlyTrendsChart() {
+            const ctx = document.getElementById('monthlyTrendsChart').getContext('2d');
+
+            const monthlyData = {
+                labels: [
+                    @foreach (var trend in Model.MonthlyTrends)
+                    {
+                            @:'@($"{trend.Year}-{trend.Month:00}")',
+                    }
+                ],
+                applications: [
+                    @foreach (var trend in Model.MonthlyTrends)
+                    {
+                            @:@trend.Applications,
+                    }
+                ],
+                totalDays: [
+                    @foreach (var trend in Model.MonthlyTrends)
+                    {
+                            @:@trend.TotalDays,
+                    }
+                ]
+            };
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: monthlyData.labels,
+                    datasets: [
+                        {
+                            label: 'Applications',
+                            data: monthlyData.applications,
+                            borderColor: 'rgb(54, 162, 235)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Total Days',
+                            data: monthlyData.totalDays,
+                            borderColor: 'rgb(255, 99, 132)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Monthly Leave Applications & Days'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function initializeStatusDistributionChart() {
+            const ctx = document.getElementById('statusDistributionChart').getContext('2d');
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Approved', 'Pending', 'Rejected'],
+                    datasets: [{
+                        data: [@Model.ApprovedLeaves, @Model.PendingApprovals, @Model.RejectedLeaves],
+                        backgroundColor: [
+                            'rgb(40, 167, 69)',
+                            'rgb(255, 193, 7)',
+                            'rgb(220, 53, 69)'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        function initializeLeaveTypeChart() {
+            const ctx = document.getElementById('leaveTypeChart').getContext('2d');
+
+            const leaveTypeData = {
+                labels: [
+                    @foreach (var item in Model.LeaveTypeDistribution)
+                    {
+                            @:'@item.LeaveType',
+                    }
+                ],
+                counts: [
+                    @foreach (var item in Model.LeaveTypeDistribution)
+                    {
+                            @:@item.Count,
+                    }
+                ],
+                days: [
+                    @foreach (var item in Model.LeaveTypeDistribution)
+                    {
+                            @:@item.TotalDays,
+                    }
+                ]
+            };
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: leaveTypeData.labels,
+                    datasets: [{
+                        label: 'Applications',
+                        data: leaveTypeData.counts,
+                        backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                        borderColor: 'rgb(54, 162, 235)',
+                        borderWidth: 1
+                    }, {
+                        label: 'Total Days',
+                        data: leaveTypeData.days,
+                        backgroundColor: 'rgba(255, 99, 132, 0.8)',
+                        borderColor: 'rgb(255, 99, 132)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function initializeDepartmentUsageChart() {
+            const ctx = document.getElementById('departmentUsageChart').getContext('2d');
+
+            const departmentData = {
+                labels: [
+                    @foreach (var item in Model.DepartmentUsage)
+                    {
+                            @:'@item.Department',
+                    }
+                ],
+                applications: [
+                    @foreach (var item in Model.DepartmentUsage)
+                    {
+                            @:@item.Applications,
+                    }
+                ],
+                days: [
+                    @foreach (var item in Model.DepartmentUsage)
+                    {
+                            @:@item.TotalDays,
+                    }
+                ]
+            };
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: departmentData.labels,
+                    datasets: [{
+                        label: 'Applications',
+                        data: departmentData.applications,
+                        backgroundColor: 'rgba(40, 167, 69, 0.8)',
+                        borderColor: 'rgb(40, 167, 69)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    indexAxis: 'y',
+                    scales: {
+                        x: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+}
